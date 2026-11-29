@@ -27,6 +27,7 @@ function createAdminPromotionHandlers(services) {
     updateFlashSale: asyncHandler(async (req, res) => ApiResponse.success(res, await services.promotions.updateFlashSale(req.params.id, req.body))),
     deleteFlashSale: asyncHandler(async (req, res) => ApiResponse.success(res, await services.promotions.deleteFlashSale(req.params.id))),
     addFlashSaleProduct: asyncHandler(async (req, res) => ApiResponse.created(res, await services.promotions.addFlashSaleProduct(req.params.id, req.body.productId, req.body.salePrice))),
+    removeFlashSaleProduct: asyncHandler(async (req, res) => ApiResponse.success(res, await services.promotions.removeFlashSaleProduct(req.params.id, req.params.productId))),
 
     listFeaturedProducts: asyncHandler(async (req, res) => ApiResponse.success(res, await services.promotions.listFeaturedProducts())),
     setFeaturedProduct: asyncHandler(async (req, res) => ApiResponse.created(res, await services.promotions.setFeaturedProduct(req.body.productId, req.body.sortOrder))),

@@ -11,6 +11,7 @@ const ProductModeration = () => {
   const [pendingProducts, setPendingProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [previewProduct, setPreviewProduct] = useState(null);
 
   const fetchPending = async () => {
     setLoading(true);
@@ -45,9 +46,9 @@ const ProductModeration = () => {
 
   return (
     <div className="space-y-8 pb-10">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">Catalog Moderation</h2>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Catalog Moderation</h2>
           <p className="text-slate-500 font-medium text-sm mt-1">Review new products before they go live on the marketplace.</p>
         </div>
         <div className="px-5 py-2 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
@@ -74,7 +75,12 @@ const ProductModeration = () => {
                    <div className="absolute top-4 left-4 px-3 py-1 bg-white/90 backdrop-blur-md border border-white/20 rounded-full text-[10px] font-black uppercase tracking-widest text-slate-900 shadow-sm">
                       {product.category}
                    </div>
-                   <button className="absolute bottom-4 right-4 p-3 bg-white text-slate-900 rounded-2xl shadow-xl opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all">
+                   <button
+                     type="button"
+                     onClick={() => setPreviewProduct(product)}
+                     title="Preview Product"
+                     className="absolute bottom-4 right-4 p-3 bg-white text-slate-900 rounded-2xl shadow-xl opacity-0 group-hover:opacity-100 sm:group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all"
+                   >
                       <Eye size={20} />
                    </button>
                 </div>
@@ -125,6 +131,57 @@ const ProductModeration = () => {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Product Preview Modal */}
+      {previewProduct && (
+        <div className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPreviewProduct(null)}>
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <span className="text-[10px] font-black uppercase tracking-widest text-blue-600">{previewProduct.category || 'Uncategorized'}</span>
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 mt-1 break-words">{previewProduct.name}</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Vendor: {previewProduct.seller || 'Unknown'}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewProduct(null)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900 shrink-0"
+              >
+                <XCircle size={18} />
+              </button>
+            </div>
+            {previewProduct.image && (
+              <img src={previewProduct.image} alt={previewProduct.name} className="w-full h-56 object-contain bg-slate-50 rounded-2xl p-3" />
+            )}
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Price</p>
+                <p className="text-base font-black text-slate-900 mt-0.5">₹{Number(previewProduct.price || 0).toLocaleString()}</p>
+              </div>
+              <div className="p-3 bg-slate-50 rounded-xl">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Initial Stock</p>
+                <p className="text-base font-black text-slate-900 mt-0.5">{previewProduct.stock ?? 0}</p>
+              </div>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={async () => { await handleDelete(previewProduct.id); setPreviewProduct(null); }}
+                className="flex-1 py-3 bg-red-50 text-red-600 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-100"
+              >
+                Reject / Delete
+              </button>
+              <button
+                type="button"
+                onClick={async () => { await handleApprove(previewProduct.id); setPreviewProduct(null); }}
+                className="flex-1 py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-black"
+              >
+                Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

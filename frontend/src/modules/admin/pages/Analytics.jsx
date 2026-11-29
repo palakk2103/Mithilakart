@@ -1,3 +1,5 @@
+import { printPage } from '../utils/exportTable';
+import { useNavigate } from 'react-router-dom';
 import React, { useEffect, useState } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -37,6 +39,7 @@ const StatCard = ({ title, value, change, icon: Icon, isPositive }) => (
 );
 
 const Analytics = () => {
+  const navigate = useNavigate();
   const [revenueData, setRevenueData] = useState([]);
   const [categoryShare, setCategoryShare] = useState([]);
   const [userSummary, setUserSummary] = useState(null);
@@ -78,7 +81,7 @@ const Analytics = () => {
              <Calendar size={16} className="text-slate-400" />
              <span className="text-[11px] font-black text-slate-700 uppercase tracking-widest">Last 6 Months</span>
           </div>
-          <button className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all flex-1 sm:flex-none">
+          <button type="button" onClick={printPage} className="flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all flex-1 sm:flex-none">
             <Download size={16} />
             Generate PDF
           </button>
@@ -183,7 +186,7 @@ const Analytics = () => {
          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
             <div className="flex justify-between items-center mb-6">
                <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight font-montserrat">Top Performing Vendors</h3>
-               <button className="text-[10px] font-black text-blue-500 uppercase tracking-widest hover:underline">View All</button>
+               <button type="button" onClick={() => navigate('/admin/vendors/all')} className="text-[10px] font-black text-blue-500 uppercase tracking-widest hover:underline">View All</button>
             </div>
             <div className="space-y-4">
                {[

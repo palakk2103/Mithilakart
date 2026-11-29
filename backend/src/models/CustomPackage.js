@@ -32,6 +32,9 @@ const customPackageSchema = new mongoose.Schema(
     imageUrl: { type: String, default: '' },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     marketplaceTab: { type: String, default: 'mithilak' },
+    // The (child) category the package belongs to, e.g. Mithila Vivah › Dwiragman. It shows
+    // there and on every parent category. Empty = the sold-as product's own category.
+    categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
 
     // Price with every item ticked.
     fullPrice: { type: Number, required: true, min: 0 },

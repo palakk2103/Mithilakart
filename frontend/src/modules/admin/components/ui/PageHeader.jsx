@@ -13,7 +13,7 @@ const PageHeader = ({ title, description, children }) => {
       className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4"
     >
       <div>
-        <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">
           {title}
         </h1>
         {description && (
@@ -21,7 +21,7 @@ const PageHeader = ({ title, description, children }) => {
         )}
       </div>
       {children && (
-        <div className="flex gap-3 flex-shrink-0">
+        <div className="flex flex-wrap gap-3 flex-shrink-0">
           {children}
         </div>
       )}

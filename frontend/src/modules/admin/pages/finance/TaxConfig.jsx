@@ -78,9 +78,9 @@ const TaxConfig = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 uppercase">Tax & Compliance</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 uppercase">Tax & Compliance</h1>
           <p className="text-slate-500 text-sm mt-1">GST slabs applied at order pricing</p>
         </div>
         <button onClick={openCreate} className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase">
@@ -89,10 +89,10 @@ const TaxConfig = () => {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
+        <div className="flex flex-wrap justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-100 overflow-hidden">
-          <table className="w-full text-left">
+        <div className="bg-white rounded-3xl border border-slate-100 overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left">
             <thead>
               <tr className="bg-slate-50/50 text-[10px] font-black text-slate-400 uppercase tracking-widest">
                 <th className="px-6 py-4">Name</th>

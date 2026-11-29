@@ -363,7 +363,8 @@ const AdminLayout = () => {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 transition-all duration-500 ease-in-out lg:ml-72">
+      {/* min-w-0: a wide table must scroll inside its card, not widen the whole page. */}
+      <div className="flex-1 min-w-0 transition-all duration-500 ease-in-out lg:ml-72">
         {/* Topbar */}
         <header className="h-24 bg-white border-b border-slate-100 sticky top-0 z-40 px-4 sm:px-6 lg:px-10 flex items-center justify-between">
           <div className="flex items-center gap-8">
@@ -450,7 +451,15 @@ const AdminLayout = () => {
                         </div>
                         <div className="max-h-[400px] overflow-y-auto no-scrollbar">
                            {notifications.map(n => (
-                             <button key={n.id} className="w-full p-5 flex gap-4 hover:bg-slate-50 transition-all text-left border-b border-slate-50 last:border-0">
+                             <button
+                               key={n.id}
+                               type="button"
+                               onClick={() => {
+                                 setShowNotifications(false);
+                                 navigate('/admin/comms/notifications');
+                               }}
+                               className="w-full p-5 flex gap-4 hover:bg-slate-50 transition-all text-left border-b border-slate-50 last:border-0"
+                             >
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${n.type === 'warning' ? 'bg-amber-100 text-amber-600' : n.type === 'success' ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-600'}`}>
                                    {n.type === 'warning' ? <AlertCircle size={18} /> : n.type === 'success' ? <CheckCircle2 size={18} /> : <Bell size={18} />}
                                 </div>
@@ -481,7 +490,7 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto">
+        <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto min-w-0">
           <Outlet />
         </main>
       </div>

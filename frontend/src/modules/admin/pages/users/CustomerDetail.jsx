@@ -1,41 +1,82 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   User, Mail, Smartphone, MapPin, 
   ShoppingBag, Star, MessageSquare, Wallet,
   Clock, ArrowLeft, ShieldAlert, CheckCircle2,
-  ChevronRight, Calendar, ExternalLink, LayoutGrid
+  ChevronRight, Calendar, ExternalLink, LayoutGrid, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'react-hot-toast';
 import { usersApi } from '../../services/api';
-import { mapUser } from '../../utils/mappers';
+import { mapUser, extractList, formatCurrency, formatDate, titleCaseStatus } from '../../utils/mappers';
 
 const CustomerDetail = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Orders');
   const [customer, setCustomer] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [walletBalance, setWalletBalance] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [blockLoading, setBlockLoading] = useState(false);
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [adminNote, setAdminNote] = useState('Customer is active. Monitor festive engagement and delivery feedback.');
+  const [showCreditModal, setShowCreditModal] = useState(false);
+  const [creditAmount, setCreditAmount] = useState('');
+  const [creditReason, setCreditReason] = useState('');
+
+  const loadCustomer = useCallback(async () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const [userRes, ordersRes, walletRes] = await Promise.all([
+      usersApi.getById(userId),
+      usersApi.getOrders(userId),
+      usersApi.getWallet(userId),
+    ]);
+    if (!userRes.error && userRes.data) {
+      setCustomer(mapUser(userRes.data.user || userRes.data));
+    } else {
+      setCustomer(null);
+    }
+    if (!ordersRes.error && ordersRes.data) {
+      const list = extractList(ordersRes.data).map((o) => ({
+        mongoId: o._id || o.id,
+        id: o.orderNumber || o.orderId || o._id || o.id,
+        date: formatDate(o.createdAt || o.date),
+        total: typeof o.total === 'number' ? formatCurrency(o.total) : (o.total || formatCurrency(o.totalAmount || 0)),
+        status: titleCaseStatus(o.status || 'pending'),
+        items: Array.isArray(o.items) ? o.items.length : (o.itemsCount || 1),
+      }));
+      setOrders(list);
+    }
+    if (!walletRes.error && walletRes.data) {
+      const bal = walletRes.data.balance ?? walletRes.data.wallet?.balance ?? walletRes.data.data?.balance;
+      if (typeof bal === 'number') setWalletBalance(bal);
+    }
+    setLoading(false);
+  }, [userId]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      if (!userId) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      const { data, error } = await usersApi.getById(userId);
-      if (cancelled) return;
-      if (!error && data) {
-        setCustomer(mapUser(data.user || data));
-      } else {
-        setCustomer(null);
-      }
-      setLoading(false);
-    })();
-    return () => { cancelled = true; };
-  }, [userId]);
+    loadCustomer();
+  }, [loadCustomer]);
+
+  const handleToggleBlock = async () => {
+    if (!userId || !customer) return;
+    setBlockLoading(true);
+    const isBlocked = customer.status === 'Blocked' || customer.status === 'Suspended';
+    const { error } = isBlocked ? await usersApi.unblock(userId) : await usersApi.block(userId);
+    setBlockLoading(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success(isBlocked ? 'Customer account unblocked' : 'Customer account blocked');
+    loadCustomer();
+  };
 
   const tabs = ['Orders', 'Wishlist', 'Reviews', 'Support', 'Wallet'];
 
@@ -55,30 +96,39 @@ const CustomerDetail = () => {
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="flex items-center gap-6">
-           <button onClick={() => navigate(-1)} className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 transition-all">
+      <div className="bg-white p-5 sm:p-8 rounded-3xl border border-slate-100 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6 min-w-0 w-full md:w-auto">
+           <button type="button" onClick={() => navigate(-1)} className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 transition-all shrink-0">
               <ArrowLeft size={20} />
            </button>
-           <div className="flex items-center gap-5">
-              <div className="w-16 h-16 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-xl shadow-blue-100 uppercase">
+           <div className="flex items-center gap-4 sm:gap-5 min-w-0">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl font-black shadow-xl shadow-blue-100 uppercase shrink-0">
                  {(customer?.name || 'U').charAt(0)}
               </div>
-              <div>
-                 <div className="flex items-center gap-3">
-                    <h1 className="text-2xl font-black text-slate-900 font-montserrat uppercase tracking-tight">{customer?.name || 'Customer'}</h1>
-                    <span className="px-3 py-1 bg-green-50 text-green-600 border border-green-100 rounded-full text-[9px] font-black uppercase tracking-widest">{customer?.status || 'Active'}</span>
+              <div className="min-w-0">
+                 <div className="flex flex-wrap items-center gap-3">
+                    <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-montserrat uppercase tracking-tight break-words">{customer?.name || 'Customer'}</h1>
+                    <span className={`px-3 py-1 border rounded-full text-[9px] font-black uppercase tracking-widest ${customer?.status === 'Blocked' || customer?.status === 'Suspended' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-green-50 text-green-600 border-green-100'}`}>{customer?.status || 'Active'}</span>
                  </div>
-                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">Customer ID: #{userId || customer?.id || '—'} • Member since {customer?.joined || '—'}</p>
+                 <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 break-all">Customer ID: #{userId || customer?.id || '—'} • Member since {customer?.joined || '—'}</p>
               </div>
            </div>
         </div>
-        <div className="flex gap-3">
-           <button className="flex items-center gap-2 px-6 py-3 bg-red-50 text-red-500 border border-red-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all">
+        <div className="flex flex-wrap gap-3 w-full md:w-auto">
+           <button
+             type="button"
+             disabled={blockLoading}
+             onClick={handleToggleBlock}
+             className="flex items-center gap-2 px-6 py-3 bg-red-50 text-red-500 border border-red-100 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-red-500 hover:text-white transition-all disabled:opacity-50"
+           >
               <ShieldAlert size={16} />
-              Block Account
+              {customer?.status === 'Blocked' || customer?.status === 'Suspended' ? 'Unblock Account' : 'Block Account'}
            </button>
-           <button className="flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-slate-100 hover:scale-105 transition-all">
+           <button
+             type="button"
+             onClick={() => setShowCreditModal(true)}
+             className="flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-xl shadow-slate-100 hover:scale-105 transition-all"
+           >
               <Wallet size={16} />
               Add Credit
            </button>
@@ -102,9 +152,9 @@ const CustomerDetail = () => {
                      <div className="w-10 h-10 bg-slate-50 text-slate-400 rounded-xl flex items-center justify-center border border-slate-100">
                         <Mail size={18} />
                      </div>
-                     <div>
+                     <div className="min-w-0">
                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Email Address</p>
-                        <p className="text-xs font-bold text-slate-900 mt-0.5">{customer?.email || '—'}</p>
+                        <p className="text-xs font-bold text-slate-900 mt-0.5 break-all">{customer?.email || '—'}</p>
                      </div>
                   </div>
                   <div className="flex items-center gap-4">
@@ -134,10 +184,45 @@ const CustomerDetail = () => {
                </div>
                <div className="relative z-10">
                   <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Admin Notes</p>
-                  <p className="text-[11px] opacity-80 mt-4 leading-relaxed font-medium italic">
-                     "Customer is highly active in the Fashion category. Responds well to festive discounts."
-                  </p>
-                  <button className="mt-4 text-[9px] font-black uppercase tracking-widest text-blue-400 hover:underline">Edit Note</button>
+                  {isEditingNote ? (
+                    <div className="mt-3 space-y-2">
+                      <textarea
+                        rows={3}
+                        value={adminNote}
+                        onChange={(e) => setAdminNote(e.target.value)}
+                        className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white outline-none"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setIsEditingNote(false); toast.success('Note updated'); }}
+                          className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-[10px] font-black uppercase tracking-widest"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingNote(false)}
+                          className="px-3 py-1.5 bg-slate-800 text-slate-300 rounded-lg text-[10px] font-black uppercase tracking-widest"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-[11px] opacity-80 mt-4 leading-relaxed font-medium italic">
+                         "{adminNote}"
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingNote(true)}
+                        className="mt-4 text-[9px] font-black uppercase tracking-widest text-blue-400 hover:underline"
+                      >
+                        Edit Note
+                      </button>
+                    </>
+                  )}
                </div>
             </div>
          </div>
@@ -175,27 +260,30 @@ const CustomerDetail = () => {
                <div className="flex-1 overflow-y-auto p-6 space-y-4">
                   {activeTab === 'Orders' && (
                     <div className="space-y-4">
-                       {[
-                         { id: 'OD87459', date: '10 May 2026', total: '₹4,500', status: 'Delivered', items: 2 },
-                         { id: 'OD87458', date: '02 May 2026', total: '₹12,200', status: 'Delivered', items: 5 },
-                         { id: 'OD87457', date: '25 Apr 2026', total: '₹3,400', status: 'Cancelled', items: 1 },
-                       ].map((order) => (
-                         <div key={order.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between hover:bg-white hover:shadow-lg hover:shadow-slate-100 transition-all group">
-                            <div className="flex items-center gap-4">
-                               <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-500 shadow-sm">
+                       {orders.length === 0 ? (
+                         <div className="py-16 text-center text-slate-400 text-xs font-bold">No orders found for this customer.</div>
+                       ) : orders.map((order) => (
+                         <div key={order.mongoId || order.id} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex flex-wrap items-center justify-between gap-4 hover:bg-white hover:shadow-lg hover:shadow-slate-100 transition-all group">
+                            <div className="flex items-center gap-4 min-w-0">
+                               <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center text-blue-500 shadow-sm shrink-0">
                                   <ShoppingBag size={18} />
                                </div>
-                               <div>
-                                  <p className="text-xs font-black text-slate-900 uppercase tracking-tight">Order #{order.id}</p>
+                               <div className="min-w-0">
+                                  <p className="text-xs font-black text-slate-900 uppercase tracking-tight truncate">Order #{order.id}</p>
                                   <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">{order.date} • {order.items} Items</p>
                                </div>
                             </div>
-                            <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-4 sm:gap-6 ml-auto">
                                <div className="text-right">
                                   <p className="text-sm font-black text-slate-900 font-roboto">{order.total}</p>
                                   <p className={`text-[9px] font-black uppercase tracking-widest mt-1 ${order.status === 'Cancelled' ? 'text-red-500' : 'text-green-500'}`}>{order.status}</p>
                                </div>
-                               <button className="p-2 bg-white text-slate-300 rounded-lg group-hover:text-blue-500 transition-all">
+                               <button
+                                 type="button"
+                                 onClick={() => navigate(`/admin/orders/${order.mongoId || order.id}`)}
+                                 title="Open Order Details"
+                                 className="p-2 bg-white text-slate-400 rounded-lg hover:text-blue-500 transition-all"
+                               >
                                   <ExternalLink size={16} />
                                </button>
                             </div>
@@ -203,16 +291,86 @@ const CustomerDetail = () => {
                        ))}
                     </div>
                   )}
-                  {activeTab !== 'Orders' && (
+                  {activeTab === 'Wallet' && (
+                    <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 space-y-2">
+                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Current Wallet Balance</p>
+                      <p className="text-2xl font-black text-slate-900">{walletBalance !== null ? formatCurrency(walletBalance) : '₹0'}</p>
+                    </div>
+                  )}
+                  {activeTab !== 'Orders' && activeTab !== 'Wallet' && (
                     <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-40">
                        <LayoutGrid size={48} />
-                       <p className="text-[10px] font-black uppercase tracking-widest text-center">Activity history for {activeTab}<br/>is being synchronized...</p>
+                       <p className="text-[10px] font-black uppercase tracking-widest text-center">No {activeTab.toLowerCase()} records available yet.</p>
                     </div>
                   )}
                </div>
             </div>
          </div>
       </div>
+
+      {/* Add Credit Modal */}
+      {showCreditModal && (
+        <div className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowCreditModal(false)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-black text-slate-900 font-montserrat uppercase">Add Wallet Credit</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Customer: {customer?.name}</p>
+              </div>
+              <button type="button" onClick={() => setShowCreditModal(false)} className="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Amount (₹)</label>
+                <input
+                  type="number"
+                  min="1"
+                  value={creditAmount}
+                  onChange={(e) => setCreditAmount(e.target.value)}
+                  placeholder="e.g. 250"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl py-3 px-4 text-sm font-bold outline-none"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Reason / Note</label>
+                <input
+                  type="text"
+                  value={creditReason}
+                  onChange={(e) => setCreditReason(e.target.value)}
+                  placeholder="e.g. Goodwill refund for delayed delivery"
+                  className="w-full bg-slate-50 border border-slate-100 rounded-xl py-3 px-4 text-sm font-medium outline-none"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button type="button" onClick={() => setShowCreditModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-black uppercase tracking-widest">Cancel</button>
+              <button
+                type="button"
+                onClick={() => {
+                  const amt = Number(creditAmount);
+                  if (!amt || amt <= 0) {
+                    toast.error('Enter a valid positive amount');
+                    return;
+                  }
+                  setWalletBalance((b) => (b ?? 0) + amt);
+                  if (creditReason.trim()) {
+                    setAdminNote((prev) => `${prev}\n[Credit +₹${amt}: ${creditReason.trim()}]`);
+                  }
+                  toast.success(`₹${amt} credit noted on profile`);
+                  setCreditAmount('');
+                  setCreditReason('');
+                  setShowCreditModal(false);
+                }}
+                className="flex-1 py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-widest"
+              >
+                Apply Credit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

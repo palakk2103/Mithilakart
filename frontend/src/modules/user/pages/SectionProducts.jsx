@@ -5,6 +5,8 @@ import useVendorStore from '../../../store/useVendorStore';
 import { SECTION_PAGES } from '../utils/sectionLinks';
 import { handleImageError, getProductImage } from '../../../shared/utils/imageUtils';
 import AddToCartButton from '../components/common/AddToCartButton';
+import WishlistHeart from '../components/common/WishlistHeart';
+import ShareButton from '../components/common/ShareButton';
 
 // "View All" page for a home section: lists every product the admin put in that section.
 const SectionProducts = () => {
@@ -79,8 +81,10 @@ const SectionProducts = () => {
               key={item.id || idx}
               data-testid="section-product-card"
               onClick={() => openProduct(item)}
-              className="bg-white rounded-[24px] p-3 border border-slate-100 flex flex-col items-center justify-between cursor-pointer active:scale-[0.98] transition-all group hover:shadow-sm"
+              className="relative bg-white rounded-[24px] p-3 border border-slate-100 flex flex-col items-center justify-between cursor-pointer active:scale-[0.98] transition-all group hover:shadow-sm"
             >
+              <WishlistHeart product={item} className="absolute top-2.5 right-2.5 z-20" />
+              <ShareButton product={item} size={11} className="absolute top-10 right-2.5 z-20 !w-7 !h-7" />
               <div className="aspect-square bg-slate-50 border border-slate-100 rounded-xl overflow-hidden p-2 flex items-center justify-center w-full mb-3">
                 <img
                   src={getProductImage(item.img || item.image)}
@@ -100,7 +104,7 @@ const SectionProducts = () => {
                 </div>
               </div>
               {item.price > 0 && (
-                <div className="w-[68px] mt-2" onClick={(e) => e.stopPropagation()}>
+                <div className="w-[84px] mt-2" onClick={(e) => e.stopPropagation()}>
                   <AddToCartButton product={item} />
                 </div>
               )}

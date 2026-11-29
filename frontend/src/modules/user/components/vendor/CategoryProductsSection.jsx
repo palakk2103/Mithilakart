@@ -1,4 +1,4 @@
-import { AddButton } from '../common/AddToCartButton';
+import CartQtyControl from '../common/CartQtyControl';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { Heart, Star, ShoppingBag, Tag, X, SlidersHorizontal, Layers, Check } from 'lucide-react';
 import ShareButton from '../common/ShareButton';
@@ -146,7 +146,12 @@ const ProductCard = React.memo(({ product, onProductClick, onAddToCart }) => {
 
         {/* Add to Cart Button */}
         <div className="mt-2.5 flex items-center justify-between gap-1 pt-1 border-t border-[#EADCC9]/40">
-          <AddButton onClick={(e) => onAddToCart(product, e)} />
+          <CartQtyControl
+            product={product}
+            disabled={Boolean(product.isDemo)}
+            disabledLabel={product.isDemo ? 'Sample' : undefined}
+            onAdd={(e) => onAddToCart(product, e)}
+          />
         </div>
 
         <CardBottomDivider />
@@ -179,6 +184,11 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const [loading, setLoading] = useState(false);
   const [subLoading, setSubLoading] = useState(false);
   const [activeSort, setActiveSort] = useState('Popularity');
+  // Extra child-category / grid filters shown below the Sort bar.
+  const [priceBand, setPriceBand] = useState('all'); // 'all' | 'under500' | '500to1500' | 'above1500'
+  const [minRating, setMinRating] = useState(0); // 0 | 4
+  const [discountOnly, setDiscountOnly] = useState(false);
+  const [selectedBrand, setSelectedBrand] = useState('all');
   // Sorting is done by the API so it covers the whole category, not just loaded batches.
   const sortApi = sortLabelToApi(activeSort);
   const [displayCount, setDisplayCount] = useState(BATCH_SIZE);
@@ -253,8 +263,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             if (apiProducts.length > 0) {
               setAllProducts(apiProducts);
             } else {
-              // Graceful fallback if database has 0 products initially
-              const fallback = allCategoryProducts[selectedCategory] || allCategoryProducts['Fashion'] || [];
+              const fallback = allCategoryProducts[selectedCategory] || [];
               setAllProducts(fallback.map((p) => ({ ...mapProductForCard(p), isDemo: true })));
             }
           }
@@ -262,13 +271,13 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           if (!cancelled) {
             setAdminSubcategories([]);
             setLandingCategoryId(null);
-            const fallback = allCategoryProducts[selectedCategory] || allCategoryProducts['Fashion'] || [];
+            const fallback = allCategoryProducts[selectedCategory] || [];
             setAllProducts(fallback.map((p) => ({ ...mapProductForCard(p), isDemo: true })));
           }
         }
       } catch {
         if (!cancelled) {
-          const fallback = allCategoryProducts[selectedCategory] || allCategoryProducts['Fashion'] || [];
+          const fallback = allCategoryProducts[selectedCategory] || [];
           setAllProducts(fallback.map((p) => ({ ...mapProductForCard(p), isDemo: true })));
         }
       } finally {
@@ -576,9 +585,49 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
       list = matched;
     }
 
+    if (priceBand !== 'all') {
+      list = list.filter((p) => {
+        const price = Number(String(p.price ?? '').replace(/[^0-9.]/g, '')) || 0;
+        if (priceBand === 'under500') return price < 500;
+        if (priceBand === '500to1500') return price >= 500 && price <= 1500;
+        if (priceBand === 'above1500') return price > 1500;
+        return true;
+      });
+    }
+    if (minRating > 0) {
+      list = list.filter((p) => (Number(p.rating) || 0) >= minRating);
+    }
+    if (discountOnly) {
+      list = list.filter((p) => {
+        const price = Number(String(p.price ?? '').replace(/[^0-9.]/g, '')) || 0;
+        const oldPrice = Number(String(p.oldPrice ?? p.mrp ?? '').replace(/[^0-9.]/g, '')) || 0;
+        return Boolean(p.discount) || (oldPrice > price && price > 0);
+      });
+    }
+    if (selectedBrand !== 'all') {
+      list = list.filter((p) => String(p.brand || '').trim().toLowerCase() === selectedBrand.toLowerCase());
+    }
+
     // Order comes from the API (sortApi).
     return list;
-  }, [allProducts, subProducts, selectedSubcategory, subcategoriesToDisplay]);
+  }, [allProducts, subProducts, selectedSubcategory, subcategoriesToDisplay, priceBand, minRating, discountOnly, selectedBrand]);
+
+  const availableBrands = useMemo(() => {
+    const base = (subProducts !== null && subProducts.length > 0) ? subProducts : allProducts;
+    const seen = new Set();
+    base.forEach((p) => {
+      const b = String(p?.brand || '').trim();
+      if (b && b.toLowerCase() !== 'mithilakart') seen.add(b);
+    });
+    return Array.from(seen).slice(0, 8);
+  }, [allProducts, subProducts]);
+
+  useEffect(() => {
+    setPriceBand('all');
+    setMinRating(0);
+    setDiscountOnly(false);
+    setSelectedBrand('all');
+  }, [selectedCategory, selectedSubcategory]);
 
   const displayedProducts = useMemo(
     () => filteredAndSortedProducts.slice(0, displayCount),
@@ -650,7 +699,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
       });
       toast.success(t('common.addedToCart', { name: product.name }));
     } catch (err) {
-      toast.error(err?.message || t('common.couldNotAddToCart'));
+      if (err?.code !== 'LOGIN_REQUIRED') toast.error(err?.message || t('common.couldNotAddToCart'));
     }
   }, []);
 
@@ -703,9 +752,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
               </span>
             </div>
             <p className="text-[10px] text-slate-500 font-semibold">
-              {adminSubcategories.length > 0 
-                ? `${adminSubcategories.length} subcategories from Admin`
-                : t('auto.showingCuratedCollectionsProducts')}
+              {`${allProducts.length} products on ${getCurrentMarketplaceTab() === 'mithilak' ? 'Mithilak' : 'Mithilakart'}`}
             </p>
           </div>
         </div>
@@ -1001,6 +1048,81 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           ))}
         </div>
       </div>
+
+      {/* Extra Child Category Filters Row */}
+      <div className="mb-3 px-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <span className="text-[12px] font-bold text-slate-500 flex-shrink-0 mr-0.5">Filters:</span>
+        {[
+          { key: 'under500', label: 'Under ₹500' },
+          { key: '500to1500', label: '₹500 – ₹1,500' },
+          { key: 'above1500', label: 'Above ₹1,500' },
+        ].map((opt) => (
+          <button
+            key={opt.key}
+            type="button"
+            onClick={() => setPriceBand((prev) => (prev === opt.key ? 'all' : opt.key))}
+            className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
+              priceBand === opt.key
+                ? 'bg-[#3E5A44] text-white shadow-xs'
+                : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMinRating((prev) => (prev === 4 ? 0 : 4))}
+          className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
+            minRating === 4
+              ? 'bg-[#3E5A44] text-white shadow-xs'
+              : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          4★ &amp; Above
+        </button>
+        <button
+          type="button"
+          onClick={() => setDiscountOnly((prev) => !prev)}
+          className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
+            discountOnly
+              ? 'bg-[#3E5A44] text-white shadow-xs'
+              : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          Discounted
+        </button>
+        {availableBrands.map((brand) => (
+          <button
+            key={brand}
+            type="button"
+            onClick={() => setSelectedBrand((prev) => (prev === brand ? 'all' : brand))}
+            className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
+              selectedBrand === brand
+                ? 'bg-[#3E5A44] text-white shadow-xs'
+                : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {brand}
+          </button>
+        ))}
+        {(priceBand !== 'all' || minRating > 0 || discountOnly || selectedBrand !== 'all') && (
+          <button
+            type="button"
+            onClick={() => { setPriceBand('all'); setMinRating(0); setDiscountOnly(false); setSelectedBrand('all'); }}
+            className="text-[12px] font-bold px-2.5 py-1 rounded-full text-red-600 bg-red-50 border border-red-200 flex-shrink-0 cursor-pointer"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      {/* Sample preview notice when Admin hasn't added real products yet */}
+      {!(loading || subLoading) && displayedProducts.length > 0 && displayedProducts.every((p) => p.isDemo) && (
+        <div className="mb-3 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[12px] font-semibold">
+          Sample preview products — add real products to this category in Admin to enable ordering.
+        </div>
+      )}
 
       {/* Product Grid */}
       {(loading || subLoading) ? (

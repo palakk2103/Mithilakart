@@ -44,6 +44,7 @@ const STATUS_STYLES = {
   'Draft': 'bg-slate-50 text-slate-400 border-slate-100',
   'Paused': 'bg-slate-50 text-slate-400 border-slate-100',
   'Expiring': 'bg-amber-50 text-amber-600 border-amber-100',
+  'Expired': 'bg-red-50 text-red-600 border-red-100',
   'Warning': 'bg-amber-50 text-amber-600 border-amber-100',
   'Under Review': 'bg-indigo-50 text-indigo-600 border-indigo-100',
 

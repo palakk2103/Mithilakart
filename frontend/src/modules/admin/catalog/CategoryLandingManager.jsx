@@ -301,7 +301,7 @@ const CategoryLandingManager = () => {
         </p>
       </div>
 
-      <div className="flex gap-2" data-testid="landing-tab-switch">
+      <div className="flex flex-wrap gap-2" data-testid="landing-tab-switch">
         {[['mithilakart', 'MithilaKart tab'], ['mithilak', 'Mithilak tab']].map(([id, label]) => (
           <button
             key={id}

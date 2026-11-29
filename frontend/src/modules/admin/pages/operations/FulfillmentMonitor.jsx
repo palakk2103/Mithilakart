@@ -71,7 +71,7 @@ export default function FulfillmentMonitor() {
           <p className="text-sm text-gray-500">Diagnose fulfillment without server logs</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={stateFilter}
             onChange={(e) => setStateFilter(e.target.value)}

@@ -1,3 +1,5 @@
+import { printPage } from '../utils/exportTable';
+import { useNavigate } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import { dashboardApi, sellersApi, reportsApi } from '../services/api';
 import { extractList, mapDashboardStats, mapPendingVendor, mapRevenueChart } from '../utils/mappers';
@@ -12,6 +14,7 @@ import {
 import { motion } from 'framer-motion';
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [systemStats, setSystemStats] = useState({
     totalRevenue: 0,
     totalOrders: 0,
@@ -91,8 +94,8 @@ const Dashboard = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat">System Overview</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Real-time performance metrics and platform health.</p>
         </div>
-        <div className="flex gap-3 w-full sm:w-auto">
-          <button className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-blue-100 rounded-xl text-sm font-bold text-blue-600 hover:bg-blue-50 transition-all">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+          <button type="button" onClick={printPage} className="flex-1 sm:flex-none px-5 py-2.5 bg-white border border-blue-100 rounded-xl text-sm font-bold text-blue-600 hover:bg-blue-50 transition-all">
             Download Report
           </button>
           <button
@@ -204,17 +207,15 @@ const Dashboard = () => {
                   </div>
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto justify-end">
-                  <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                    <AlertCircle size={20} />
-                  </button>
-                  <button className="p-2 text-green-500 hover:bg-green-50 rounded-lg transition-colors">
-                    <CheckCircle2 size={20} />
+                  {/* Approve / reject happen on the vendor's page, with their documents in view. */}
+                  <button type="button" onClick={() => navigate(`/admin/vendors/${vendor.id}`)} className="flex items-center gap-1.5 px-3 py-2 text-blue-600 bg-white border border-blue-100 hover:bg-blue-50 rounded-lg text-xs font-bold transition-colors">
+                    <CheckCircle2 size={16} /> Review
                   </button>
                 </div>
               </div>
             ))}
           </div>
-          <button className="w-full mt-6 py-4 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-lg shadow-blue-100">
+          <button type="button" onClick={() => navigate('/admin/vendors/approval')} className="w-full mt-6 py-4 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-blue-600 transition-all shadow-lg shadow-blue-100">
             View All Requests
           </button>
         </div>

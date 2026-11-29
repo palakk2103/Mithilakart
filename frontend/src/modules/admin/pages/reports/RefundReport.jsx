@@ -1,3 +1,4 @@
+import { exportVisibleTable } from '../../utils/exportTable';
 import React, { useState, useEffect } from 'react';
 import { DollarSign, Download, Wallet, CreditCard, TrendingUp, RotateCcw } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
@@ -50,7 +51,7 @@ const RefundReport = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Refund Report</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Refund volumes, method distribution, and amount trends.</p>
         </div>
-        <button className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
+        <button type="button" onClick={() => exportVisibleTable('refund-report')} className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
           <Download size={16} /> Export
         </button>
       </div>

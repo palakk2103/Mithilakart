@@ -1,4 +1,4 @@
-import { AddButton } from '../components/common/AddToCartButton';
+import CartQtyControl from '../components/common/CartQtyControl';
 import SeasonalHero from '../../../shared/components/SeasonalHero';
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -238,7 +238,7 @@ const TodaysDealCard = React.memo(({ deal, onNavigate, onAddToCart, ctaLabel, ct
 
         {/* Add to Cart Button */}
         <div className="mt-2.5 flex items-center justify-between gap-1 pt-1 border-t border-[#EADCC9]/40">
-          <AddButton onClick={(e) => onAddToCart(deal, e)} disabled={ctaDisabled} label={ctaLabel} />
+          <CartQtyControl product={wishlistTarget} disabled={ctaDisabled} disabledLabel={ctaLabel} onAdd={(e) => onAddToCart(deal, e)} />
         </div>
 
         <CardBottomDivider />
@@ -519,7 +519,7 @@ const Home = () => {
               <CategoryChip
                 buttonRef={moreButtonRef}
                 cat={{ id: 'more', label: t('common.more'), icon: <MoreHorizontal size={22} /> }}
-                active={false}
+                active={Boolean(moreOpen || hiddenChipsList.some((c) => isCategoryActive(c)))}
                 onClick={toggleMoreMenu}
                 aria-haspopup="true"
                 aria-expanded={moreOpen}
@@ -636,15 +636,16 @@ const Home = () => {
                     try {
                       await addProductToCart({
                         id: d.productId || d.product?._id || d.product?.id || d.id,
-                        listingId: d.listingId,
-                        marketplaceTab: 'mithilakart',
+                        // Same listing + tab the card's − qty + looks up (section products carry them).
+                        listingId: d.listingId || d.product?.listingId,
+                        marketplaceTab: d.product?.marketplaceTab || 'mithilakart',
                         name: d.title || d.name,
                         price: d.product?.price ?? d.price,
                         image: d.img,
                       });
                       toast.success(t('common.addedToCart', { name: d.title || d.name }));
                     } catch (err) {
-                      toast.error(err?.message || t('common.couldNotAddToCart'));
+                      if (err?.code !== 'LOGIN_REQUIRED') toast.error(err?.message || t('common.couldNotAddToCart'));
                     }
                   }}
                 />

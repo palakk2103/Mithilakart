@@ -1,5 +1,7 @@
 import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { exportVisibleTable } from '../../utils/exportTable';
 import { refundsApi } from '../../services/api';
 import { extractList, mapRefund } from '../../utils/mappers';
 import { toast } from 'react-hot-toast';
@@ -13,6 +15,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { StatusBadge, Pagination, ConfirmDialog } from '../../components/ui';
 
 const Refunds = () => {
+  const navigate = useNavigate();
   const [refundsList, setRefundsList] = useState([]);
   const [activeTab, setActiveTab] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,8 +100,8 @@ const Refunds = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Refund Management</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Process wallet refunds, gateway source reversals, and view historical adjustments.</p>
         </div>
-        <div className="flex gap-3 w-full sm:w-auto">
-          <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all shadow-sm">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+          <button type="button" onClick={() => exportVisibleTable('refunds')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all shadow-sm">
             <Download size={16} />
             Export CSV
           </button>
@@ -147,10 +150,6 @@ const Refunds = () => {
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             />
-            <button className="h-[52px] px-6 bg-slate-50 border border-slate-100 rounded-xl text-slate-400 hover:text-slate-900 transition-all shadow-sm flex items-center justify-center gap-2 font-black text-[10px] uppercase tracking-widest w-full sm:w-auto">
-              <Filter size={16} />
-              Filters
-            </button>
           </div>
         </div>
 
@@ -217,11 +216,11 @@ const Refunds = () => {
                             Reject
                           </button>
                         </div>
-                      ) : (
-                        <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 transition-all">
+                      ) : ref.orderMongoId ? (
+                        <button type="button" aria-label={`Open order ${ref.orderId}`} onClick={() => navigate(`/admin/orders/${ref.orderMongoId}`)} className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 transition-all">
                           <Eye size={16} />
                         </button>
-                      )}
+                      ) : null}
                     </td>
                   </motion.tr>
                 )) : (

@@ -58,7 +58,7 @@ const useWishlistToggle = () => {
       const id = idOf(product);
       if (!id) return;
       if (!isAuthenticated('customer')) {
-        navigate('/login', { state: { from: location.pathname, message: 'Please login to save items to your wishlist' } });
+        navigate('/login', { state: { from: `${location.pathname}${location.search}`, flow: activeFlow, message: 'Please login to save items to your wishlist' } });
         return;
       }
       const { wishlist: current, setWishlist: set } = useAccountStore.getState();

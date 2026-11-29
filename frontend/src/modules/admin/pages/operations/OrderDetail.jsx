@@ -70,24 +70,49 @@ const OrderDetail = () => {
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="flex justify-between items-center bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
-        <div className="flex items-center gap-4">
-           <button onClick={() => navigate(-1)} className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 transition-all">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+        <div className="flex items-center gap-4 min-w-0">
+           <button onClick={() => navigate(-1)} className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 transition-all shrink-0">
               <ArrowLeft size={20} />
            </button>
-           <div>
-              <div className="flex items-center gap-3">
-                 <h1 className="text-2xl font-black text-slate-900 font-montserrat uppercase tracking-tight">Order #{orderId || 'OD87459'}</h1>
+           <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 font-montserrat uppercase tracking-tight break-all">Order #{orderId || 'OD87459'}</h1>
                  <span className="px-3 py-1 bg-blue-50 text-blue-600 border border-blue-100 rounded-full text-[9px] font-black uppercase tracking-widest">{status}</span>
               </div>
               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">Placed on {orderData?.placedAt || 'May 10, 2026 • 10:30 AM'}</p>
            </div>
         </div>
-        <div className="flex gap-3">
-           <button className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 transition-all">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+           <button
+             type="button"
+             onClick={() => window.print()}
+             title="Print Order"
+             className="p-3 bg-slate-50 text-slate-400 rounded-2xl hover:bg-slate-100 hover:text-slate-700 transition-all"
+           >
               <Printer size={20} />
            </button>
-           <button className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all">
+           <button
+             type="button"
+             onClick={async () => {
+               const targetId = orderData?._id || orderData?.id || orderId;
+               if (targetId) {
+                 const { data, error } = await ordersApi.getInvoice(targetId);
+                 if (!error && data) {
+                   const blob = data instanceof Blob ? data : new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 2)], { type: 'application/pdf' });
+                   const url = URL.createObjectURL(blob);
+                   const a = document.createElement('a');
+                   a.href = url;
+                   a.download = `invoice-${orderId || targetId}.pdf`;
+                   a.click();
+                   URL.revokeObjectURL(url);
+                   return;
+                 }
+               }
+               window.print();
+             }}
+             className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all"
+           >
               <Download size={18} />
               Invoice
            </button>

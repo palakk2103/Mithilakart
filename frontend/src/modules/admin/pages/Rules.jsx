@@ -92,7 +92,7 @@ const CommissionRules = () => {
 
   return (
     <div className="space-y-6 pb-10">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-wrap justify-between gap-4 items-end">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 uppercase">Commission Policy</h1>
           <p className="text-slate-500 text-[11px] mt-1">Category-specific rules override the global base rate</p>

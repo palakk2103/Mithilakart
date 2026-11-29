@@ -1,3 +1,5 @@
+import { exportVisibleTable } from '../../utils/exportTable';
+import toast from 'react-hot-toast';
 import React, { useState, useEffect } from 'react';
 import { 
   AlertTriangle, Search, Filter, MoreVertical, 
@@ -6,12 +8,31 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SearchInput from '../../../../shared/components/SearchInput';
-import { reportsApi } from '../../services/api';
+import { reportsApi, productsApi } from '../../services/api';
 import { extractList, mapStockAlert } from '../../utils/mappers';
 
 const StockAlerts = () => {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [busyId, setBusyId] = useState(null);
+
+  // Set a product's stock (e.g. after the vendor restocks).
+  const restock = async (item) => {
+    const input = window.prompt(`New stock for "${item.name}" (now ${item.stock} units):`, String(Math.max(item.threshold * 2, 10)));
+    if (input === null) return;
+    const stock = Math.floor(Number(input));
+    if (!Number.isFinite(stock) || stock < 0) { toast.error('Enter a whole number of units'); return; }
+    setBusyId(item.id);
+    const { error } = await productsApi.update(item.id, { stock });
+    setBusyId(null);
+    if (error) { toast.error(error); return; }
+    toast.success(`${item.name}: stock set to ${stock}`);
+    setAlerts((rows) => rows
+      .map((r) => (r.id === item.id ? { ...r, stock } : r))
+      .filter((r) => r.stock <= r.threshold));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -55,9 +76,9 @@ const StockAlerts = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Inventory Alerts</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Monitor low-stock items and prevent out-of-stock situations.</p>
         </div>
-        <button className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all">
+        <button type="button" onClick={() => exportVisibleTable('stock-alerts')} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all">
           <RefreshCcw size={16} />
-          Bulk Restock Request
+          Export list
         </button>
       </div>
 
@@ -84,12 +105,15 @@ const StockAlerts = () => {
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-50 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
             <div className="w-full sm:max-w-md">
-               <SearchInput type="text" placeholder="Search by product or vendor..." />
+               <SearchInput type="text" placeholder="Search by product or vendor..." value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
            <div className="flex gap-3 justify-end">
-              <button className="p-3 bg-slate-50 text-slate-400 rounded-xl hover:text-slate-900 transition-all border border-slate-100 w-full sm:w-auto flex items-center justify-center">
-                 <Filter size={18} />
-              </button>
+              <label className="flex items-center gap-2 px-4 py-3 bg-slate-50 text-slate-500 rounded-xl border border-slate-100 w-full sm:w-auto">
+                 <Filter size={16} />
+                 <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-transparent text-xs font-black uppercase tracking-widest text-slate-700 outline-none cursor-pointer">
+                   {['All', 'Out of Stock', 'Critical', 'Low'].map((s) => <option key={s} value={s}>{s}</option>)}
+                 </select>
+              </label>
            </div>
         </div>
 
@@ -114,7 +138,8 @@ const StockAlerts = () => {
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-sm font-bold">No stock alerts found</td>
                 </tr>
-              ) : alerts.map((item, i) => (
+              ) : alerts.filter((item) => (statusFilter === 'All' || item.status === statusFilter)
+                && (!search.trim() || `${item.name} ${item.vendor} ${item.category}`.toLowerCase().includes(search.trim().toLowerCase()))).map((item, i) => (
                 <tr key={item.id} className="group hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-4">
@@ -140,11 +165,8 @@ const StockAlerts = () => {
                   </td>
                   <td className="px-6 py-5 text-right">
                     <div className="flex justify-end gap-2">
-                       <button className="px-4 py-2 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:scale-105 transition-all">
+                       <button type="button" disabled={busyId === item.id} onClick={() => restock(item)} className="px-4 py-2 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-widest disabled:opacity-50 hover:scale-105 transition-all">
                           Restock
-                       </button>
-                       <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 transition-all">
-                          <MoreVertical size={16} />
                        </button>
                     </div>
                   </td>

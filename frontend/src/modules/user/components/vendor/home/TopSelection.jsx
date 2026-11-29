@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { handleImageError, getProductImage } from '../../../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import AddToCartButton from '../../common/AddToCartButton';
+import WishlistHeart from '../../common/WishlistHeart';
+import ShareButton from '../../common/ShareButton';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
 
 // Custom header flower matching Mithila art
@@ -204,6 +206,8 @@ const TopSelection = ({ items = [], horizontal = false }) => {
             >
               {/* Image Container with Custom Arch Aspect Ratio */}
               <div className="relative w-full aspect-[16/17] flex items-center justify-center">
+                <WishlistHeart product={product} className="absolute top-2 right-2 z-20" />
+                <ShareButton product={product} size={11} className="absolute top-10 right-2 z-20 !w-7 !h-7" />
                 {/* Arch Clipped Background & centered, padded image so it doesn't overlap the border flowers */}
                 <div
                   className="absolute left-[5%] right-[5%] top-[5%] bottom-[8.5%] overflow-hidden rounded-t-full shadow-inner flex items-center justify-center p-1.5 group-hover:scale-[1.02] transition-transform duration-300"
@@ -233,7 +237,7 @@ const TopSelection = ({ items = [], horizontal = false }) => {
                 {product.price > 0 && (
                   <div className="flex items-center justify-between gap-2 mt-1.5">
                     <span className="text-[12px] md:text-[14px] font-black text-[#4E2812]">₹{product.price}</span>
-                    <div className="w-[56px] md:w-[68px]"><AddToCartButton product={product} /></div>
+                    <div className="w-[74px] md:w-[84px]"><AddToCartButton product={product} /></div>
                   </div>
                 )}
               </div>

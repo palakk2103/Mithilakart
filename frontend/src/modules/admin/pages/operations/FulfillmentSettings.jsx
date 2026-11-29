@@ -212,7 +212,7 @@ export default function FulfillmentSettings() {
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
       <div className="flex justify-between items-end flex-wrap gap-4">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight uppercase">Fulfillment Settings</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight uppercase">Fulfillment Settings</h1>
           <p className="text-slate-500 font-medium mt-1">
             Seller selection weighs price, distance, ETA and reliability — configure the balance here, no deploy required.
           </p>

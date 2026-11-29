@@ -139,7 +139,7 @@ const BannerManager = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between gap-4 items-center">
         <div>
           <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Banner Manager</h1>
           <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">Home screen carousels — live after save</p>

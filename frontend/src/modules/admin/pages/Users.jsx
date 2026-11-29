@@ -142,7 +142,7 @@ const Users = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Customer Database</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Manage platform buyers, review their spending history and account status.</p>
         </div>
-        <div className="flex gap-3 w-full sm:w-auto">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
           <button 
             onClick={handleExport}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm active:scale-95"
@@ -164,9 +164,10 @@ const Users = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: 'Total Buyers', value: usersList.length.toLocaleString(), icon: UsersIcon, color: 'text-blue-500', bg: 'bg-blue-50' },
-          { label: 'Active Now', value: '182', icon: Clock, color: 'text-green-500', bg: 'bg-green-50' },
-          { label: 'Avg LTV', value: '₹12,400', icon: Star, color: 'text-amber-500', bg: 'bg-amber-50' },
-          { label: 'New This Week', value: '+45', icon: UserPlus, color: 'text-indigo-500', bg: 'bg-indigo-50' },
+          // Worked out from the loaded customers (these used to be fixed demo numbers).
+          { label: 'Active Accounts', value: usersList.filter((u) => u.status !== 'Inactive').length.toLocaleString(), icon: Clock, color: 'text-green-500', bg: 'bg-green-50' },
+          { label: 'Avg Spend', value: '₹' + Math.round(usersList.length ? usersList.reduce((s, u) => s + (u.spentValue || 0), 0) / usersList.length : 0).toLocaleString('en-IN'), icon: Star, color: 'text-amber-500', bg: 'bg-amber-50' },
+          { label: 'New This Week', value: usersList.filter((u) => u.createdAtMs && Date.now() - u.createdAtMs < 7 * 864e5).length.toLocaleString(), icon: UserPlus, color: 'text-indigo-500', bg: 'bg-indigo-50' },
         ].map((stat, i) => (
           <div key={i} className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
             <div className={`w-11 h-11 ${stat.bg} ${stat.color} rounded-xl flex items-center justify-center shadow-inner`}>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import useTabTheme from '../hooks/useTabTheme';
 import { LOGIN_REQUIRED_EVENT } from '../utils/loginRequired';
 
 /** Sends a logged-out shopper to /login (and back afterwards) when something needs an account. */
@@ -8,18 +8,23 @@ import { LOGIN_REQUIRED_EVENT } from '../utils/loginRequired';
 const LoginRequiredBridge = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { activeFlow } = useTabTheme();
 
   useEffect(() => {
     const onLoginRequired = (event) => {
       if (location.pathname.startsWith('/login') || location.pathname.startsWith('/signup')) return;
-      toast(event?.detail?.message || 'Please log in to continue', { id: 'login-required' });
       navigate('/login', {
-        state: { ...(location.state || {}), from: `${location.pathname}${location.search}`, message: event?.detail?.message },
+        state: {
+          ...(location.state || {}),
+          from: `${location.pathname}${location.search}`,
+          flow: activeFlow,
+          message: event?.detail?.message || 'Please log in to continue',
+        },
       });
     };
     window.addEventListener(LOGIN_REQUIRED_EVENT, onLoginRequired);
     return () => window.removeEventListener(LOGIN_REQUIRED_EVENT, onLoginRequired);
-  }, [navigate, location.pathname, location.search, location.state]);
+  }, [navigate, location.pathname, location.search, location.state, activeFlow]);
 
   return null;
 };

@@ -38,7 +38,7 @@ const BuyAgain = () => {
       }, 1, it.commerceFlow || undefined);
       toast.success(t('common.addedToCart', { name: it.title }));
     } catch (err) {
-      toast.error(err?.message || t('common.couldNotAddToCart'));
+      if (err?.code !== 'LOGIN_REQUIRED') toast.error(err?.message || t('common.couldNotAddToCart'));
     }
   };
 

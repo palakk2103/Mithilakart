@@ -1,3 +1,4 @@
+import { exportVisibleTable } from '../../utils/exportTable';
 import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
 import { auditApi } from '../../services/api';
@@ -71,12 +72,12 @@ const AuditLogs = () => {
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Audit Logs</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Audit Logs</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Monitor administrator activities, security events, and login history.</p>
         </div>
-        <button className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all shadow-sm">
+        <button type="button" onClick={() => exportVisibleTable('audit-logs')} className="flex items-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all shadow-sm">
           <Download size={16} />
           Export Logs
         </button>

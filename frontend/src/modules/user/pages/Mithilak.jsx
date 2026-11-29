@@ -1,4 +1,4 @@
-import { AddButton } from '../components/common/AddToCartButton';
+import CartQtyControl from '../components/common/CartQtyControl';
 import SeasonalHero from '../../../shared/components/SeasonalHero';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -82,7 +82,7 @@ export const MithilaDealCard = React.memo(({ prod, onNavigate, onAddToCart, ctaL
   const { isWishlisted: checkWishlisted, toggle: toggleWishlist } = useWishlistToggle();
   const wishlistTarget = prod.product?.id || prod.product?.productId ? prod.product : prod;
   const isWishlisted = checkWishlisted(wishlistTarget);
-  const name =prod.title || prod.name || prod.label || 'Product';
+  const name = prod.title || prod.name || prod.label || 'Product';
   const price = prod.product?.price ?? prod.price ?? 0;
   const mrp = prod.product?.mrp || prod.mrp;
   const image = prod.img || prod.image;
@@ -161,7 +161,7 @@ export const MithilaDealCard = React.memo(({ prod, onNavigate, onAddToCart, ctaL
 
         {/* Add to Cart Button */}
         <div className="mt-2.5 flex items-center justify-between gap-1 pt-1 border-t border-[color:var(--ml-primary,#207C8A)]/20">
-          <AddButton onClick={(e) => onAddToCart(prod, e)} disabled={ctaDisabled} label={ctaLabel} />
+          <CartQtyControl product={wishlistTarget} disabled={ctaDisabled} disabledLabel={ctaLabel} onAdd={(e) => onAddToCart(prod, e)} />
         </div>
 
         <MithilaCardBottomDivider />
@@ -222,9 +222,8 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, ..
       aria-current={active ? 'page' : undefined}
       data-active={active ? 'true' : undefined}
       {...rest}
-      className={`relative flex-shrink-0 -ml-2.5 first:ml-0 cursor-pointer outline-none transition-[height] duration-200 ${
-        active ? 'z-10' : 'hover:brightness-[0.98]'
-      }`}
+      className={`relative flex-shrink-0 -ml-2.5 first:ml-0 cursor-pointer outline-none transition-[height] duration-200 ${active ? 'z-10' : 'hover:brightness-[0.98]'
+        }`}
       style={{ height: h, width: TAB_W }}
     >
       {/* Folder shape: slanted left side + top edge + slanted right side */}
@@ -232,6 +231,7 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, ..
         <FolderEdge h={h} fill={fill} stroke={stroke} />
         <span className="flex-1 -mx-px" style={{ backgroundColor: fill, borderTop: `1px solid ${stroke}` }} />
         <FolderEdge h={h} fill={fill} stroke={stroke} mirror />
+        {!active && <span className="absolute left-0 right-0 bottom-0 h-px" style={{ backgroundColor: TAB_LINE }} />}
       </span>
 
       <span className="relative h-full w-full flex items-center gap-1.5" style={{ paddingLeft: TAB_PAD_X, paddingRight: TAB_PAD_X }}>
@@ -247,9 +247,8 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, ..
           )}
         </span>
         <span
-          className={`text-[11.5px] leading-[1.15] tracking-tight text-left flex-1 min-w-0 whitespace-normal break-words line-clamp-2 ${
-            active ? 'font-extrabold text-[color:var(--ml-primary,#207C8A)]' : 'font-semibold text-[#3F2A20]'
-          }`}
+          className={`text-[11.5px] leading-[1.15] tracking-tight text-left flex-1 min-w-0 whitespace-normal break-words line-clamp-2 ${active ? 'font-extrabold text-[color:var(--ml-primary,#207C8A)]' : 'font-semibold text-[#3F2A20]'
+            }`}
         >
           {label}
         </span>
@@ -348,6 +347,7 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null }) => 
               <MithilaChip
                 buttonRef={moreBtnRef}
                 chip={{ id: 'more', label: t('common.more') }}
+                active={Boolean(isChipActive && hidden.some((c) => isChipActive(c)))}
                 icon={<MoreHorizontal size={22} />}
                 onClick={toggleMore}
                 aria-haspopup="true"
@@ -368,13 +368,15 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null }) => 
           {hidden.map((chip) => {
             const DynamicIcon = getHeaderChipIcon(chip.iconKey);
             const label = chip.label ? tName(chip.label) : chip.rawLabel;
+            const active = Boolean(isChipActive && isChipActive(chip));
             return (
               <button
                 key={chip.id}
                 type="button"
                 role="menuitem"
                 onClick={() => { onSelect(chip); setMoreOpen(false); }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[12.5px] font-bold text-[#3F2A20] hover:bg-[#F0F9FA] transition-colors cursor-pointer"
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-[12.5px] font-bold transition-colors cursor-pointer ${active ? 'bg-[color:var(--ml-primary,#207C8A)]/12 text-[color:var(--ml-primary,#207C8A)]' : 'text-[#3F2A20] hover:bg-[#F0F9FA]'
+                  }`}
               >
                 <span className="w-7 h-7 rounded-full bg-[color:var(--ml-primary,#207C8A)]/10 flex items-center justify-center flex-shrink-0 text-[color:var(--ml-primary,#207C8A)]">
                   {chip.imageUrl ? (
@@ -638,15 +640,16 @@ const Mithilak = () => {
                     try {
                       await addProductToCart({
                         id: p.productId || p.product?._id || p.product?.id || p.id,
-                        listingId: p.listingId,
-                        marketplaceTab: 'mithilak',
+                        // Same listing + tab the card's − qty + looks up (section products carry them).
+                        listingId: p.listingId || p.product?.listingId,
+                        marketplaceTab: p.product?.marketplaceTab || 'mithilak',
                         name,
                         price,
                         image,
                       });
                       triggerToast(`${name} added to cart!`);
                     } catch (err) {
-                      triggerToast(err?.message || t('auto.couldNotAddToCart'));
+                      if (err?.code !== 'LOGIN_REQUIRED') triggerToast(err?.message || t('auto.couldNotAddToCart'));
                     }
                   }}
                 />
@@ -815,15 +818,15 @@ const Mithilak = () => {
                         try {
                           await addProductToCart({
                             id: p.productId || p.product?._id || p.product?.id || p.id,
-                            listingId: p.listingId,
-                            marketplaceTab: 'mithilak',
+                            listingId: p.listingId || p.product?.listingId,
+                            marketplaceTab: p.product?.marketplaceTab || 'mithilak',
                             name,
                             price,
                             image,
                           });
                           triggerToast(`${name} added to cart!`);
                         } catch (err) {
-                          triggerToast(err?.message || t('auto.couldNotAddToCart'));
+                          if (err?.code !== 'LOGIN_REQUIRED') triggerToast(err?.message || t('auto.couldNotAddToCart'));
                         }
                       }}
                     />

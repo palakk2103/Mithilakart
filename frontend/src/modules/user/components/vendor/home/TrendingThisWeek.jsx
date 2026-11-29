@@ -4,6 +4,8 @@ import useVendorStore from '../../../../../store/useVendorStore';
 import { handleImageError, getProductImage } from '../../../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import AddToCartButton from '../../common/AddToCartButton';
+import WishlistHeart from '../../common/WishlistHeart';
+import ShareButton from '../../common/ShareButton';
 import { useLanguage } from '../../../../../shared/context/LanguageContext';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
 
@@ -150,12 +152,14 @@ const TrendingThisWeek = ({ theme, maxItems }) => {
             <div
               key={item.id}
               onClick={() => handleProductClick(item)}
-              className={`flex-shrink-0 flex flex-col items-center cursor-pointer transition-all duration-300 group ${
+              className={`relative flex-shrink-0 flex flex-col items-center cursor-pointer transition-all duration-300 group ${
                 isMithilak
                   ? 'w-[126px] min-[375px]:w-[136px] md:w-[168px] bg-gradient-to-b from-white to-[#F2FAFB] rounded-t-[75px] md:rounded-t-[90px] rounded-b-[16px] md:rounded-b-[20px] px-3 pb-2 pt-7 md:px-3 md:pt-9 border border-[#BCE3E8] shadow-[0_3px_10px_rgba(32,124,138,0.12)] hover:border-[color:var(--ml-primary,#207C8A)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(32,124,138,0.22)]'
                   : 'w-[126px] min-[375px]:w-[136px] md:w-[168px] bg-gradient-to-b from-white to-[#FCF7EE] rounded-t-[75px] md:rounded-t-[90px] rounded-b-[16px] md:rounded-b-[20px] px-3 pb-2 pt-7 md:px-3 md:pt-9 border border-[#F1E1CE] shadow-[0_3px_10px_rgba(211,84,0,0.10)] hover:border-[#E5D2BA] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(211,84,0,0.18)]'
               }`}
             >
+              <WishlistHeart product={item} className="absolute top-2 right-2 z-20" />
+              <ShareButton product={item} size={11} className="absolute top-9 right-2 z-20 !w-6 !h-6" />
               <span className={`font-black text-center mb-1 transition-colors duration-200 line-clamp-2 w-full leading-snug break-words ${
                 isMithilak
                   ? 'text-[11px] md:text-[13px] min-h-[30px] md:min-h-[36px] px-1 text-[#0F3D45] group-hover:text-[color:var(--ml-primary,#207C8A)]'

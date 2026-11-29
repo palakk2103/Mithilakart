@@ -22,6 +22,7 @@ const Returns = () => {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
   const [actionLoading, setActionLoading] = useState(null);
+  const [selectedReturn, setSelectedReturn] = useState(null);
 
   const fetchReturns = useCallback(async () => {
     setLoading(true);
@@ -225,7 +226,12 @@ const Returns = () => {
                             Reject
                           </button>
                         )}
-                        <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 transition-all">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReturn(item)}
+                          title="View Return Details"
+                          className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 hover:text-slate-700 transition-all"
+                        >
                           <MoreVertical size={16} />
                         </button>
                       </div>
@@ -237,6 +243,78 @@ const Returns = () => {
           </table>
         </div>
       </div>
+
+      {/* Return Details Modal */}
+      {selectedReturn && (
+        <div className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSelectedReturn(null)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <span className="text-[10px] font-black uppercase tracking-widest text-blue-600">Return #{selectedReturn.id}</span>
+                <h3 className="text-lg font-black text-slate-900 mt-1 break-words">{selectedReturn.item}</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Order #{selectedReturn.orderId}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedReturn(null)}
+                className="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900 shrink-0"
+              >
+                <XCircle size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Refund Amount</p>
+                <p className="text-base font-black text-slate-900 mt-0.5">{selectedReturn.amount}</p>
+              </div>
+              <div className="p-3 bg-slate-50 rounded-xl">
+                <p className="text-[10px] font-bold uppercase text-slate-400">Status</p>
+                <p className="text-xs font-black text-slate-900 mt-1 uppercase">{selectedReturn.status}</p>
+              </div>
+            </div>
+            <div className="p-3 bg-amber-50/60 border border-amber-100 rounded-xl text-xs text-slate-700">
+              <p className="text-[10px] font-bold uppercase text-amber-700 mb-1">Return Reason</p>
+              <p>{selectedReturn.reason || 'No reason provided'}</p>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {['requested', 'seller_approved'].includes(selectedReturn.rawStatus) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={async () => { await handleApprove(selectedReturn.id); setSelectedReturn(null); }}
+                    className="flex-1 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => { await handleReject(selectedReturn.id); setSelectedReturn(null); }}
+                    className="flex-1 py-3 bg-red-50 text-red-600 rounded-xl text-xs font-black uppercase tracking-widest"
+                  >
+                    Reject
+                  </button>
+                </>
+              )}
+              {selectedReturn.rawStatus === 'admin_approved' && (
+                <button
+                  type="button"
+                  onClick={async () => { await handleProcessRefund(selectedReturn.id); setSelectedReturn(null); }}
+                  className="flex-1 py-3 bg-green-600 text-white rounded-xl text-xs font-black uppercase tracking-widest"
+                >
+                  Refund Wallet
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedReturn(null)}
+                className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-black uppercase tracking-widest"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

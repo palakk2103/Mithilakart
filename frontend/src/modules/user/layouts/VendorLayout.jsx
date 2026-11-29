@@ -28,6 +28,7 @@ import useVendorStore from '../../../store/useVendorStore';
 import { fetchCartItems } from '../utils/cartUtils';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { parsePrice, formatPrice } from '../../../shared/utils/priceFormatter';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
 import { useHydrateAddresses, getDisplayAddress, findSelectedAddress } from '../../../shared/hooks/useDeliverToAddress';
@@ -149,6 +150,8 @@ const VendorLayout = () => {
   const cartTab = effectiveFlow === 'mithilak' ? 'mithilak'
     : effectiveFlow === 'freshgrocery' ? 'groceries_fresh'
       : effectiveFlow === 'quickshop' ? 'quick_shop' : 'mithilakart';
+  const { shopStatus } = usePublicConfig();
+  const isActiveTabClosed = shopStatus?.[cartTab]?.open === false;
   useEffect(() => {
     let active = true;
     const updateCart = async () => {
@@ -452,8 +455,8 @@ const VendorLayout = () => {
         </Suspense>
       )}
 
-      {/* Floating Cart Pill (Shows on all pages when cart has items, except cart/checkout page) */}
-      {!isCartOrCheckoutPage && cartTotalItems > 0 && !isFloatingCartDismissed && (
+      {/* Floating Cart Pill (Shows on all pages when cart has items, except cart/checkout page or when closed) */}
+      {!isCartOrCheckoutPage && !isActiveTabClosed && cartTotalItems > 0 && !isFloatingCartDismissed && (
         <div 
           onClick={() => navigate('/vendor/cart')}
           className={`fixed bottom-[76px] left-4 right-4 md:bottom-8 md:right-8 md:left-auto md:w-[380px] md:px-6 md:py-4 md:rounded-2xl z-[1000] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.15)] text-white cursor-pointer active:scale-[0.98] transition-all duration-300 animate-in slide-in-from-bottom-6 hover:brightness-110 ${cartPillBg}`}

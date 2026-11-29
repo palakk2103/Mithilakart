@@ -143,7 +143,7 @@ const CategoryChipsManager = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-black tracking-tight text-slate-800">Category Chips</h1>
           <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">Top navigation chips on user home</p>
@@ -153,7 +153,7 @@ const CategoryChipsManager = () => {
         </button>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
         {COMMERCE_FLOWS.map((flow) => (
           <button
             key={flow.id}

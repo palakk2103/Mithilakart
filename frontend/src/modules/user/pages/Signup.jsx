@@ -200,6 +200,7 @@ const Signup = () => {
     const otpProps = { session, otp, setOtp, onVerify: verify, onResend: resend, verifying: busy, resending, accent: hex, invalid: Boolean(error) };
     return (
       <AuthShell
+        classic
         title="Verify Your Account"
         subtitle="Complete two-step verification to activate your account"
         onBack={allDone ? undefined : () => { setReg(null); setSession(null); setOtp(''); setError(''); setSuccess(''); }}
@@ -242,7 +243,7 @@ const Signup = () => {
   const FieldError = ({ field }) => (fieldErrors[field] ? <p className="text-[12px] text-red-600 font-semibold mt-1 px-1">{fieldErrors[field]}</p> : null);
 
   return (
-    <AuthShell title={t('auto.createAccount', 'Create Account')} badge="One account · Two verified identities" social>
+    <AuthShell classic title={t('auto.createAccount', 'Create Account')} badge="One account · Two verified identities" social>
       <form onSubmit={start} className="space-y-4" noValidate>
         {alreadyRegistered && (
           <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-900 text-[13px] font-semibold p-3 rounded-2xl text-center">

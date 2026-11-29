@@ -204,7 +204,7 @@ const CartDesign = () => {
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Cart Pages Design</h1>
           <p className="mt-1 text-sm font-medium text-slate-500">Colours, spacing, section order and visibility for the Cart, Order Summary and Payment pages. Empty colours follow each tab&apos;s own theme.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"><RotateCcw size={14} /> Reset</button>
           <button type="button" onClick={save} disabled={saving} className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-bold text-white shadow disabled:opacity-60">{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save changes</button>
         </div>

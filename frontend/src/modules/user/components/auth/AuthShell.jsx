@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { X, ArrowLeft, ShieldCheck } from 'lucide-react';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
@@ -34,11 +34,28 @@ const CARD_BG = {
   mithilakart: 'bg-[#fbfdfa]/95',
 };
 
+const FLOW_HOME = {
+  quickshop: '/quick-shop',
+  mithilak: '/mithilak',
+  freshgrocery: '/fresh-grocery',
+  mithilakart: '/home',
+};
+
 /** Mithila-art screen used by Login, Create Account and Verify (AUTH-1…3): brand header, then a clean card. */
 const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = false, children }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const theme = useTabTheme();
   const hex = theme.primaryHex;
+
+  const handleClose = () => {
+    const from = location.state?.from;
+    if (typeof from === 'string' && from && !from.startsWith('/login') && !from.startsWith('/signup') && !from.startsWith('/forgot-password')) {
+      navigate(from, { replace: true });
+      return;
+    }
+    navigate(FLOW_HOME[theme.activeFlow] || '/home');
+  };
 
   // The original Login design: dashed inner frame, corner flowers, watermark and the logo below the card.
   if (classic) {
@@ -49,7 +66,7 @@ const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = f
         <div className="w-full max-w-[420px] flex items-center z-10">
           <button
             type="button"
-            onClick={onBack || (() => navigate('/home'))}
+            onClick={onBack || handleClose}
             aria-label={onBack ? 'Back' : 'Close'}
             className="w-11 h-11 flex items-center justify-center rounded-full backdrop-blur-md active:scale-95 transition-all"
             style={{ backgroundColor: `${hex}1a`, color: hex }}
@@ -120,7 +137,7 @@ const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = f
       <div className="w-full max-w-[420px] flex items-center z-10">
         <button
           type="button"
-          onClick={onBack || (() => navigate('/home'))}
+          onClick={onBack || handleClose}
           aria-label={onBack ? 'Back' : 'Close'}
           className="w-11 h-11 flex items-center justify-center rounded-full bg-white/90 shadow-sm active:scale-95 transition-all"
           style={{ color: hex }}
@@ -171,13 +188,12 @@ const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = f
 /** Error / success strip. Sentence case so long messages stay readable. */
 export const Notice = ({ kind = 'error', children }) => {
   if (!children) return null;
-  const styles = kind === 'error'
-    ? 'bg-red-50 border-red-100 text-red-600'
-    : kind === 'info'
-      ? 'bg-amber-50 border-amber-100 text-amber-800'
-      : 'bg-green-50 border-green-100 text-green-700';
+  const isSuccess = kind === 'success';
+  const styles = isSuccess
+    ? 'bg-green-50 border-green-200 text-green-700'
+    : 'bg-red-50 border-red-200 text-red-600';
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`border text-[12.5px] font-semibold p-3 rounded-2xl text-center ${styles}`}>
+    <div role={isSuccess ? 'status' : 'alert'} className={`border text-[14.5px] font-bold p-3 rounded-2xl text-center ${styles}`}>
       {children}
     </div>
   );

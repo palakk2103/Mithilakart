@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect, useCallback } from 'react';
 import { deliveryApi } from '../../services/api';
@@ -19,6 +20,30 @@ const DeliveryPartners = () => {
   const [settleAmount, setSettleAmount] = useState('');
   const [settleNotes, setSettleNotes] = useState('');
   const [settling, setSettling] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [onboard, setOnboard] = useState(null); // { name, phone, vehicleType } while the form is open
+  const [saving, setSaving] = useState(false);
+
+  const submitOnboard = async (e) => {
+    e.preventDefault();
+    const phone = onboard.phone.replace(/\D/g, '');
+    if (!onboard.name.trim() || phone.length !== 10) { toast.error('Enter the name and a 10-digit mobile number'); return; }
+    setSaving(true);
+    const { error: apiError } = await deliveryApi.create({ name: onboard.name.trim(), phone, countryCode: '+91', vehicleType: onboard.vehicleType });
+    setSaving(false);
+    if (apiError) { toast.error(apiError); return; }
+    toast.success('Agent added — approve them under Fleet Onboarding');
+    setOnboard(null);
+    fetchPartners();
+  };
+
+  const suspend = async (partner) => {
+    if (!window.confirm(`Suspend ${partner.name}? They stop getting orders until approved again.`)) return;
+    const { error: apiError } = await deliveryApi.suspend(partner.id);
+    if (apiError) { toast.error(apiError); return; }
+    toast.success(`${partner.name} suspended`);
+    fetchPartners();
+  };
 
   const fetchPartners = useCallback(async () => {
     setLoading(true);
@@ -51,24 +76,27 @@ const DeliveryPartners = () => {
 
     setSettling(true);
     try {
-      await deliveryApi.settleDues(settlePartner.id, {
+      const { error: apiError } = await deliveryApi.settleDues(settlePartner.id, {
         amount,
         notes: settleNotes || 'Admin manual settlement',
       });
+      if (apiError) throw new Error(apiError);
+      toast.success('Dues settled');
       setSettlePartner(null);
       await fetchPartners();
     } catch (err) {
-      alert(err?.message || 'Failed to settle dues');
+      toast.error(err?.message || 'Failed to settle dues');
     } finally {
       setSettling(false);
     }
   };
 
-  const filteredPartners = partners.filter((partner) =>
+  const statuses = ['All', ...new Set(partners.map((p) => p.status))];
+  const filteredPartners = partners.filter((partner) => (statusFilter === 'All' || partner.status === statusFilter) && (
     partner.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     partner.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
     partner.zone.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  ));
 
   const totalFleet = partners.length;
   const activeNow = partners.filter((p) => p.isOnline || p.status === 'Active' || p.status === 'Busy').length;
@@ -78,12 +106,12 @@ const DeliveryPartners = () => {
   return (
     <div className="space-y-6 pb-10 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Logistics Partners</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Logistics Partners</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Manage platform delivery fleet, active zones, COD dues, and agent performance.</p>
         </div>
-        <button className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
+        <button type="button" onClick={() => setOnboard({ name: '', phone: '', vehicleType: 'bike' })} className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
           <Plus size={16} />
           Onboard Agent
         </button>
@@ -112,16 +140,19 @@ const DeliveryPartners = () => {
       {/* Filters & Table */}
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-50">
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput 
               type="text" 
               placeholder="Search by Agent Name, Phone or Zone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button className="px-6 bg-slate-50 border border-slate-100 rounded-xl text-slate-400 hover:text-slate-900 transition-all shadow-sm">
-              <Filter size={18} />
-            </button>
+            <label className="flex items-center gap-2 px-4 h-[52px] bg-slate-50 border border-slate-100 rounded-xl text-slate-500 shadow-sm flex-shrink-0">
+              <Filter size={16} />
+              <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-transparent text-xs font-black uppercase tracking-widest text-slate-700 outline-none cursor-pointer">
+                {statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
           </div>
         </div>
 
@@ -191,9 +222,11 @@ const DeliveryPartners = () => {
                         Settle Dues
                       </button>
                     )}
-                    <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 transition-all inline-flex items-center">
-                       <MoreVertical size={16} />
-                    </button>
+                    {partner.status !== 'Suspended' && (
+                      <button type="button" onClick={() => suspend(partner)} className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 font-bold text-xs rounded-lg transition-all">
+                        Suspend
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -201,6 +234,33 @@ const DeliveryPartners = () => {
           </table>
         </div>
       </div>
+
+      {/* Onboard Agent Modal */}
+      {onboard && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+          <form onSubmit={submitOnboard} className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl border border-slate-100 space-y-4">
+            <div className="flex justify-between items-center border-b pb-3">
+              <h3 className="text-lg font-black text-slate-900">Onboard Delivery Agent</h3>
+              <button type="button" aria-label="Close" onClick={() => setOnboard(null)} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400"><X size={18} /></button>
+            </div>
+            <label className="block text-xs font-bold text-slate-600">Full name
+              <input autoFocus value={onboard.name} onChange={(e) => setOnboard({ ...onboard, name: e.target.value })} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-blue-500" />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">Mobile number
+              <input inputMode="numeric" maxLength={10} value={onboard.phone} onChange={(e) => setOnboard({ ...onboard, phone: e.target.value.replace(/\D/g, '') })} placeholder="10 digits" className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-blue-500" />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">Vehicle
+              <select value={onboard.vehicleType} onChange={(e) => setOnboard({ ...onboard, vehicleType: e.target.value })} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none">
+                {[['bike', 'Bike'], ['scooter', 'Scooter'], ['bicycle', 'Bicycle'], ['van', 'Van']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
+            <div className="flex gap-3 pt-2">
+              <button type="button" onClick={() => setOnboard(null)} className="flex-1 py-3 rounded-xl bg-slate-50 text-slate-600 text-xs font-bold">Cancel</button>
+              <button type="submit" disabled={saving} className="flex-1 py-3 rounded-xl bg-blue-600 text-white text-xs font-bold disabled:opacity-50">{saving ? 'Saving…' : 'Add agent'}</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Settle Dues Modal */}
       <AnimatePresence>

@@ -1,8 +1,9 @@
 import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
-import { 
-  Ticket, Plus, Search, Filter, MoreVertical, 
-  Download, CheckCircle2, XCircle, Clock, 
+import { exportVisibleTable } from '../../utils/exportTable';
+import {
+  Ticket, Plus, Search, Filter, MoreVertical,
+  Download, CheckCircle2, XCircle, Clock,
   Trash2, Edit2, Percent, Tag, Calendar,
   ArrowUpRight, Users, DollarSign
 } from 'lucide-react';
@@ -16,7 +17,7 @@ const mapAdminCoupon = (coupon = {}) => {
   const expiresAt = coupon.expiresAt ? new Date(coupon.expiresAt).getTime() : null;
   let status = 'Active';
   if (!coupon.isActive) status = 'Paused';
-  else if (expiresAt && expiresAt < now) status = 'Expiring';
+  else if (expiresAt && expiresAt < now) status = 'Expired';
   else if (expiresAt && expiresAt - now < 7 * 24 * 60 * 60 * 1000) status = 'Expiring';
 
   return {
@@ -54,6 +55,7 @@ const Coupons = () => {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [loading, setLoading] = useState(true);
 
   const loadCoupons = async () => {
@@ -163,12 +165,12 @@ const Coupons = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Coupon Manager</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Create and manage promotional discounts and marketing offers.</p>
         </div>
-        <div className="flex gap-3 w-full sm:w-auto">
-          <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+          <button type="button" onClick={() => exportVisibleTable('coupons')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
             <Download size={16} />
             Export CSV
           </button>
-          <button 
+          <button
             onClick={openCreate}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all"
           >
@@ -201,16 +203,19 @@ const Coupons = () => {
       {/* Table & Filters */}
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-50">
-          <div className="flex gap-4">
-            <SearchInput 
-              type="text" 
+          <div className="flex flex-col sm:flex-row gap-4">
+            <SearchInput
+              type="text"
               placeholder="Search by coupon code..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button className="px-6 bg-slate-50 border border-slate-100 rounded-xl text-slate-400 hover:text-slate-900 transition-all shadow-sm">
-              <Filter size={18} />
-            </button>
+            <label className="flex items-center gap-2 px-4 h-[52px] bg-slate-50 border border-slate-100 rounded-xl text-slate-500 shadow-sm flex-shrink-0">
+              <Filter size={16} />
+              <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="bg-transparent text-xs font-black uppercase tracking-widest text-slate-700 outline-none cursor-pointer">
+                {['All', 'Active', 'Expiring', 'Expired', 'Paused'].map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
           </div>
         </div>
 
@@ -239,17 +244,17 @@ const Coupons = () => {
                     <p className="text-xs text-slate-400 mt-2">Create a coupon to start offering discounts.</p>
                   </td>
                 </tr>
-              ) : coupons.filter((coupon) => !searchQuery || coupon.code.toLowerCase().includes(searchQuery.toLowerCase())).map((coupon) => (
+              ) : coupons.filter((coupon) => (!searchQuery || coupon.code.toLowerCase().includes(searchQuery.toLowerCase())) && (statusFilter === 'All' || coupon.status === statusFilter)).map((coupon) => (
                 <tr key={coupon.id} className="group hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-3">
-                       <div className="w-10 h-10 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center font-black shadow-inner">
-                          <Tag size={18} />
-                       </div>
-                       <div>
-                          <p className="font-black text-slate-900 font-montserrat leading-tight uppercase tracking-widest">{coupon.code}</p>
-                          <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tighter">{coupon.type}</p>
-                       </div>
+                      <div className="w-10 h-10 bg-blue-50 text-blue-500 rounded-xl flex items-center justify-center font-black shadow-inner">
+                        <Tag size={18} />
+                      </div>
+                      <div>
+                        <p className="font-black text-slate-900 font-montserrat leading-tight uppercase tracking-widest">{coupon.code}</p>
+                        <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tighter">{coupon.type}</p>
+                      </div>
                     </div>
                   </td>
                   <td className="px-6 py-5 font-black text-blue-600 font-roboto text-base">{coupon.value}</td>

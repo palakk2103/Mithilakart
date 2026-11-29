@@ -1,3 +1,4 @@
+import { exportVisibleTable } from '../../utils/exportTable';
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, UserCheck, Download, TrendingUp } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
@@ -42,7 +43,7 @@ const UserReport = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">User Report</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">User acquisition, retention trends, and growth analytics.</p>
         </div>
-        <button className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
+        <button type="button" onClick={() => exportVisibleTable('user-report')} className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
           <Download size={16} /> Export
         </button>
       </div>

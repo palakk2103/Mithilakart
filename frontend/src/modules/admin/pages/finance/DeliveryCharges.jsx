@@ -99,9 +99,9 @@ const DeliveryCharges = () => {
 
   return (
     <div className="space-y-6 pb-20">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 uppercase">Logistics Pricing</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 uppercase">Logistics Pricing</h1>
           <p className="text-slate-500 text-sm mt-1">Zone-based delivery fees — used at checkout immediately</p>
         </div>
         <button onClick={openCreate} className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase">
@@ -110,7 +110,7 @@ const DeliveryCharges = () => {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
+        <div className="flex flex-wrap justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-100 divide-y divide-slate-50">

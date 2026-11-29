@@ -436,6 +436,118 @@ const QuickShop = () => {
     };
   }, []);
 
+  // Unified Flash Deals section shared identically by Quick Shop & Fresh & Groceries,
+  // with the category filter slider placed directly above the Flash Deals product cards.
+  const flashDealsSource = activeFilter !== 'All'
+    ? displayedNearby
+    : (flashDeals.length > 0 ? flashDeals : (displayedNearby.length > 0 ? displayedNearby : nearbyProducts));
+
+  const renderFlashDealsSection = () => (
+    <div className="bg-white rounded-[24px] p-4 mx-4 mb-5 border border-[#EADCC9]/60 shadow-[0_4px_20px_rgba(63,42,32,0.04)]">
+      <div className="flex justify-between items-center mb-3">
+        <h2 className="text-[16px] font-black text-[#3F2A20] tracking-tight">
+          {activeFlashSale?.title || t('common.flashDeals')}
+        </h2>
+        <CountdownTimer endsAt={activeFlashSale?.endsAt} />
+      </div>
+
+      {/* Category slider directly above the Flash Deals product grid */}
+      <ScrollRow className="flex gap-2 pb-3 mb-3 border-b border-slate-100">
+        {filterTabs.map((tab) => {
+          const isActive = activeFilter === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveFilter(tab)}
+              className={`flex-shrink-0 px-3.5 py-1.5 rounded-lg text-[12px] font-black tracking-tight transition-all duration-200 border cursor-pointer ${
+                isActive
+                  ? (isFreshGrocery
+                      ? 'bg-[color:var(--fg-primary,#D9A21B)] border-[color:var(--fg-primary,#D9A21B)] text-white shadow-xs'
+                      : 'bg-[color:var(--qs-primary,#F26522)] border-[color:var(--qs-primary,#F26522)] text-white shadow-xs')
+                  : 'bg-[#FAF8F5] border-[#EADCC9]/60 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {tName(tab)}
+            </button>
+          );
+        })}
+      </ScrollRow>
+
+      {dealsLoading && (
+        <p className="text-center text-[11px] text-slate-500 py-6">{t('auto.loadingFlashDeals')}</p>
+      )}
+
+      {!dealsLoading && flashDealsSource.length === 0 && (
+        <div className="text-center py-6 px-4 bg-[#FAF8F5] rounded-xl border border-dashed border-[#EADCC9]">
+          <p className="text-[12px] font-bold text-[#3F2A20]/80">
+            {activeFilter !== 'All' ? `No products found under "${activeFilter}"` : t('auto.noActiveFlashDealsAt')}
+          </p>
+          <p className="text-[10px] text-slate-500 mt-1">
+            {activeFilter !== 'All' ? t('auto.trySwitchingToAnotherCategory') : t('auto.checkBackSoonForExclusive')}
+          </p>
+        </div>
+      )}
+
+      {!dealsLoading && flashDealsSource.length > 0 && (
+        <div className="grid grid-cols-3 gap-2.5">
+          {flashDealsSource.slice(0, 3).map((prod) => {
+            const discount = prod.discount || (prod.oldPrice > prod.price ? `${Math.round(((prod.oldPrice - prod.price) / prod.oldPrice) * 100)}% OFF` : null);
+            const prodId = prod.productId || prod.id;
+            return (
+              <div
+                key={prodId}
+                onClick={() => navigate(`/product-detail/${prodId}`, {
+                  state: {
+                    product: {
+                      ...prod,
+                      id: prodId,
+                      productId: prodId,
+                      marketplaceTab,
+                    },
+                  },
+                })}
+                className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
+              >
+                {discount && (
+                  <div className="absolute top-1.5 left-1.5 bg-[#FF5C00] text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm shadow-2xs leading-none z-10">
+                    {tName(discount)}
+                  </div>
+                )}
+
+                <WishlistHeart product={prod} />
+                <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
+                <div className="h-20 flex items-center justify-center my-3">
+                  <img
+                    src={getImageUrl(prod.image)}
+                    alt={prod.title || prod.name}
+                    className="max-h-full object-contain mix-blend-multiply"
+                    onError={handleImageError}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-black text-[#3F2A20] leading-tight mt-0.5 truncate">{prod.title || prod.name}</h3>
+                  <div className="flex items-baseline gap-1 mt-1.5">
+                    {prod.oldPrice > prod.price && (
+                      <span className="text-[10px] text-slate-400 line-through">₹{prod.oldPrice}</span>
+                    )}
+                    <span className="text-[12px] font-black text-slate-900">₹{prod.price}</span>
+                  </div>
+                  <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
+                    <AddToCartButton product={{ ...prod, marketplaceTab }} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   if (isFreshGrocery) {
     return (
       <div className="min-h-screen pb-6 bg-[#FFF8EE] flex flex-col font-sans text-[#3F2A20] relative overflow-x-hidden">
@@ -456,7 +568,14 @@ const QuickShop = () => {
             <div className="flex-1 z-10 pr-2">
               <h1 className="text-[20px] font-black text-[#3F2A20] leading-tight mb-1">{t('auto.freshnessYouCanTrust')}</h1>
               <p className="text-[12px] font-bold text-[#3F2A20]/75 mb-4">{t('auto.farmFreshProducts')}</p>
-              <button className="bg-[#6FAE4A] text-white text-[12px] font-black px-6 py-2.5 rounded-full shadow-md active:scale-95 transition-transform hover:brightness-105">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = window.innerWidth >= 768 ? 'fresh-explore-all-categories-desktop' : 'fresh-explore-all-categories-mobile';
+                  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                className="bg-[#6FAE4A] text-white text-[12px] font-black px-6 py-2.5 rounded-full shadow-md active:scale-95 transition-transform hover:brightness-105 cursor-pointer"
+              >
                 {t('auto.shopNow')}
               </button>
             </div>
@@ -513,7 +632,15 @@ const QuickShop = () => {
           <div className="px-4 mb-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-[16px] font-black text-[#3F2A20] tracking-tight">{t('auto.todaySBestOffers')}</h2>
-              <button type="button" onClick={() => navigate('/deals')} className="text-[color:var(--fg-primary,#D9A21B)] text-[12.5px] font-black cursor-pointer hover:underline min-h-[36px]">{t('auto.viewAll')}</button>
+              <button
+                type="button"
+                onClick={() => navigate('/deals?section=best-offers', {
+                  state: { section: 'best-offers', title: t('auto.todaySBestOffers'), flow: 'freshgrocery', deals: nearbyProducts },
+                })}
+                className="text-[color:var(--fg-primary,#D9A21B)] text-[12.5px] font-black cursor-pointer hover:underline min-h-[36px]"
+              >
+                {t('auto.viewAll')}
+              </button>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
@@ -568,95 +695,8 @@ const QuickShop = () => {
             </div>
           </div>
 
-          {/* ── HORIZONTAL FILTER TABS BAR ── */}
-          <ScrollRow className="flex gap-2.5 py-3.5 px-4 mb-4">
-            {filterTabs.map((tab) => {
-              const isActive = activeFilter === tab;
-              return (
-                <button
-                  key={tab}
-                  onClick={() => setActiveFilter(tab)}
-                  className={`flex-shrink-0 px-4 py-1.5 rounded-lg text-[12px] font-black tracking-tight transition-all duration-200 border ${
-                    isActive
-                      ? 'bg-[color:var(--fg-primary,#D9A21B)] border-[color:var(--fg-primary,#D9A21B)] text-white shadow-xs'
-                      : 'bg-white border-[#EADCC9]/55 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {tName(tab)}
-                </button>
-              );
-            })}
-          </ScrollRow>
-
-          {/* ── FLASH DEALS SECTION ── */}
-          <div className="bg-white rounded-[24px] p-4 mx-4 mb-4 border border-[#FFF1EB] shadow-[0_4px_20px_rgba(217,162,27,0.015)]">
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-[16px] font-black text-[#3F2A20] tracking-tight">{activeFlashSale?.title || t('common.flashDeals')}</h2>
-              <CountdownTimer endsAt={activeFlashSale?.endsAt} />
-            </div>
-
-            {/* Flash Deals Cards grid */}
-            {dealsLoading && (
-              <p className="text-center text-[11px] text-slate-500 py-6">{t('auto.loadingFlashDeals')}</p>
-            )}
-
-            {!dealsLoading && flashDeals.length === 0 && (
-              <div className="text-center py-6 px-4 bg-[#FFF8EE]/50 rounded-xl border border-dashed border-[#EADCC9]">
-                <p className="text-[12px] font-bold text-[#3F2A20]/70">{t('auto.noActiveFlashDealsAt')}</p>
-                <p className="text-[10px] text-[#3F2A20]/50 mt-1">{t('auto.checkBackSoonForExclusive')}</p>
-              </div>
-            )}
-
-            {!dealsLoading && flashDeals.length > 0 && (
-              <div className="grid grid-cols-3 gap-2.5">
-                {flashDeals.map((prod) => (
-                  <div 
-                    key={prod.id || prod.productId}
-                    onClick={() => navigate(`/product-detail/${prod.productId || prod.id}`, { 
-                      state: { 
-                        product: { 
-                          ...prod,
-                          id: prod.productId || prod.id,
-                          productId: prod.productId || prod.id,
-                          marketplaceTab: 'quick_shop',
-                        } 
-                      } 
-                    })}
-                    className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
-                  >
-                    {prod.discount && (
-                      <div className="absolute top-1.5 left-1.5 bg-[#E25822] text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm shadow-2xs leading-none z-10">
-                        {tName(prod.discount)}
-                      </div>
-                    )}
-                    
-                    <WishlistHeart product={prod} />
-                    <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
-                    <div className="h-20 flex items-center justify-center my-3">
-                      <img 
-                        src={getImageUrl(prod.image)} 
-                        alt={prod.title || prod.name} 
-                        className="max-h-full object-contain mix-blend-multiply" 
-                        onError={handleImageError} loading="lazy" decoding="async" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-[11px] font-black text-[#3F2A20] leading-tight mt-0.5 truncate">{prod.title || prod.name}</h3>
-                      <div className="flex items-baseline gap-1 mt-1.5">
-                        {prod.oldPrice > prod.price && (
-                          <span className="text-[10px] text-slate-400 line-through">₹{prod.oldPrice}</span>
-                        )}
-                        <span className="text-[12px] font-black text-slate-900">₹{prod.price}</span>
-                      </div>
-                      <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
-                        <AddToCartButton product={prod} />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* ── UNIFIED FLASH DEALS SECTION ── */}
+          {renderFlashDealsSection()}
 
           {/* ── SHARE LOCATION BANNER ── */}
           <div className="bg-[#FFF8EE] border border-[#EADCC9]/55 rounded-[20px] p-4 mx-4 mb-4 flex items-center justify-between shadow-2xs">
@@ -675,7 +715,20 @@ const QuickShop = () => {
           <div className="bg-white rounded-[24px] p-4 mx-4 mb-6 border border-[#FFF1EB] shadow-[0_4px_20px_rgba(217,162,27,0.015)]">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-[16px] font-black text-[#3F2A20] tracking-tight">{t('auto.todaySSpecialDeals')}</h2>
-              <button type="button" onClick={() => navigate('/deals')} className="text-[color:var(--fg-primary,#D9A21B)] text-[12.5px] font-black cursor-pointer hover:underline min-h-[36px]">{t('auto.viewAll')}</button>
+              <button
+                type="button"
+                onClick={() => navigate('/deals?section=special-deals', {
+                  state: {
+                    section: 'special-deals',
+                    title: t('auto.todaySSpecialDeals'),
+                    flow: 'freshgrocery',
+                    deals: nearbyProducts.length > 3 ? nearbyProducts.slice(3) : nearbyProducts,
+                  },
+                })}
+                className="text-[color:var(--fg-primary,#D9A21B)] text-[12.5px] font-black cursor-pointer hover:underline min-h-[36px]"
+              >
+                {t('auto.viewAll')}
+              </button>
             </div>
 
             {/* Deals grid */}
@@ -732,7 +785,7 @@ const QuickShop = () => {
           </div>
 
           {/* ── RESTORED CATEGORY SECTIONS (Mobile View) ── */}
-          <div className="md:hidden px-4 space-y-8">
+          <div id="fresh-explore-all-categories-mobile" className="md:hidden px-4 space-y-8">
             {categorySections.length > 0 && (
               <div className="pl-1 pt-2 pb-5 !mb-2">
                 <h2 className="text-[19px] font-black text-[#3F2A20] tracking-tight leading-tight">
@@ -763,7 +816,7 @@ const QuickShop = () => {
           </div>
 
           {/* ── RESTORED CATEGORY SECTIONS (Desktop View) ── */}
-          <div className="hidden md:block md:max-w-[1600px] md:mx-auto md:px-4 md:py-6 space-y-8">
+          <div id="fresh-explore-all-categories-desktop" className="hidden md:block md:max-w-[1600px] md:mx-auto md:px-4 md:py-6 space-y-8">
             {categorySections.length > 0 && (
               <div className="pl-1">
                 <h2 className="text-[26px] font-black text-[#3F2A20] tracking-tight leading-tight">
@@ -850,11 +903,13 @@ const QuickShop = () => {
               {t('auto.groceriesSnacksDailyNeedsAt')}
             </p>
             <button
+              type="button"
               onClick={() => {
-                const el = document.getElementById('quick-categories-grid');
+                const id = window.innerWidth >= 768 ? 'quick-explore-all-categories-desktop' : 'quick-explore-all-categories-mobile';
+                const el = document.getElementById(id) || document.getElementById('quick-categories-grid');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}
-              className="bg-[color:var(--qs-primary,#F26522)] text-white text-[12px] font-black px-6 py-2.5 rounded-full shadow-md active:scale-95 transition-transform hover:brightness-105"
+              className="bg-[color:var(--qs-primary,#F26522)] text-white text-[12px] font-black px-6 py-2.5 rounded-full shadow-md active:scale-95 transition-transform hover:brightness-105 cursor-pointer"
             >
               {t('auto.exploreCategories')}
             </button>
@@ -923,7 +978,9 @@ const QuickShop = () => {
             <span
               onClick={() => {
                 localStorage.setItem('isQuickShopFlow', 'true');
-                navigate('/deals');
+                navigate('/deals?section=best-offers', {
+                  state: { section: 'best-offers', title: t('auto.todaySBestOffers'), flow: 'quickshop', deals: nearbyProducts },
+                });
               }}
               className="text-[color:var(--qs-primary,#F26522)] text-[12.5px] font-black cursor-pointer hover:underline"
             >
@@ -992,103 +1049,8 @@ const QuickShop = () => {
           </div>
         </div>
 
-        {/* ── HORIZONTAL FILTER TABS BAR ── */}
-        <ScrollRow className="flex gap-2.5 py-3.5 px-4 mb-4">
-          {filterTabs.map((tab) => {
-            const isActive = activeFilter === tab;
-            return (
-              <button
-                key={tab}
-                onClick={() => setActiveFilter(tab)}
-                className={`flex-shrink-0 px-4 py-1.5 rounded-lg text-[12px] font-black tracking-tight transition-all duration-200 border ${
-                  isActive
-                    ? 'bg-[color:var(--qs-primary,#F26522)] border-[color:var(--qs-primary,#F26522)] text-white shadow-xs'
-                    : 'bg-white border-[#EADCC9]/55 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {tName(tab)}
-              </button>
-            );
-          })}
-        </ScrollRow>
-
-        {/* ── FLASH DEALS SECTION ── */}
-        <div className="bg-white rounded-[24px] p-4 mx-4 mb-4 border border-[#FFF1EB] shadow-[0_4px_20px_rgba(242,101,34,0.015)]">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-[16px] font-black text-slate-850 tracking-tight">{activeFlashSale?.title || t('common.flashDeals')}</h2>
-            <CountdownTimer endsAt={activeFlashSale?.endsAt} />
-          </div>
-
-          {/* Flash Deals Cards grid */}
-          {dealsLoading && (
-            <p className="text-center text-[11px] text-slate-500 py-6">{t('auto.loadingFlashDeals')}</p>
-          )}
-
-          {!dealsLoading && ((activeFilter !== 'All' && displayedNearby.length === 0) || (activeFilter === 'All' && flashDeals.length === 0 && displayedNearby.length === 0 && nearbyProducts.length === 0)) && (
-            <div className="text-center py-6 px-4 bg-[#FFF5EE]/60 rounded-xl border border-dashed border-[#FFD9C7]">
-              <p className="text-[12px] font-bold text-slate-700">
-                {activeFilter !== 'All' ? `No products found under "${activeFilter}"` : t('auto.noActiveFlashDealsAt')}
-              </p>
-              <p className="text-[10px] text-slate-500 mt-1">
-                {activeFilter !== 'All' ? t('auto.trySwitchingToAnotherCategory') : t('auto.checkBackSoonForExclusive')}
-              </p>
-            </div>
-          )}
-
-          {!dealsLoading && (activeFilter !== 'All' ? displayedNearby.length > 0 : (flashDeals.length > 0 || displayedNearby.length > 0 || nearbyProducts.length > 0)) && (
-            <div className="grid grid-cols-3 gap-2.5">
-              {(activeFilter !== 'All' ? displayedNearby : (flashDeals.length > 0 ? flashDeals : (displayedNearby.length > 0 ? displayedNearby : nearbyProducts))).slice(0, 3).map((prod) => {
-                const discount = prod.discount || (prod.oldPrice > prod.price ? `${Math.round(((prod.oldPrice - prod.price) / prod.oldPrice) * 100)}% OFF` : null);
-                const prodId = prod.productId || prod.id;
-                return (
-                  <div
-                    key={prodId}
-                    onClick={() => navigate(`/product-detail/${prodId}`, {
-                      state: {
-                        product: {
-                          ...prod,
-                          id: prodId,
-                          productId: prodId,
-                          marketplaceTab: 'quick_shop',
-                        }
-                      }
-                    })}
-                    className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
-                  >
-                    {discount && (
-                      <div className="absolute top-1.5 left-1.5 bg-[#FF5C00] text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm shadow-2xs leading-none z-10">
-                        {tName(discount)}
-                      </div>
-                    )}
-
-                    <WishlistHeart product={prod} />
-                    <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
-                    <div className="h-20 flex items-center justify-center my-3">
-                      <img
-                        src={getImageUrl(prod.image)}
-                        alt={prod.title || prod.name}
-                        className="max-h-full object-contain mix-blend-multiply"
-                        onError={handleImageError} loading="lazy" decoding="async" />
-                    </div>
-
-                    <div>
-                      <h3 className="text-[11px] font-black text-slate-850 leading-tight mt-0.5 truncate">{prod.title || prod.name}</h3>
-                      <div className="flex items-baseline gap-1 mt-1.5">
-                        {prod.oldPrice > prod.price && (
-                          <span className="text-[10px] text-slate-400 line-through">₹{prod.oldPrice}</span>
-                        )}
-                        <span className="text-[12px] font-black text-slate-900">₹{prod.price}</span>
-                      </div>
-                      <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
-                        <AddToCartButton product={prod} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {/* ── UNIFIED FLASH DEALS SECTION ── */}
+        {renderFlashDealsSection()}
 
         {/* ── SHARE LOCATION BANNER ── */}
         <div className="bg-[#FFF5EE] border border-[#FFD9C7]/55 rounded-[20px] p-4 mx-4 mb-4 flex items-center justify-between shadow-2xs">
@@ -1114,7 +1076,14 @@ const QuickShop = () => {
             <span
               onClick={() => {
                 localStorage.setItem('isQuickShopFlow', 'true');
-                navigate('/deals');
+                navigate('/deals?section=special-deals', {
+                  state: {
+                    section: 'special-deals',
+                    title: t('auto.todaySSpecialDeals'),
+                    flow: 'quickshop',
+                    deals: nearbyProducts.length > 3 ? nearbyProducts.slice(3) : nearbyProducts,
+                  },
+                });
               }}
               className="text-[color:var(--qs-primary,#F26522)] text-[12.5px] font-black cursor-pointer hover:underline"
             >
@@ -1185,7 +1154,7 @@ const QuickShop = () => {
         </div>
 
       {/* ── RESTORED CATEGORY SECTIONS (Mobile View) ── */}
-      <div className="md:hidden px-4 space-y-8">
+      <div id="quick-explore-all-categories-mobile" className="md:hidden px-4 space-y-8">
         {categoriesLoading && (
           <div className="space-y-6">
             {Array.from({ length: 2 }).map((_, sIdx) => (
@@ -1230,7 +1199,7 @@ const QuickShop = () => {
       </div>
 
       {/* ── RESTORED CATEGORY SECTIONS (Desktop View) ── */}
-      <div className="hidden md:block md:max-w-[1600px] md:mx-auto md:px-4 md:py-6 space-y-8">
+      <div id="quick-explore-all-categories-desktop" className="hidden md:block md:max-w-[1600px] md:mx-auto md:px-4 md:py-6 space-y-8">
         {categoriesLoading && (
           <div className="space-y-6">
             <div className="h-10 bg-[color:var(--qs-primary,#F26522)]/30 rounded-t-3xl animate-pulse" />

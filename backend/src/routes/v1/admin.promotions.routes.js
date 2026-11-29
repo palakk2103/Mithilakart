@@ -50,12 +50,19 @@ function createAdminPromotionRoutes(services, middleware) {
     endsAt: Joi.date().required(),
     isActive: Joi.boolean().optional(),
   })), h.createFlashSale);
-  router.put('/flash-sales/:id', authAdmin, requirePermission('coupons.edit'), validateParams(Joi.object({ id: objectIdSchema })), h.updateFlashSale);
+  router.put('/flash-sales/:id', authAdmin, requirePermission('coupons.edit'), validateParams(Joi.object({ id: objectIdSchema })), validateBody(Joi.object({
+    title: Joi.string().trim().min(1).optional(),
+    description: Joi.string().allow('').optional(),
+    startsAt: Joi.date().optional(),
+    endsAt: Joi.date().optional(),
+    isActive: Joi.boolean().optional(),
+  }).min(1)), h.updateFlashSale);
   router.delete('/flash-sales/:id', authAdmin, requirePermission('coupons.delete'), validateParams(Joi.object({ id: objectIdSchema })), h.deleteFlashSale);
   router.post('/flash-sales/:id/products', authAdmin, requirePermission('coupons.edit'), validateParams(Joi.object({ id: objectIdSchema })), validateBody(Joi.object({
     productId: objectIdSchema.required(),
     salePrice: Joi.number().min(0).required(),
   })), h.addFlashSaleProduct);
+  router.delete('/flash-sales/:id/products/:productId', authAdmin, requirePermission('coupons.edit'), validateParams(Joi.object({ id: objectIdSchema, productId: objectIdSchema })), h.removeFlashSaleProduct);
 
   router.get('/featured-products', authAdmin, requirePermission('coupons.view'), h.listFeaturedProducts);
   router.post('/featured-products', authAdmin, requirePermission('coupons.edit'), validateBody(Joi.object({

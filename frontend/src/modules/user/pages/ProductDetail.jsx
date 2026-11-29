@@ -28,6 +28,7 @@ import { customerApi } from '../../../shared/api/client';
 import { toast } from 'react-hot-toast';
 import { addProductToCart, fetchCartCount } from '../utils/cartUtils';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
 import LazySection from '../components/vendor/home/LazySection';
 import SEO from '../../../shared/components/SEO';
 import JsonLd from '../../../shared/components/JsonLd';
@@ -67,6 +68,9 @@ const ProductDetail = () => {
   const isMithilakFlow = theme.activeFlow === 'mithilak';
   const isQuickShopFlow = theme.activeFlow === 'quickshop';
   const isFreshGroceryFlow = theme.activeFlow === 'freshgrocery';
+  const { shopStatus } = usePublicConfig();
+  const closedStatus = shopStatus?.[isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : isMithilakFlow ? 'mithilak' : 'mithilakart'];
+  const isShopClosed = closedStatus?.open === false;
 
   // Base state
   const [selectedSize, setSelectedSize] = useState('S');
@@ -456,6 +460,12 @@ const ProductDetail = () => {
 
   const handleAddToCart = useCallback(async () => {
     if (!product) return;
+    const effTab = product?.marketplaceTab || (isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : isMithilakFlow ? 'mithilak' : 'mithilakart');
+    const effStatus = shopStatus?.[effTab];
+    if (effStatus?.open === false) {
+      toast.error(effStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.');
+      return;
+    }
     if (!isAuthenticated('customer')) {
       navigate('/login', { state: { message: 'Please log in to add items to your bag', from: location.pathname, flow: theme.activeFlow, product } });
       return;
@@ -466,21 +476,28 @@ const ProductDetail = () => {
       setShowToast(true);
       setTimeout(() => setShowToast(false), 2000);
     } catch (err) {
+      if (err?.code === 'LOGIN_REQUIRED') return;
       setToastMessage(err?.message || t('auto.couldNotAddToCart'));
       setShowToast(true);
       // Errors explain what to do (e.g. mixed-tab cart) — leave time to read.
       setTimeout(() => setShowToast(false), 4500);
     }
-  }, [product, quantity, navigate, theme.activeFlow, location.pathname]);
+  }, [product, quantity, navigate, theme.activeFlow, location.pathname, shopStatus, isFreshGroceryFlow, isQuickShopFlow, isMithilakFlow, t]);
 
   const handleBuyNow = useCallback(() => {
     if (!product) return;
+    const effTab = product?.marketplaceTab || (isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : isMithilakFlow ? 'mithilak' : 'mithilakart');
+    const effStatus = shopStatus?.[effTab];
+    if (effStatus?.open === false) {
+      toast.error(effStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.');
+      return;
+    }
     if (!isAuthenticated('customer')) {
       navigate('/login', { state: { from: '/checkout', message: 'Please login to continue checkout', flow: theme.activeFlow, checkoutProduct: { ...product, quantity }, product } });
     } else {
       navigate('/vendor/checkout', { state: { product: { ...product, quantity } } });
     }
-  }, [product, quantity, navigate, theme.activeFlow]);
+  }, [product, quantity, navigate, theme.activeFlow, shopStatus, isFreshGroceryFlow, isQuickShopFlow, isMithilakFlow]);
 
   const mediaList = useMemo(() => {
     if (!product) return [];
@@ -1033,17 +1050,19 @@ const ProductDetail = () => {
               </div>
 
               <div className="flex flex-1 gap-3">
-                <button 
+                <button
                   onClick={handleAddToCart}
-                  className="flex-1 bg-white border-2 border-slate-900 text-slate-900 font-extrabold py-3 rounded-full active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-[13px] hover:bg-slate-50 cursor-pointer"
+                  disabled={isShopClosed || shopStatus?.[product?.marketplaceTab]?.open === false}
+                  className="flex-1 bg-white border-2 border-slate-900 text-slate-900 font-extrabold py-3 rounded-full active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-[13px] hover:bg-slate-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {t('cart.addToCart')}
+                  {(isShopClosed || shopStatus?.[product?.marketplaceTab]?.open === false) ? 'Closed Right Now' : t('cart.addToCart')}
                 </button>
-                <button 
+                <button
                   onClick={handleBuyNow}
-                  className={`flex-1 ${primaryBg} text-white font-black py-3 rounded-full active:scale-[0.98] transition-all flex items-center justify-center text-[13px] ${shadowColor} ${primaryBgHover} cursor-pointer`}
+                  disabled={isShopClosed || shopStatus?.[product?.marketplaceTab]?.open === false}
+                  className={`flex-1 ${primaryBg} text-white font-black py-3 rounded-full active:scale-[0.98] transition-all flex items-center justify-center text-[13px] ${shadowColor} ${primaryBgHover} cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
-                  {t('cart.buyNow')}
+                  {(isShopClosed || shopStatus?.[product?.marketplaceTab]?.open === false) ? 'Opens at 6 AM' : t('cart.buyNow')}
                 </button>
               </div>
             </div>
@@ -1969,12 +1988,13 @@ const ProductDetail = () => {
             </button>
           </div>
 
-          <button 
+          <button
             type="button"
             onClick={handleAddToCart}
-            className={`${primaryBg} ${primaryBgHover} text-white font-extrabold px-5 py-2.5 rounded-[12px] active:scale-95 transition-all text-[12px] flex items-center justify-center cursor-pointer shadow-sm`}
+            disabled={isShopClosed || shopStatus?.[product?.marketplaceTab]?.open === false}
+            className={`${primaryBg} ${primaryBgHover} text-white font-extrabold px-5 py-2.5 rounded-[12px] active:scale-95 transition-all text-[12px] flex items-center justify-center cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed`}
           >
-            {t('cart.addToCart') || t('auto.addToBag')}
+            {(isShopClosed || shopStatus?.[product?.marketplaceTab]?.open === false) ? 'Closed Right Now' : (t('cart.addToCart') || t('auto.addToBag'))}
           </button>
         </div>
       </div>

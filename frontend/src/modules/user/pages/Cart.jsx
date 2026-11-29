@@ -23,6 +23,8 @@ import CartRails from '../components/checkout/CartRails';
 import SafePayments from '../components/checkout/SafePayments';
 import CartBannerCarousel from '../components/checkout/CartBannerCarousel';
 import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
+import OpensInTimer from '../components/vendor/OpensInTimer';
 
 // Each shopping tab keeps its own cart; the switcher below lets the shopper reach the others.
 const CART_TABS = [
@@ -56,8 +58,12 @@ const Cart = () => {
   const [itemToRemove, setItemToRemove] = useState(null);
   const [localWishlist, setLocalWishlist] = useState([]);
   const [tabCounts, setTabCounts] = useState({});
-  const [showBill, setShowBill] = useState(false);
+  const [showBill, setShowBill] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const { shopStatus } = usePublicConfig();
+  const activeCartTab = cart?.marketplaceTab || (isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : isMithilakFlow ? 'mithilak' : 'mithilakart');
+  const closedStatus = shopStatus?.[activeCartTab];
+  const isShopClosed = closedStatus?.open === false;
 
   const loadTabCounts = async (currentTab, currentItems) => {
     const entries = await Promise.all(CART_TABS.map(async ({ tab }) => {
@@ -195,6 +201,11 @@ const Cart = () => {
     : '';
 
   const proceed = () => {
+    // Late-night closed tab: block proceeding to checkout & payment.
+    if (isShopClosed) {
+      toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.');
+      return;
+    }
     // The button is never faded out; tapping it explains what is missing instead.
     if (belowMinimum) { toast.error(minimumHint); return; }
     if (!hasAddress) { navigate('/profile/addresses'); return; }
@@ -377,15 +388,23 @@ const Cart = () => {
             </div>
 
             <div className="hidden md:block md:col-span-1 space-y-3 md:sticky md:top-20">
+              {isShopClosed && (
+                <div className="rounded-xl bg-[#151833] text-white p-3.5 text-center border border-amber-400/30 shadow-sm">
+                  <p className="text-[13px] font-extrabold text-amber-300">Closed for the day!</p>
+                  <p className="text-[11.5px] text-slate-200 mt-0.5">{closedStatus?.message || 'Orders open again at 6:00 AM.'}</p>
+                  {closedStatus?.opensAt && <div className="mt-2 flex justify-center"><OpensInTimer opensAt={closedStatus.opensAt} /></div>}
+                </div>
+              )}
               <BillSummary bill={bill} title={design.title('priceDetails', 'Price Details')} />
               {belowMinimum && <p className="text-[12.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{minimumHint}</p>}
               <button
                 type="button"
                 onClick={proceed}
-                className="flex w-full h-12 cd-btn text-white font-bold text-[15px] items-center justify-center active:scale-[0.98] transition-transform"
+                disabled={isShopClosed}
+                className="flex w-full h-12 cd-btn text-white font-bold text-[15px] items-center justify-center active:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ background: accentHex }}
               >
-                {hasAddress ? t('cart.checkout') : t('cart.addAddress')}
+                {isShopClosed ? (closedStatus?.opensAt ? `Closed · Opens at ${closedStatus.opensAt}` : 'Closed right now') : (hasAddress ? t('cart.checkout') : t('cart.addAddress'))}
               </button>
             </div>
           </div>
@@ -394,7 +413,12 @@ const Cart = () => {
         {/* Sticky checkout bar (mobile) */}
         {isAuthenticated && cartItems.length > 0 && (
           <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 md:hidden shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
-            {belowMinimum && <p data-testid="min-order-hint" className="w-full text-[12px] font-semibold text-amber-800 leading-snug">{minimumHint}</p>}
+            {isShopClosed && (
+              <p data-testid="cart-closed-hint" className="w-full text-[12px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 leading-snug">
+                {closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'}
+              </p>
+            )}
+            {!isShopClosed && belowMinimum && <p data-testid="min-order-hint" className="w-full text-[12px] font-semibold text-amber-800 leading-snug">{minimumHint}</p>}
             <div>
               <p className="text-[11px] font-semibold text-slate-500 leading-none">Total Amount</p>
               <p className="text-[20px] font-extrabold text-slate-900 leading-none mt-1">{bill ? formatPrice(bill.total, bill.total % 1 !== 0) : '—'}</p>
@@ -402,11 +426,12 @@ const Cart = () => {
             <button
               type="button"
               onClick={proceed}
+              disabled={isShopClosed}
               data-testid="proceed-checkout"
-              className="flex-1 max-w-[240px] h-12 cd-btn text-white font-bold text-[15px] active:scale-95 transition-transform"
+              className="flex-1 max-w-[240px] h-12 cd-btn text-white font-bold text-[15px] active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ background: accentHex }}
             >
-              {hasAddress ? `${t('cart.checkout')} →` : t('cart.addAddress')}
+              {isShopClosed ? 'Closed Right Now' : (hasAddress ? `${t('cart.checkout')} →` : t('cart.addAddress'))}
             </button>
           </div>
         )}

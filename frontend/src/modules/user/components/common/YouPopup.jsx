@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import useTabTheme from '../../../../shared/hooks/useTabTheme';
 
 /**
  * Bottom sheet shown above the mobile bottom nav when "You" is tapped.
@@ -10,6 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 const YouPopup = ({ items, onClose, anchorRef, bottom = 56, loggedIn = true }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { primaryHex, activeFlow } = useTabTheme();
   const panelRef = useRef(null);
   const openedAt = useRef(location.pathname + location.search);
 
@@ -48,8 +50,9 @@ const YouPopup = ({ items, onClose, anchorRef, bottom = 56, loggedIn = true }) =
           <p className="flex-1 text-[13px] font-semibold text-[#3F2A20]">Login to see your account, orders and wishlist</p>
           <button
             type="button"
-            onClick={() => { navigate('/login', { state: { from: location.pathname + location.search } }); onClose(); }}
-            className="h-11 px-6 rounded-full bg-[color:var(--mk-primary,#65B842)] text-white text-[13px] font-bold active:scale-95 transition-transform"
+            onClick={() => { navigate('/login', { state: { from: location.pathname + location.search, flow: activeFlow } }); onClose(); }}
+            className="h-11 px-6 rounded-full text-white text-[13px] font-bold active:scale-95 transition-transform"
+            style={{ backgroundColor: primaryHex }}
           >
             Login
           </button>

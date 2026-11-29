@@ -55,8 +55,25 @@ class AdminPromotionService extends BaseService {
     return this.couponRepository.updateById(id, { deletedAt: new Date(), isActive: false });
   }
 
+  /** Sales with their products (name, sale price), so the admin sees what each one covers. */
   async listFlashSales() {
-    return this.flashSaleRepository.find({ deletedAt: null }, { sort: { startsAt: -1 } });
+    const sales = await this.flashSaleRepository.find({ deletedAt: null }, { sort: { startsAt: -1 } });
+    return Promise.all(sales.map(async (sale) => {
+      const obj = sale.toObject ? sale.toObject() : sale;
+      const items = await this.flashSaleProductRepository.findByFlashSale(obj._id);
+      return {
+        ...obj,
+        products: (items || []).map((item) => {
+          const prod = item.productId && typeof item.productId === 'object' ? item.productId : {};
+          return {
+            productId: String(prod._id || item.productId),
+            name: prod.title || prod.name || 'Product',
+            price: prod.price ?? null,
+            salePrice: item.salePrice,
+          };
+        }),
+      };
+    }));
   }
 
   async createFlashSale(data) {
@@ -74,7 +91,16 @@ class AdminPromotionService extends BaseService {
   }
 
   async addFlashSaleProduct(flashSaleId, productId, salePrice) {
+    // Same product again = new sale price, not a duplicate row.
+    const existing = await this.flashSaleProductRepository.findOne({ flashSaleId, productId, deletedAt: null });
+    if (existing) return this.flashSaleProductRepository.updateById(existing._id, { salePrice });
     return this.promotionService.addFlashSaleProduct(flashSaleId, productId, salePrice);
+  }
+
+  async removeFlashSaleProduct(flashSaleId, productId) {
+    const row = await this.flashSaleProductRepository.findOne({ flashSaleId, productId, deletedAt: null });
+    if (!row) throw AppError.notFound('Product is not in this flash sale');
+    return this.flashSaleProductRepository.updateById(row._id, { deletedAt: new Date() });
   }
 
   async listFeaturedProducts() {

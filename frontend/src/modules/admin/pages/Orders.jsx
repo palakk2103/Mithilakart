@@ -1,5 +1,7 @@
 import SearchInput from '../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { exportVisibleTable } from '../utils/exportTable';
 import { ordersApi } from '../services/api';
 import { extractList, mapOrder } from '../utils/mappers';
 import { 
@@ -35,6 +37,7 @@ const StatusBadge = ({ status }) => {
 };
 
 const Orders = () => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [ordersList, setOrdersList] = useState([]);
@@ -45,14 +48,24 @@ const Orders = () => {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const { data, error: apiError } = await ordersApi.getAll();
-      if (cancelled) return;
-      if (apiError) {
+      // The API pages at 100; walk the pages so older orders are not left out (cap 2,000).
+      const all = [];
+      let apiError = null;
+      for (let page = 1; page <= 20; page += 1) {
+        const res = await ordersApi.getAll({ page, limit: 100 });
+        if (cancelled) return;
+        if (res.error) { apiError = res.error; break; }
+        const items = extractList(res.data);
+        all.push(...items);
+        const totalPages = res.data?.meta?.totalPages ?? res.data?.pagination?.totalPages;
+        if (items.length < 100 || (totalPages && page >= totalPages)) break;
+      }
+      if (apiError && !all.length) {
         setError(apiError);
         setOrdersList([]);
       } else {
         setError(null);
-        setOrdersList(extractList(data).map((o) => mapOrder(o)));
+        setOrdersList(all.map((o) => mapOrder(o)));
       }
       setLoading(false);
     })();
@@ -80,8 +93,8 @@ const Orders = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Orders Hub</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Centralized tracking and lifecycle management for platform sales.</p>
         </div>
-        <div className="flex gap-3 w-full sm:w-auto">
-          <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all shadow-sm">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+          <button type="button" onClick={() => exportVisibleTable('orders')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-50 transition-all shadow-sm">
             <Download size={16} />
             Export CSV
           </button>
@@ -91,10 +104,11 @@ const Orders = () => {
       {/* Stats Quick View */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Sales', value: '₹1.2M', icon: DollarSign, color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'New Orders', value: '24', icon: ShoppingBag, color: 'text-amber-600', bg: 'bg-amber-50' },
-          { label: 'In Transit', value: '12', icon: Truck, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-          { label: 'Cancelled', value: '4', icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50' },
+          // From the loaded orders (these used to be fixed demo numbers).
+          { label: 'Total Sales', value: '₹' + Math.round(ordersList.filter((o) => !/cancel/i.test(o.status)).reduce((s, o) => s + (Number(o.total) || 0), 0)).toLocaleString('en-IN'), icon: DollarSign, color: 'text-blue-600', bg: 'bg-blue-50' },
+          { label: 'New Orders', value: String(ordersList.filter((o) => /^(pending|confirmed)$/i.test(o.status)).length), icon: ShoppingBag, color: 'text-amber-600', bg: 'bg-amber-50' },
+          { label: 'In Transit', value: String(ordersList.filter((o) => /shipped|out for delivery|in transit/i.test(o.status)).length), icon: Truck, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+          { label: 'Cancelled', value: String(ordersList.filter((o) => /cancel/i.test(o.status)).length), icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50' },
         ].map((stat, i) => (
           <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
             <div className={`w-12 h-12 ${stat.bg} ${stat.color} rounded-xl flex items-center justify-center shadow-inner`}>
@@ -134,10 +148,6 @@ const Orders = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button className="h-[52px] px-6 bg-slate-50 border border-slate-100 rounded-xl text-slate-400 hover:text-slate-900 transition-all shadow-sm flex items-center justify-center gap-2 font-black text-[10px] uppercase tracking-widest w-full sm:w-auto">
-              <Filter size={16} />
-              Filters
-            </button>
           </div>
         </div>
 
@@ -203,11 +213,8 @@ const Orders = () => {
                     </td>
                     <td className="px-6 py-5 text-right">
                       <div className="flex justify-end gap-2">
-                        <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-blue-50 hover:text-blue-500 transition-all">
+                        <button type="button" aria-label={`View order ${order.id}`} onClick={() => navigate(`/admin/orders/${order.mongoId}`)} disabled={!order.mongoId} className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-blue-50 hover:text-blue-500 transition-all disabled:opacity-40">
                           <Eye size={16} />
-                        </button>
-                        <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition-all">
-                          <MoreVertical size={16} />
                         </button>
                       </div>
                     </td>

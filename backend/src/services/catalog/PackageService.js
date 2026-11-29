@@ -90,6 +90,7 @@ class PackageService extends BaseService {
       imageUrl: obj.imageUrl,
       productId: String(obj.productId),
       marketplaceTab: obj.marketplaceTab,
+      categoryId: obj.categoryId ? String(obj.categoryId) : null,
       fullPrice: obj.fullPrice,
       minPrice,
       items: [...(obj.items || [])]
@@ -111,35 +112,45 @@ class PackageService extends BaseService {
     const categories = await this._categoriesOf(rows);
     return Promise.all(rows.map(async (p) => ({
       ...this._serializePublic(p, await this.minimumPrice(p)),
-      categoryIds: categories.get(String(p.productId)) || [],
+      categoryIds: categories.get(p.categoryId ? `cat:${p.categoryId}` : String(p.productId)) || [],
     })));
   }
 
   /**
-   * productId -> its category ids plus every parent category, so a package shows on
-   * the landing page of its main category as well as inside its sub-category.
+   * Package key -> its category ids plus every parent category, so a package shows inside
+   * its child category and on the pages of the categories above it. The admin's chosen
+   * category (key `cat:<id>`) wins; otherwise the sold-as product's categories (key productId).
    */
   async _categoriesOf(rows) {
-    if (!this.productRepository?.findPublic || !rows.length) return new Map();
-    const products = await this.productRepository.findPublic({ _id: { $in: rows.map((r) => r.productId) } }, { limit: rows.length });
-    const own = new Map(products.map((p) => [
-      String(p._id),
-      [...new Set([p.categoryId, p.subcategoryId, ...(p.categoryIds || [])].filter(Boolean).map(String))],
-    ]));
+    if (!rows.length) return new Map();
+    const own = new Map(rows.filter((r) => r.categoryId).map((r) => [`cat:${r.categoryId}`, [String(r.categoryId)]]));
+    const unlinked = rows.filter((r) => !r.categoryId);
+    if (unlinked.length && this.productRepository?.findPublic) {
+      const products = await this.productRepository.findPublic({ _id: { $in: unlinked.map((r) => r.productId) } }, { limit: unlinked.length });
+      products.forEach((p) => own.set(
+        String(p._id),
+        [...new Set([p.categoryId, p.subcategoryId, ...(p.categoryIds || [])].filter(Boolean).map(String))],
+      ));
+    }
     const parentOf = new Map();
     let pending = [...new Set([...own.values()].flat())];
     for (let depth = 0; depth < 4 && pending.length; depth += 1) {
-      const cats = await Category.find({ _id: { $in: pending.filter((id) => mongoose.Types.ObjectId.isValid(id)) } }, { parentId: 1 }).lean();
+      const cats = await Category.find({ _id: { $in: pending.filter((id) => mongoose.Types.ObjectId.isValid(id)) } }, { parentId: 1, parentIds: 1 }).lean();
       pending = [];
       cats.forEach((c) => {
-        const parent = c.parentId ? String(c.parentId) : null;
-        parentOf.set(String(c._id), parent);
-        if (parent && !parentOf.has(parent)) pending.push(parent);
+        // A category can sit under several parents (parentIds); parentId is the primary one.
+        const parents = [...new Set([c.parentId, ...(c.parentIds || [])].filter(Boolean).map(String))];
+        parentOf.set(String(c._id), parents);
+        parents.forEach((p) => { if (!parentOf.has(p)) pending.push(p); });
       });
     }
     const withParents = (ids) => {
       const out = new Set(ids);
-      ids.forEach((id) => { for (let p = parentOf.get(id), n = 0; p && n < 5; p = parentOf.get(p), n += 1) out.add(p); });
+      let level = [...ids];
+      for (let n = 0; n < 5 && level.length; n += 1) {
+        level = level.flatMap((id) => parentOf.get(id) || []).filter((p) => !out.has(p));
+        level.forEach((p) => out.add(p));
+      }
       return [...out];
     };
     return new Map([...own].map(([id, ids]) => [id, withParents(ids)]));
@@ -188,6 +199,7 @@ class PackageService extends BaseService {
 
   _clean(data) {
     const out = { ...data };
+    if (out.categoryId === '') out.categoryId = null;
     if (out.items) {
       out.items = out.items.map((it, i) => ({
         ...(it.id ? { _id: it.id } : {}),
@@ -208,8 +220,14 @@ class PackageService extends BaseService {
     if (!product) throw AppError.validation('The selected product does not exist', [{ field: 'productId' }]);
   }
 
+  async _assertCategory(categoryId) {
+    if (!categoryId) return;
+    if (!await Category.exists({ _id: categoryId })) throw AppError.validation('The selected category does not exist', [{ field: 'categoryId' }]);
+  }
+
   async create(data) {
     await this._assertProduct(data.productId);
+    await this._assertCategory(data.categoryId);
     const slug = slugify(data.slug || data.name);
     if (!slug) throw AppError.validation('A name or slug is required');
     if (await CustomPackage.findOne({ slug, deletedAt: null })) throw AppError.conflict('A package with this slug already exists');
@@ -221,6 +239,7 @@ class PackageService extends BaseService {
     const pkg = await CustomPackage.findOne({ _id: id, deletedAt: null });
     if (!pkg) throw AppError.notFound('Package not found');
     if (data.productId) await this._assertProduct(data.productId);
+    await this._assertCategory(data.categoryId);
     const next = this._clean(data);
     if (next.slug !== undefined) {
       next.slug = slugify(next.slug);

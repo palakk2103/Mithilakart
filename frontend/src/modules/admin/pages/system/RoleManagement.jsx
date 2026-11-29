@@ -104,9 +104,9 @@ const RoleManagement = () => {
 
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Role Management</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Role Management</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Configure team roles, assign privileges, and manage role-based access control (RBAC).</p>
         </div>
         {!isEditing && (

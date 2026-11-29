@@ -21,6 +21,7 @@ const packageFields = {
   imageUrl: Joi.string().trim().allow('').max(2048),
   productId: objectIdSchema,
   marketplaceTab: Joi.string().trim().max(40),
+  categoryId: objectIdSchema.allow(null, ''),
   fullPrice: Joi.number().min(0).max(10000000),
   minPriceAmount: Joi.number().min(0).max(10000000).allow(null),
   minPricePercent: Joi.number().min(0).max(100).allow(null),

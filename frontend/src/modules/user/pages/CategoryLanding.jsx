@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,8 @@ import ScrollRow from '../components/vendor/home/ScrollRow';
 import LazySection from '../components/vendor/home/LazySection';
 import PackagePromo from '../components/vendor/PackagePromo';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
+
+const CategoryProductsSection = lazy(() => import('../components/vendor/CategoryProductsSection'));
 
 // ───────────────────────── Subcategory slider ─────────────────────────
 const SubcategorySlider = ({ items, onSelect, title }) => (
@@ -102,7 +104,8 @@ const CategoryLanding = () => {
   const { categoryId } = useParams();
 
   const [landing, setLanding] = useState(null);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [fallbackCategoryName, setFallbackCategoryName] = useState('');
+  const [status, setStatus] = useState('loading'); // loading | ready | fallback | error
   const [headerChips, setHeaderChips] = useState([]);
   const [categoryCards, setCategoryCards] = useState([]);
   const [toast, setToast] = useState('');
@@ -140,15 +143,27 @@ const CategoryLanding = () => {
     getCategoryLanding(categoryId)
       .then((data) => {
         if (cancelled) return;
-        // Landing disabled or nothing configured: keep the original behaviour.
+        // Landing disabled or nothing configured: keep header tabs + show subcategories & products inline.
         if (!data || data.enabled === false || !data.blocks?.length) {
-          fallbackToListing(data?.category?.name);
+          const matchedCard = categoryCards.find((c) => String(c.id) === String(categoryId));
+          const resolvedName = data?.category?.name || location.state?.category || matchedCard?.name || '';
+          if (resolvedName) {
+            setFallbackCategoryName(resolvedName);
+            setStatus('fallback');
+          } else {
+            fallbackToListing(data?.category?.name);
+          }
           return;
         }
         setLanding(data);
         setStatus('ready');
       })
-      .catch(() => { if (!cancelled) setStatus('error'); });
+      .catch((err) => {
+        if (cancelled) return;
+        // 404 = not a main category (a sub/child category has no landing): open its listing.
+        if (err?.status === 404) fallbackToListing();
+        else setStatus('error');
+      });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId, reloadKey]);
@@ -191,7 +206,7 @@ const CategoryLanding = () => {
       });
       showToast(`${name} added to cart!`);
     } catch (err) {
-      showToast(err?.message || t('auto.couldNotAddToCart'));
+      if (err?.code !== 'LOGIN_REQUIRED') showToast(err?.message || t('auto.couldNotAddToCart'));
     }
   };
 
@@ -206,15 +221,44 @@ const CategoryLanding = () => {
         chips={headerChips}
         isChipActive={isChipActive}
         onSelect={(chip) => {
+          const id = String(chip?.id || '').toLowerCase();
+          const key = String(chip?.rawLabel || chip?.label || '').trim().toLowerCase();
+          if (id === 'for-you' || key === 'you buy' || key === 'home') {
+            navigate('/mithilak');
+            return;
+          }
+          if (/deal/.test(key) || /deal/.test(id)) {
+            navigate('/mithilak?category=Today%27s+Deals');
+            return;
+          }
           const target = resolveChipCategory(chip, categoryCards);
           if (target && String(target.id) !== String(categoryId)) openMithilaCategory(navigate, target);
         }}
       />
 
-      <PackagePromo marketplaceTab="mithilak" categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || location.state?.category || ''} />
+      <div className="px-4 pt-3 max-w-[1400px] mx-auto flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => navigate('/mithilak')}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[color:var(--ml-primary,#207C8A)]/35 text-[12.5px] font-bold text-[color:var(--ml-primary,#207C8A)] shadow-xs hover:bg-[color:var(--ml-primary,#207C8A)]/5 active:scale-95 transition-all cursor-pointer"
+        >
+          ← {t('common.backToMithilak', 'Back to Mithilak')}
+        </button>
+      </div>
+
+      <PackagePromo marketplaceTab="mithilak" categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
 
       <div className="px-4 py-5 space-y-6 max-w-[1400px] mx-auto">
         {status === 'loading' && <LandingSkeleton />}
+
+        {status === 'fallback' && (() => {
+          const liveCatName = fallbackCategoryName || categoryCards.find((c) => String(c.id) === String(categoryId))?.name || location.state?.category || '';
+          return liveCatName ? (
+            <Suspense fallback={<LandingSkeleton />}>
+              <CategoryProductsSection selectedCategory={liveCatName} onResetToAll={() => navigate('/mithilak')} />
+            </Suspense>
+          ) : null;
+        })()}
 
         {status === 'error' && (
           <div className="py-16 text-center space-y-3" data-testid="landing-error">

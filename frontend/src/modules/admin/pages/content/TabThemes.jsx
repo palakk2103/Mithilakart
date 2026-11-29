@@ -193,7 +193,7 @@ const TabThemes = () => {
           </h1>
           <p className="text-sm text-slate-500 mt-1.5">Live now: <span className="font-bold text-slate-800">{publishedName}</span>. Customers see changes the next time they open or return to the app.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={restore} disabled={saving || !published}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40">
             <RotateCcw size={15} /> Restore original
@@ -207,7 +207,7 @@ const TabThemes = () => {
 
       {/* Quick start */}
       <Section title="Quick start" subtitle="Pick a ready-made look — colours, animation and festive banner together. Everything stays editable below." icon={Sparkles}>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
           {FESTIVAL_PRESETS.map((p) => {
             const on = preset === p.id;
             return (
@@ -217,7 +217,7 @@ const TabThemes = () => {
                 <div className="flex h-10 rounded-xl overflow-hidden mb-2.5">
                   {TAB_KEYS.map((t) => <span key={t} className="flex-1" style={{ background: p.tabs[t].primary }} title={TAB_LABELS[t]} />)}
                 </div>
-                <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-800 leading-tight"><ThemeIcon name={p.icon} size={15} className="flex-shrink-0 text-slate-500" /> {p.name}</p>
+                <p className="flex items-center gap-1.5 min-w-0 break-words text-[12.5px] font-bold text-slate-800 leading-tight"><ThemeIcon name={p.icon} size={15} className="flex-shrink-0 text-slate-500" /> {p.name}</p>
               </button>
             );
           })}

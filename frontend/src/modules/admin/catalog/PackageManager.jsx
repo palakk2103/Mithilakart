@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Save, Pencil, X, Search, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApiClient } from '../../../shared/api/client';
-import { productsApi } from '../services/api';
+import { productsApi, categoriesApi } from '../services/api';
+import { extractList, mapCategory } from '../utils/mappers';
 
 const TABS = [
   { value: 'mithilak', label: 'Mithilak' },
@@ -20,6 +21,7 @@ const emptyForm = () => ({
   productId: '',
   productTitle: '',
   marketplaceTab: 'mithilak',
+  categoryId: '',
   fullPrice: '',
   minPriceAmount: '',
   minPricePercent: '',
@@ -45,6 +47,23 @@ const PackageManager = () => {
   const [productQuery, setProductQuery] = useState('');
   const [productResults, setProductResults] = useState([]);
   const [bulkText, setBulkText] = useState('');
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    categoriesApi.getAll({ limit: 2000 }).then(({ data }) => setCategories(extractList(data).map(mapCategory))).catch(() => {});
+  }, []);
+
+  // Every category with its full path (Mithila Vivah › Dwiragman › …), for the picker.
+  const categoryPaths = useMemo(() => {
+    const byId = new Map(categories.map((c) => [String(c.id), c]));
+    const pathOf = (c) => {
+      const names = [c.name];
+      for (let p = byId.get(String(c.parentId)), n = 0; p && n < 6; p = byId.get(String(p.parentId)), n += 1) names.unshift(p.name);
+      return names.join(' › ');
+    };
+    return categories.map((c) => ({ id: String(c.id), path: pathOf(c), tabs: c.visibleTabs || [] }))
+      .sort((a, b) => a.path.localeCompare(b.path));
+  }, [categories]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -80,6 +99,7 @@ const PackageManager = () => {
     productId: pkg.productId,
     productTitle: '',
     marketplaceTab: pkg.marketplaceTab || 'mithilak',
+    categoryId: pkg.categoryId || '',
     fullPrice: pkg.fullPrice,
     minPriceAmount: pkg.minPriceAmount ?? '',
     minPricePercent: pkg.minPricePercent ?? '',
@@ -116,6 +136,7 @@ const PackageManager = () => {
       imageUrl: form.imageUrl.trim(),
       productId: form.productId,
       marketplaceTab: form.marketplaceTab,
+      categoryId: form.categoryId || null,
       fullPrice: Number(form.fullPrice),
       minPriceAmount: numOrNull(form.minPriceAmount),
       minPricePercent: numOrNull(form.minPricePercent),
@@ -158,7 +179,7 @@ const PackageManager = () => {
 
   return (
     <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6" data-testid="package-manager">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Customisable Packages</h1>
           <p className="text-sm text-slate-500 mt-1">Packages customers can tick / untick item by item. Price and minimum value are enforced on the server.</p>
@@ -185,6 +206,9 @@ const PackageManager = () => {
                 <p className="font-bold text-slate-900 truncate">{pkg.name} {pkg.isActive === false && <span className="ml-2 text-[10px] font-bold text-slate-400 uppercase">Hidden</span>}</p>
                 <p className="text-xs text-slate-500 mt-0.5">
                   ₹{pkg.fullPrice} · {pkg.items.length} items · minimum ₹{pkg.minPrice} · /package/{pkg.slug}
+                </p>
+                <p className="text-xs mt-0.5 font-semibold text-slate-600">
+                  Category: {pkg.categoryId ? (categoryPaths.find((c) => c.id === pkg.categoryId)?.path || 'not found') : <span className="text-amber-600">not set (uses the product&apos;s category)</span>}
                 </p>
               </div>
               <button type="button" aria-label={`Edit ${pkg.name}`} onClick={() => edit(pkg)} className="p-2.5 rounded-lg text-blue-600 hover:bg-blue-50"><Pencil size={17} /></button>
@@ -239,6 +263,16 @@ const PackageManager = () => {
               <select className={inputCls} value={form.marketplaceTab} onChange={(e) => set({ marketplaceTab: e.target.value })}>
                 {TABS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Show inside category</label>
+              <select aria-label="Package category" className={inputCls} value={form.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
+                <option value="">— Not set (use the sold-as product's category) —</option>
+                {categoryPaths
+                  .filter((c) => c.id === form.categoryId || !c.tabs.length || c.tabs.includes(form.marketplaceTab))
+                  .map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
+              </select>
+              <p className="text-[11px] text-slate-400 mt-1">Pick the child category, e.g. Mithila Vivah › Dwiragman. The package shows there and on the categories above it.</p>
             </div>
             <div><label className={labelCls}>Full price — all items (₹)</label><input type="number" min="0" className={inputCls} value={form.fullPrice} onChange={(e) => set({ fullPrice: e.target.value })} placeholder="3500" /></div>
             <div><label className={labelCls}>Minimum package value (₹) — optional</label><input type="number" min="0" className={inputCls} value={form.minPriceAmount} onChange={(e) => set({ minPriceAmount: e.target.value })} placeholder="e.g. 1200 – 1500" /></div>

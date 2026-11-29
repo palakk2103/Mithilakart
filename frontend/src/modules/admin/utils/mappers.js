@@ -58,6 +58,9 @@ export const mapUser = (u = {}) => ({
   totalSpent: formatCurrency(u.totalSpent ?? u.walletBalance ?? 0),
   orders: u.orderCount ?? u.orders ?? 0,
   status: mapUserStatus(u.status),
+  // Raw values for the stat cards.
+  spentValue: Number(u.totalSpent ?? 0) || 0,
+  createdAtMs: u.createdAt ? new Date(u.createdAt).getTime() : 0,
 });
 
 export const mapVendorStatus = (seller = {}) => {
@@ -91,6 +94,8 @@ export const mapPendingVendor = (v = {}) => ({
 
 export const mapOrder = (o = {}, customer = {}) => ({
   id: o.orderNumber || o.id || o._id || '',
+  // Database id: the order detail screen and its API take this, not the order number.
+  mongoId: String(o._id || o.id || ''),
   customer: customer.name || o.customerName || o.user?.name || 'Customer',
   email: customer.email || o.customerEmail || o.user?.email || '—',
   total: o.total ?? 0,
@@ -152,6 +157,8 @@ export const mapReturn = (r = {}) => ({
   id: r.returnNumber || r._id || r.id || '',
   rawStatus: r.status || '',
   orderId: r.orderNumber || r.orderId || '—',
+  // Database id of the order, for opening it (the order detail API takes this).
+  orderMongoId: /^[a-f0-9]{24}$/i.test(String(r.orderId?._id || r.orderId || '')) ? String(r.orderId?._id || r.orderId) : '',
   user: r.userName || r.user?.name || 'Customer',
   item: r.productName || r.itemName || 'Item',
   amount: formatCurrency(r.refundAmount ?? r.amount ?? 0),
@@ -240,12 +247,18 @@ export const mapRole = (r = {}) => ({
 
 export const mapTicket = (t = {}) => ({
   id: t.ticketNumber || t._id || t.id || '',
-  user: t.userName || t.user?.name || 'Customer',
+  dbId: String(t._id || t.id || ''),
+  user: t.userName || t.user?.name || t.userId?.name || 'Customer',
   subject: t.subject || t.title || 'Support Request',
   category: t.category || 'General',
   status: titleCaseStatus(t.status || 'open'),
+  rawStatus: t.status || 'open',
   priority: titleCaseStatus(t.priority || 'medium'),
   date: formatDate(t.createdAt),
+  createdAt: t.createdAt || null,
+  closedAt: t.closedAt || null,
+  message: t.message || '',
+  replies: Array.isArray(t.replies) ? t.replies : [],
 });
 
 export const mapTaxSlab = (t = {}) => ({
@@ -290,6 +303,12 @@ export const mapDeliveryApplication = (p = {}) => ({
   vehicle: titleCaseStatus(p.vehicleType || 'bike'),
   license: p.documents?.drivingLicenseNumber || '—',
   status: titleCaseStatus(p.status || 'pending'),
+  // For "View Docs". Aadhaar is masked to its last 4 digits.
+  phone: p.phone ? `${p.countryCode || '+91'} ${p.phone}` : '—',
+  aadhaar: p.documents?.aadharNumber ? `XXXX XXXX ${String(p.documents.aadharNumber).slice(-4)}` : '',
+  drivingLicense: p.documents?.drivingLicenseNumber || '',
+  vehicleRegistration: p.documents?.vehicleRegistrationNumber || '',
+  address: [p.addressLine, p.city, p.state, p.pincode].filter(Boolean).join(', '),
 });
 
 export const mapCategory = (c = {}) => {
@@ -473,6 +492,7 @@ export const mapFlashSale = (deal = {}) => {
   let status = 'Scheduled';
   if (endMs && now > endMs) status = 'Completed';
   else if (startMs && endMs && now >= startMs && now <= endMs) status = 'Live';
+  if (sale.isActive === false && status !== 'Completed') status = 'Paused';
 
   return {
     id: sale._id || sale.id || '',
@@ -480,8 +500,15 @@ export const mapFlashSale = (deal = {}) => {
     start: formatDateTime(sale.startsAt),
     end: formatDateTime(sale.endsAt),
     products: (deal.products || []).length,
+    items: deal.products || [],
     discount: sale.description || 'Flash Deal',
     status,
+    // Raw values for the edit form.
+    title: sale.title || '',
+    description: sale.description || '',
+    startsAt: sale.startsAt || null,
+    endsAt: sale.endsAt || null,
+    isActive: sale.isActive !== false,
   };
 };
 

@@ -6,6 +6,7 @@ import {
   Activity, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { toast } from 'react-hot-toast';
 import SearchInput from '../../../../shared/components/SearchInput';
 import { subAdminsApi } from '../../services/api';
 import { extractList, formatDate, titleCaseStatus } from '../../utils/mappers';
@@ -19,38 +20,113 @@ const mapSubAdmin = (admin = {}) => ({
   status: admin.status === 'active' || admin.status === 'Active' ? 'Active' : titleCaseStatus(admin.status || 'inactive'),
 });
 
+const ROLE_OPTIONS = [
+  'Super Admin (Full Access)',
+  'Catalog Manager',
+  'Support Agent',
+  'Finance Manager',
+];
+
 const SubAdmins = () => {
   const [admins, setAdmins] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [editingAdmin, setEditingAdmin] = useState(null);
+  const [formName, setFormName] = useState('');
+  const [formEmail, setFormEmail] = useState('');
+  const [formPassword, setFormPassword] = useState('');
+  const [formRole, setFormRole] = useState(ROLE_OPTIONS[0]);
+  const [saving, setSaving] = useState(false);
+
+  const fetchAdmins = async () => {
+    setLoading(true);
+    const { data, error } = await subAdminsApi.getAll();
+    if (!error) {
+      setAdmins(extractList(data).map(mapSubAdmin));
+    } else {
+      setAdmins([]);
+    }
+    setLoading(false);
+  };
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      const { data, error } = await subAdminsApi.getAll();
-      if (cancelled) return;
-      if (!error) {
-        setAdmins(extractList(data).map(mapSubAdmin));
-      } else {
-        setAdmins([]);
-      }
-      setLoading(false);
-    })();
-    return () => { cancelled = true; };
+    fetchAdmins();
   }, []);
+
+  const filteredAdmins = searchQuery.trim()
+    ? admins.filter((a) => {
+        const q = searchQuery.trim().toLowerCase();
+        return a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q) || a.role.toLowerCase().includes(q);
+      })
+    : admins;
+
+  const openCreateDrawer = () => {
+    setEditingAdmin(null);
+    setFormName('');
+    setFormEmail('');
+    setFormPassword('');
+    setFormRole(ROLE_OPTIONS[0]);
+    setIsAdding(true);
+  };
+
+  const openEditDrawer = (admin) => {
+    setEditingAdmin(admin);
+    setFormName(admin.name || '');
+    setFormEmail(admin.email === '—' ? '' : admin.email || '');
+    setFormPassword('');
+    setFormRole(ROLE_OPTIONS.includes(admin.role) ? admin.role : ROLE_OPTIONS[0]);
+    setIsAdding(true);
+  };
+
+  const handleToggleStatus = async (admin) => {
+    const nextStatus = admin.status === 'Active' ? 'inactive' : 'active';
+    const { error } = await subAdminsApi.update(admin.id, { status: nextStatus });
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success(`Admin ${nextStatus === 'active' ? 'activated' : 'deactivated'}`);
+    fetchAdmins();
+  };
+
+  const handleSaveAdmin = async () => {
+    if (!formName.trim() || !formEmail.trim()) {
+      toast.error('Name and email are required');
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      name: formName.trim(),
+      email: formEmail.trim(),
+      roleName: formRole,
+      ...(formPassword.trim() ? { password: formPassword.trim() } : {}),
+    };
+    const { error } = editingAdmin
+      ? await subAdminsApi.update(editingAdmin.id, payload)
+      : await subAdminsApi.create(payload);
+    setSaving(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    toast.success(editingAdmin ? 'Sub-admin updated' : 'Sub-admin created');
+    setIsAdding(false);
+    fetchAdmins();
+  };
 
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Sub-Admin & RBAC</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Sub-Admin & RBAC</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Manage platform team members and their granular access permissions.</p>
         </div>
         <button 
-          onClick={() => setIsAdding(true)}
-          className="flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all"
+          type="button"
+          onClick={openCreateDrawer}
+          className="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all w-full sm:w-auto"
         >
           <UserPlus size={16} />
           Create Admin
@@ -81,7 +157,12 @@ const SubAdmins = () => {
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-50">
             <div className="max-w-md">
-               <SearchInput type="text" placeholder="Search by name or email..." />
+               <SearchInput
+                 type="text"
+                 value={searchQuery}
+                 onChange={(e) => setSearchQuery(e.target.value)}
+                 placeholder="Search by name or email..."
+               />
             </div>
         </div>
 
@@ -101,11 +182,11 @@ const SubAdmins = () => {
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-slate-400 text-sm font-bold">Loading sub-admins...</td>
                 </tr>
-              ) : admins.length === 0 ? (
+              ) : filteredAdmins.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-slate-400 text-sm font-bold">No sub-admins found</td>
                 </tr>
-              ) : admins.map((admin) => (
+              ) : filteredAdmins.map((admin) => (
                 <tr key={admin.id} className="group hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-4">
@@ -135,11 +216,21 @@ const SubAdmins = () => {
                     </span>
                   </td>
                   <td className="px-6 py-5 text-right">
-                    <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-blue-50 hover:text-blue-500 transition-all">
+                    <div className="flex justify-end gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <button
+                        type="button"
+                        onClick={() => openEditDrawer(admin)}
+                        title="Edit Sub-Admin"
+                        className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-blue-50 hover:text-blue-500 transition-all"
+                      >
                         <Edit2 size={16} />
                       </button>
-                      <button className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-900 hover:text-white transition-all">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStatus(admin)}
+                        title={admin.status === 'Active' ? 'Deactivate Admin' : 'Activate Admin'}
+                        className="p-2 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-900 hover:text-white transition-all"
+                      >
                         <Shield size={16} />
                       </button>
                     </div>
@@ -159,11 +250,13 @@ const SubAdmins = () => {
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              className="w-full max-w-md bg-white h-full rounded-[32px] shadow-2xl p-8 flex flex-col"
+              className="w-full max-w-md bg-white h-full rounded-[32px] shadow-2xl p-5 sm:p-8 flex flex-col"
             >
-              <div className="flex justify-between items-center mb-8">
-                <h2 className="text-xl font-black text-slate-900 font-montserrat uppercase">New Admin Member</h2>
-                <button onClick={() => setIsAdding(false)} className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-900 transition-all">
+              <div className="flex flex-wrap justify-between items-center gap-3 mb-6 sm:mb-8">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 font-montserrat uppercase">
+                  {editingAdmin ? 'Edit Admin Member' : 'New Admin Member'}
+                </h2>
+                <button type="button" onClick={() => setIsAdding(false)} className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-900 transition-all">
                   <XCircle size={20} />
                 </button>
               </div>
@@ -171,19 +264,46 @@ const SubAdmins = () => {
               <div className="flex-1 space-y-6 overflow-y-auto no-scrollbar pb-10">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Full Name</label>
-                  <input type="text" placeholder="Enter name" className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none" />
+                  <input
+                    type="text"
+                    value={formName}
+                    onChange={(e) => setFormName(e.target.value)}
+                    placeholder="Enter name"
+                    className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none"
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Email Address</label>
-                  <input type="email" placeholder="example@cocia.com" className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none" />
+                  <input
+                    type="email"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="admin@mithilakart.com"
+                    className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none"
+                  />
                 </div>
+                {!editingAdmin && (
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Temporary Password</label>
+                    <input
+                      type="password"
+                      value={formPassword}
+                      onChange={(e) => setFormPassword(e.target.value)}
+                      placeholder="Set initial password"
+                      className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none"
+                    />
+                  </div>
+                )}
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Assign Role</label>
-                  <select className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none appearance-none">
-                    <option>Super Admin (Full Access)</option>
-                    <option>Catalog Manager</option>
-                    <option>Support Agent</option>
-                    <option>Finance Manager</option>
+                  <select
+                    value={formRole}
+                    onChange={(e) => setFormRole(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none appearance-none"
+                  >
+                    {ROLE_OPTIONS.map((r) => (
+                      <option key={r} value={r}>{r}</option>
+                    ))}
                   </select>
                 </div>
                 
@@ -203,8 +323,15 @@ const SubAdmins = () => {
               </div>
 
               <div className="pt-6 border-t border-slate-50 flex gap-3">
-                <button onClick={() => setIsAdding(false)} className="flex-1 py-4 bg-slate-50 text-slate-400 rounded-xl text-[10px] font-black uppercase tracking-widest">Discard</button>
-                <button className="flex-1 py-4 bg-blue-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">Create Account</button>
+                <button type="button" onClick={() => setIsAdding(false)} className="flex-1 py-4 bg-slate-50 text-slate-400 rounded-xl text-[10px] font-black uppercase tracking-widest">Discard</button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSaveAdmin}
+                  className="flex-1 py-4 bg-blue-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : editingAdmin ? 'Save Changes' : 'Create Account'}
+                </button>
               </div>
             </motion.div>
           </div>

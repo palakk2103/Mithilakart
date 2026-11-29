@@ -1,4 +1,4 @@
-import { AddButton } from '../components/common/AddToCartButton';
+import CartQtyControl from '../components/common/CartQtyControl';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Search, Share2, ChevronDown, Heart, Check, X, Sparkles, Clock, Star, Zap } from 'lucide-react';
@@ -179,6 +179,7 @@ const QuickShopSubcategory = () => {
   const [notDeliverable, setNotDeliverable] = useState(false);
   // Set by the overview load below; the product list itself is fetched (sorted/filtered/paged) by the API.
   const [rootId, setRootId] = useState(null);
+  const [packageCount, setPackageCount] = useState(0);
   const [sourceMode, setSourceMode] = useState(null); // 'nearby' | 'catalog'
   const [listTotal, setListTotal] = useState(null);
   const sidebarIdOfRef = useRef(new Map());
@@ -645,7 +646,16 @@ const QuickShopSubcategory = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          {isMithilakFlow && (
+            <button
+              type="button"
+              onClick={() => navigate('/mithilak')}
+              className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+            >
+              ← Mithilak
+            </button>
+          )}
           <button className="p-2 rounded-full text-white hover:bg-white/10">
             <Search size={20} strokeWidth={2.2} />
           </button>
@@ -842,11 +852,6 @@ const QuickShopSubcategory = () => {
         )}
       </div>
 
-      {isMithilakFlow && location.state?.showPackages && (
-        <div className="flex-shrink-0 max-h-[45vh] overflow-y-auto">
-          <PackagePromo marketplaceTab="mithilak" categoryId={requestedId} categoryName={requestedName} />
-        </div>
-      )}
 
       {/* Main Dual-Column Content with Independent Scrolling */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
@@ -863,7 +868,7 @@ const QuickShopSubcategory = () => {
                 data-active={isActive ? 'true' : 'false'}
                 onClick={() => selectCategory(sub.id)}
                 className={`w-full py-4 px-1.5 flex flex-col items-center gap-1.5 border-b border-slate-100 relative transition-all duration-200 ${
-                  isActive ? 'bg-white' : 'hover:bg-white/60'
+                  isActive ? 'bg-white font-black' : 'hover:bg-white/60'
                 }`}
               >
                 {isActive && (
@@ -874,7 +879,7 @@ const QuickShopSubcategory = () => {
                 }`}>
                   <img src={sub.icon} alt={sub.name} className="w-full h-full object-cover rounded-full" onError={handleImageError} loading="lazy" decoding="async" />
                 </div>
-                <span className={`text-[12.5px] text-center leading-[1.25] break-words w-full ${
+                <span className={`text-[13px] text-center leading-[1.25] break-words w-full ${
                   isActive ? `${primaryText} font-bold` : 'text-slate-900 font-medium'
                 }`}>
                   {tName(sub.name)}
@@ -886,6 +891,10 @@ const QuickShopSubcategory = () => {
 
         {/* Right Product Grid Area - Scrolls Separately */}
         <div ref={rightGridRef} className={`flex-1 min-w-0 ${rightGridBg} overflow-y-auto overscroll-contain h-full p-3 pb-24`}>
+          {/* Packages live inside their category (P36): the one open now, or a child of it. */}
+          {isMithilakFlow && (
+            <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} className="mb-4" onCount={setPackageCount} />
+          )}
           
           {/* Promo banner */}
           <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`}>
@@ -964,18 +973,29 @@ const QuickShopSubcategory = () => {
               {/* Header Bar: Clean layout without text crowding or overlap */}
               <div className="mb-3 px-0.5">
                 <div className="flex items-center justify-between gap-2">
-                  {activeSub !== 'all' ? (
-                    <button
-                      onClick={() => selectCategory(parentNode ? parentNode.id : 'all')}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-700 hover:text-gray-900 bg-white border border-gray-200/80 rounded-full px-2.5 py-1 shadow-3xs active:scale-95 transition-all flex-shrink-0"
-                    >
-                      <ArrowLeft size={13} strokeWidth={2.5} /> {parentNode ? parentNode.name : 'All Categories'}
-                    </button>
-                  ) : (
-                    <span className="text-[13px] md:text-[15px] font-black text-gray-900 tracking-tight">
-                      {t('auto.browseCategories')}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    {isMithilakFlow && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('/mithilak')}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[color:var(--ml-primary,#207C8A)] bg-white border border-[color:var(--ml-primary,#207C8A)]/35 rounded-full px-2.5 py-1 shadow-3xs active:scale-95 transition-all flex-shrink-0"
+                      >
+                        <ArrowLeft size={13} strokeWidth={2.5} /> Mithilak
+                      </button>
+                    )}
+                    {activeSub !== 'all' ? (
+                      <button
+                        onClick={() => selectCategory(parentNode ? parentNode.id : 'all')}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-700 hover:text-gray-900 bg-white border border-gray-200/80 rounded-full px-2.5 py-1 shadow-3xs active:scale-95 transition-all flex-shrink-0"
+                      >
+                        <ArrowLeft size={13} strokeWidth={2.5} /> {parentNode ? parentNode.name : 'All Categories'}
+                      </button>
+                    ) : !isMithilakFlow ? (
+                      <span className="text-[13px] md:text-[15px] font-black text-gray-900 tracking-tight">
+                        {t('auto.browseCategories')}
+                      </span>
+                    ) : null}
+                  </div>
 
                   <span className="text-[10px] md:text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200/80 text-gray-500 shadow-3xs flex-shrink-0">
                     {!isAllItems && currentSubcategoriesToShow.length > 0
@@ -1016,7 +1036,7 @@ const QuickShopSubcategory = () => {
                             className="w-full h-full object-contain mix-blend-multiply"
                             onError={handleImageError} loading="lazy" decoding="async" />
                         </div>
-                        <span className={`text-[10.5px] md:text-[12px] font-bold text-gray-900 leading-tight line-clamp-2 min-h-[26px] flex items-center justify-center group-hover:${primaryText} transition-colors`}>
+                        <span className={`text-[12.5px] min-[360px]:text-[13px] font-medium text-slate-900 leading-[1.25] line-clamp-2 min-h-[26px] flex items-center justify-center group-hover:${primaryText} transition-colors`}>
                           {tName(sub.name)}
                         </span>
                         <span className="mt-1 text-[9px] md:text-[10px] font-semibold text-gray-400 group-hover:text-amber-600 transition-colors">
@@ -1121,11 +1141,15 @@ const QuickShopSubcategory = () => {
                                   )}
                                 </div>
 
-                                <div className="w-[64px] md:w-[72px] flex-shrink-0">
-                                  <AddButton
-                                    onClick={(e) => {
+                                <div className="w-[74px] md:w-[84px] flex-shrink-0">
+                                  <CartQtyControl
+                                    product={{ ...product, productId: product.id, marketplaceTab }}
+                                    disabled={isClosed}
+                                    disabledLabel="Closed"
+                                    onAdd={(e) => {
                                       e.stopPropagation();
-                                      addProductToCart({ id: product.id, name: product.name, price: product.price, image: product.img }).catch(() => {});
+                                      if (isClosed) return;
+                                      addProductToCart({ id: product.id, name: product.name, price: product.price, image: product.img, marketplaceTab }).catch(() => {});
                                     }}
                                   />
                                 </div>
@@ -1160,7 +1184,7 @@ const QuickShopSubcategory = () => {
                         </div>
                       )}
                     </>
-                  ) : (
+                  ) : packageCount > 0 ? null : (
                     <div className="text-center py-10 px-4 bg-white/60 rounded-2xl border border-dashed border-gray-200 my-2">
                       <p className="text-[13px] font-bold text-gray-700">{t('auto.noProductsHereYet')}</p>
                       <p className="text-[11px] text-gray-500 mt-1">

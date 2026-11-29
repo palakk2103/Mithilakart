@@ -153,7 +153,7 @@ const Login = () => {
       )}
 
       <div className="space-y-4">
-        {!session && !error && !needsRegister && <Notice kind="info">{location.state?.message}</Notice>}
+        {!session && !error && !needsRegister && <Notice kind="error">{location.state?.message}</Notice>}
         <Notice kind="error">{error}</Notice>
         {needsRegister && (
           <div role="alert" data-testid="not-registered" className="bg-amber-50 border border-amber-200 text-amber-900 text-[13px] font-semibold p-3 rounded-2xl text-center">

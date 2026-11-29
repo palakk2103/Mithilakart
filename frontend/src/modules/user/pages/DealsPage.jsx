@@ -1,4 +1,5 @@
-import { AddButton } from '../components/common/AddToCartButton';
+import CartQtyControl from '../components/common/CartQtyControl';
+import ShareButton from '../components/common/ShareButton';
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, Camera, Mic, Scan, Star, Heart, Plus, ChevronDown, ShoppingBag } from 'lucide-react';
@@ -14,6 +15,7 @@ import { addProductToCart } from '../utils/cartUtils';
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
+import useTabTheme from '../../../shared/hooks/useTabTheme';
 
 const CornerFlower = () => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-[10px] h-[10px] md:w-[13px] md:h-[13px] opacity-85 select-none pointer-events-none">
@@ -52,7 +54,11 @@ const DealsPage = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const sectionTitle = location.state?.title || t('home.todaysSpecialDeals');
+  const { primaryHex } = useTabTheme();
+  const searchParams = new URLSearchParams(location.search);
+  const dealSection = location.state?.section || searchParams.get('section') || 'special-deals';
+  const isBestOffers = dealSection === 'best-offers';
+  const sectionTitle = location.state?.title || (isBestOffers ? t('auto.todaySBestOffers', "Today's Best Offers") : t('home.todaysSpecialDeals', "Today's Special Deals"));
   const { isDarkMode } = useAccountStore();
   const { homeSections } = useVendorStore();
   
@@ -65,44 +71,53 @@ const DealsPage = () => {
   useEffect(() => {
     let cancelled = false;
 
+    const mapRawDeals = (rawDeals) => rawDeals.map((d) => {
+      const p = d.product || {};
+      const price = Number(d.product?.price ?? d.price ?? p.price ?? 0);
+      const mrp = Number(d.product?.mrp ?? d.oldPrice ?? d.mrp ?? p.mrp ?? (price ? Math.round(price * 1.35) : 0));
+      const discount = d.product?.discount || d.discount || p.discount || (mrp > price ? `${Math.round(((mrp - price) / mrp) * 100)}% OFF` : 'DEAL');
+      return {
+        id: d.id || d.productId || p._id || p.id,
+        productId: d.productId || p._id || p.id || d.id,
+        name: d.title || d.name || p.title || p.name || 'Special Deal Product',
+        title: d.title || d.name || p.title || p.name || 'Special Deal Product',
+        price,
+        mrp,
+        oldPrice: mrp,
+        image: d.img || d.image || p.image || 'https://via.placeholder.com/300',
+        img: d.img || d.image || p.image || 'https://via.placeholder.com/300',
+        brand: d.product?.brand || d.brand || p.brand || 'MITHILAKART',
+        discount,
+        rating: d.product?.rating || d.rating || p.rating || 4.7,
+        reviewCount: d.product?.reviewCount || d.reviewCount || p.reviewCount || 24,
+        label: isBestOffers ? 'Best Offer' : 'Special Deal',
+        product: p && Object.keys(p).length > 0 ? p : d,
+      };
+    });
+
     const load = async () => {
       setLoading(true);
       setError(null);
       let mapped = [];
-      try {
-        const data = await getDeals();
-        mapped = mapDealsProducts(data);
-      } catch (err) {
-        console.warn('getDeals API failed:', err);
-      }
-
-      // If API returns no products, gracefully fallback to passed deals from state or vendorStore
-      if (!mapped || mapped.length === 0) {
-        const rawDeals = location.state?.deals || homeSections?.todaysSpecialDeals || homeSections?.brandsSpotlight || [];
-        if (rawDeals.length > 0) {
-          mapped = rawDeals.map((d) => {
-            const p = d.product || {};
-            const price = d.product?.price ?? d.price ?? p.price ?? 0;
-            const mrp = d.product?.mrp ?? d.mrp ?? p.mrp ?? (price ? Math.round(price * 1.35) : 0);
-            const discount = d.product?.discount || d.discount || p.discount || (mrp > price ? `${Math.round(((mrp - price) / mrp) * 100)}% OFF` : 'DEAL');
-            return {
-              id: d.id || d.productId || p._id || p.id,
-              productId: d.productId || p._id || p.id,
-              name: d.title || d.name || p.title || p.name || 'Special Deal Product',
-              title: d.title || d.name || p.title || p.name || 'Special Deal Product',
-              price,
-              mrp,
-              oldPrice: mrp,
-              image: d.img || d.image || p.image || 'https://via.placeholder.com/300',
-              img: d.img || d.image || p.image || 'https://via.placeholder.com/300',
-              brand: d.product?.brand || d.brand || p.brand || 'MITHILAKART',
-              discount,
-              rating: d.product?.rating || d.rating || p.rating || 4.7,
-              reviewCount: d.product?.reviewCount || d.reviewCount || p.reviewCount || 24,
-              label: 'Limited Deal',
-              product: p && Object.keys(p).length > 0 ? p : d,
-            };
+      if (isBestOffers && Array.isArray(location.state?.deals) && location.state.deals.length > 0) {
+        mapped = mapRawDeals(location.state.deals);
+      } else {
+        try {
+          const data = await getDeals();
+          mapped = mapDealsProducts(data);
+        } catch (err) {
+          console.warn('getDeals API failed:', err);
+        }
+        if (isBestOffers && mapped.length > 0) {
+          mapped = [...mapped].sort((a, b) => {
+            const pctA = a.oldPrice > a.price ? (a.oldPrice - a.price) / a.oldPrice : 0;
+            const pctB = b.oldPrice > b.price ? (b.oldPrice - b.price) / b.oldPrice : 0;
+            return pctB - pctA;
           });
+        }
+        if (!mapped || mapped.length === 0) {
+          const rawDeals = location.state?.deals || homeSections?.todaysSpecialDeals || homeSections?.brandsSpotlight || [];
+          if (rawDeals.length > 0) mapped = mapRawDeals(rawDeals);
         }
       }
 
@@ -116,7 +131,7 @@ const DealsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [sectionTitle, location.state, homeSections]);
+  }, [sectionTitle, isBestOffers, location.state, homeSections]);
 
   const handleAddToCart = async (product, e) => {
     e.stopPropagation();
@@ -199,7 +214,7 @@ const DealsPage = () => {
         <div className="mt-3 px-1 flex items-center justify-between">
           <div>
             <h1 className={`text-base md:text-lg font-black uppercase tracking-[1px] ${isDarkMode ? 'text-[var(--color-gold)]' : 'text-slate-900'}`}>{sectionTitle}</h1>
-            <div className={`w-10 h-1 mt-1 rounded-full ${isDarkMode ? 'bg-[var(--color-gold)] shadow-[0_0_10px_rgba(226,167,80,0.5)]' : 'bg-[#3E5A44] shadow-sm'}`}></div>
+            <div className="w-10 h-1 mt-1 rounded-full shadow-sm" style={isDarkMode ? { backgroundColor: 'var(--color-gold)' } : { backgroundColor: primaryHex }}></div>
           </div>
           <span className="text-xs font-bold text-slate-500">
             {t('common.dealsAvailable', { count: filteredProducts.length })}
@@ -246,6 +261,8 @@ const DealsPage = () => {
                     alt={product.name}
                     className="w-full h-full object-cover rounded-[11px] md:rounded-[15px] group-hover:scale-[1.04] transition-transform duration-500"
                     loading="lazy" onError={handleImageError} />
+
+                  <ShareButton product={product.product || product} size={11} className="absolute top-9 right-1.5 md:top-11 md:right-2 z-10 !w-6 !h-6 md:!w-7 md:!h-7" />
 
                   {/* Wishlist Heart Button */}
                   <button
@@ -294,7 +311,7 @@ const DealsPage = () => {
 
                   {/* Add to Cart Button */}
                   <div className="mt-2.5 flex items-center justify-between gap-1 pt-1 border-t border-[#EADCC9]/40">
-                    <AddButton onClick={(e) => handleAddToCart(product.product || product, e)} />
+                    <CartQtyControl product={product.product || product} onAdd={(e) => handleAddToCart(product.product || product, e)} />
                   </div>
 
                   <CardBottomDivider />

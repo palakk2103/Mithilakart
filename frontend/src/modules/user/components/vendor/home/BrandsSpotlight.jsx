@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../../shared/utils/translateName';
 import { handleImageError, DEFAULT_PRODUCT_IMAGE } from '../../../../../shared/utils/imageUtils';
 import CartQtyControl from '../../common/CartQtyControl';
+import WishlistHeart from '../../common/WishlistHeart';
+import ShareButton from '../../common/ShareButton';
 
 /** Cart identity for a spotlight card: the listing the storefront picked for it. */
 const cartProduct = (card) => ({
@@ -63,6 +65,8 @@ const BrandsSpotlight = ({ items = [], horizontal = false }) => {
               {/* Same square frame for every image: the picture is positioned to fill it edge to edge
                   (object-cover), so padding no longer changes with the image's own size or ratio. */}
               <div className="relative aspect-square rounded-lg overflow-hidden bg-slate-50 border border-gray-100 shadow-sm">
+                <WishlistHeart product={cartProduct(card)} className="absolute top-1.5 left-1.5 z-20" />
+                <ShareButton product={cartProduct(card)} size={11} className="absolute top-9 left-1.5 z-20 !w-6 !h-6" />
                 <img
                   src={card.img || DEFAULT_PRODUCT_IMAGE}
                   alt={tName(card.title)}
@@ -110,6 +114,8 @@ const BrandsSpotlight = ({ items = [], horizontal = false }) => {
                 >
                   {/* Soft grey rounded image container box */}
                   <div className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-slate-50 border border-slate-100/60 transition-colors duration-300">
+                    <WishlistHeart product={cartProduct(card)} className="absolute top-2.5 left-2.5 z-20" />
+                    <ShareButton product={cartProduct(card)} size={12} className="absolute top-11 left-2.5 z-20 !w-7 !h-7" />
                     <img
                       src={card.img || DEFAULT_PRODUCT_IMAGE}
                       alt={tName(card.title)}

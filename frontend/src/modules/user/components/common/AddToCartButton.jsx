@@ -1,10 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import { Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
-import { addProductToCart } from '../../utils/cartUtils';
+import { usePublicConfig } from '../../../../shared/config/publicConfig';
+import { addProductToCart, updateCartItemQuantity, removeCartItemById } from '../../utils/cartUtils';
+import { useCartItemEntry } from '../../utils/cartSnapshotStore';
 
 /**
  * Shared "ADD" button for product cards that only link to the product page.
@@ -57,14 +59,53 @@ export const AddButton = ({ onClick, disabled = false, loading = false, label, c
   );
 };
 
-const AddToCartButton = ({ product, variant = 'outline', className = '', commerceFlow, label }) => {
+const FLOW_TO_TAB = {
+  mithilakart: 'mithilakart',
+  quickshop: 'quick_shop',
+  quick_shop: 'quick_shop',
+  mithilak: 'mithilak',
+  freshgrocery: 'groceries_fresh',
+  fresh_grocery: 'groceries_fresh',
+};
+
+const AddToCartButton = ({ product, variant = 'outline', className = '', commerceFlow, label, stepper = true }) => {
   const { t } = useTranslation();
-  const { primaryBg, primaryText, primaryBorder, primaryHex } = useTabTheme();
+  const { activeFlow, primaryBg, primaryText, primaryBorder, primaryHex } = useTabTheme();
+  const { shopStatus } = usePublicConfig();
   const [busy, setBusy] = useState(false);
+
+  const rawTab = product?.marketplaceTab || product?.product?.marketplaceTab;
+  const resolvedTab = rawTab || FLOW_TO_TAB[commerceFlow || product?.commerceFlow || activeFlow] || 'mithilakart';
+  const closedStatus = shopStatus?.[resolvedTab];
+  const isClosed = closedStatus?.open === false;
+  const { item: cartItem, qty } = useCartItemEntry(product, resolvedTab);
+
+  const changeQty = useCallback(async (e, delta) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (isClosed) {
+      toast.error(closedStatus?.message || 'Closed right now. Orders open again at 6:00 AM.');
+      return;
+    }
+    if (busy || !cartItem) return;
+    setBusy(true);
+    try {
+      if (delta < 0 && qty <= 1) await removeCartItemById(cartItem, resolvedTab);
+      else await updateCartItemQuantity({ ...cartItem, marketplaceTab: resolvedTab }, delta);
+    } catch (err) {
+      toast.error(err?.message || 'Could not update the cart');
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, cartItem, qty, resolvedTab, isClosed, closedStatus]);
 
   const handleAdd = useCallback(async (e) => {
     e.stopPropagation();
     e.preventDefault();
+    if (isClosed) {
+      toast.error(closedStatus?.message || 'Closed right now. Orders open again at 6:00 AM.');
+      return;
+    }
     if (busy || !product) return;
     setBusy(true);
     try {
@@ -87,18 +128,36 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
     } finally {
       setBusy(false);
     }
-  }, [product, busy, commerceFlow, t]);
+  }, [product, busy, isClosed, closedStatus, commerceFlow, t]);
 
-  const text = label || t('auto.add', { defaultValue: 'ADD' });
+  const text = isClosed ? 'Closed' : (label || t('auto.add', { defaultValue: 'ADD' }));
+
+  if (stepper && qty > 0 && !isClosed && variant !== 'icon') {
+    return (
+      <div
+        onClick={(e) => { e.stopPropagation(); e.preventDefault(); }}
+        className={`w-full h-8 flex items-center justify-between rounded-lg text-white font-bold text-[12px] md:text-[13px] ${busy ? 'opacity-70' : ''} ${className}`}
+        style={{ backgroundColor: primaryHex }}
+      >
+        <button type="button" aria-label="Decrease quantity" disabled={busy} onClick={(e) => changeQty(e, -1)} className="h-full px-2 flex items-center cursor-pointer">
+          <Minus size={14} strokeWidth={3} />
+        </button>
+        <span aria-live="polite">{qty}</span>
+        <button type="button" aria-label="Increase quantity" disabled={busy} onClick={(e) => changeQty(e, 1)} className="h-full px-2 flex items-center cursor-pointer">
+          <Plus size={14} strokeWidth={3} />
+        </button>
+      </div>
+    );
+  }
 
   if (variant === 'icon') {
     return (
       <button
         type="button"
         onClick={handleAdd}
-        disabled={busy}
+        disabled={busy || isClosed}
         aria-label={text}
-        className={`w-7 h-7 rounded-full flex items-center justify-center text-white ${primaryBg} shadow-sm active:scale-90 transition-transform disabled:opacity-60 flex-shrink-0 ${className}`}
+        className={`w-7 h-7 rounded-full flex items-center justify-center text-white ${primaryBg} shadow-sm active:scale-90 transition-transform disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 ${className}`}
       >
         <Plus size={15} strokeWidth={3} />
       </button>
@@ -110,15 +169,15 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
       <button
         type="button"
         onClick={handleAdd}
-        disabled={busy}
-        className={`w-full py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide text-white ${primaryBg} active:scale-95 transition-transform disabled:opacity-60 ${className}`}
+        disabled={busy || isClosed}
+        className={`w-full py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide text-white ${primaryBg} active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
       >
         {text}
       </button>
     );
   }
 
-  return <AddButton onClick={handleAdd} loading={busy} label={label} className={className} />;
+  return <AddButton onClick={handleAdd} disabled={isClosed} loading={busy} label={isClosed ? 'Closed' : label} className={className} />;
 };
 
 export default React.memo(AddToCartButton);

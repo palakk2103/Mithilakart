@@ -16,6 +16,7 @@ import {
   updateCartItemQuantity, removeCartItemById,
 } from '../utils/cartUtils';
 import { getStorefrontConfig } from '../services/storefrontApi';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { openRazorpayCheckout } from '../../../shared/services/razorpay';
 import { toast } from 'react-hot-toast';
 import { isAuthenticated } from '../../../shared/api/tokenStorage';
@@ -84,6 +85,12 @@ const Checkout = () => {
   const [cartTab, setCartTab] = useState(null);
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { shopStatus } = usePublicConfig();
+  const resolvedShopTab = (!buyNowItem && cartTab)
+    || checkoutItems.find((it) => it.marketplaceTab)?.marketplaceTab
+    || (isMithilakFlow ? 'mithilak' : isQuickShopFlow ? 'quick_shop' : isFreshGroceryFlow ? 'groceries_fresh' : getMarketplaceTab());
+  const closedStatus = shopStatus?.[resolvedShopTab];
+  const isShopClosed = closedStatus?.open === false;
   const [busyLine, setBusyLine] = useState(null);
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [courierServiceable, setCourierServiceable] = useState(null);
@@ -298,6 +305,7 @@ const Checkout = () => {
   };
 
   const goToPayment = () => {
+    if (isShopClosed) { toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'); return; }
     if (!defaultAddress) { toast.error('Add a delivery address to continue'); return; }
     if (belowMinimum) { toast.error(`Minimum order value is ${formatPrice(bill.minOrderAmount)}`); return; }
     if (isEcommerceFlow && courierServiceable === false) { toast.error(t('checkout.courierUnavailableChoose')); return; }
@@ -306,6 +314,7 @@ const Checkout = () => {
 
   const placeOrder = async () => {
     if (processing || quoting) return;
+    if (isShopClosed) { toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'); return; }
     if (!isAuthenticated('customer')) { requestLogin('Please login to continue checkout'); return; }
     if (isEcommerceFlow && courierServiceable === false) { toast.error(t('checkout.courierUnavailable')); return; }
     setProcessing(true);
@@ -508,7 +517,7 @@ const Checkout = () => {
               ) : (
                 <div className="mt-1.5 flex flex-col gap-1.5 items-start">
                   {canUseLiveLocation && (
-                    <button type="button" onClick={useLiveLocationAsAddress} disabled={savingLiveAddress} className="text-[12.5px] font-bold px-3 min-h-[40px] rounded-full border border-slate-300 text-blue-800 disabled:opacity-60 text-left">
+                    <button type="button" onClick={useLiveLocationAsAddress} disabled={savingLiveAddress} className="text-[12.5px] font-bold px-3 min-h-[40px] rounded-full border border-slate-300 disabled:opacity-60 text-left" style={{ color: accentHex }}>
                       {savingLiveAddress ? 'Saving…' : `Use my current location — ${liveLocation.shortLabel || liveLocation.formattedAddress}`}
                     </button>
                   )}
@@ -520,7 +529,7 @@ const Checkout = () => {
               )}
             </div>
             {address && (
-              <button type="button" onClick={() => navigate('/profile/addresses')} className="text-blue-800 text-[13px] font-bold flex items-center flex-shrink-0 min-h-[36px]">
+              <button type="button" onClick={() => navigate('/profile/addresses')} className="text-[13px] font-bold flex items-center flex-shrink-0 min-h-[36px]" style={{ color: accentHex }}>
                 Change <ChevronRight size={15} />
               </button>
             )}
@@ -789,19 +798,25 @@ const Checkout = () => {
       {/* Sticky action bar */}
       {!loading && (
         <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
+          {isShopClosed && (
+            <p data-testid="checkout-closed-hint" className="max-w-xl mx-auto mb-2 text-[12px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 text-center">
+              {closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'}
+            </p>
+          )}
           <div className="max-w-xl mx-auto flex items-center justify-between gap-2.5">
             {currentStep === 2 ? (
               <>
-                <Link to={shopNowLink} className="flex-1 h-12 px-2 cd-btn border-2 text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap bg-white" style={{ borderColor: accentHex, color: '#1E3A8A' }}>
+                <Link to={shopNowLink} className="flex-1 h-12 px-2 cd-btn border-2 text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap bg-white" style={{ borderColor: accentHex, color: accentHex }}>
                   <ArrowLeft size={16} /> Continue Shopping
                 </Link>
                 <button
                   type="button"
                   onClick={goToPayment}
-                  className="flex-1 h-12 px-2 cd-btn text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform whitespace-nowrap"
+                  disabled={isShopClosed}
+                  className="flex-1 h-12 px-2 cd-btn text-white text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ background: accentHex }}
                 >
-                  Proceed to Payment <ArrowRight size={16} />
+                  {isShopClosed ? 'Closed Right Now' : <>Proceed to Payment <ArrowRight size={16} /></>}
                 </button>
               </>
             ) : (
@@ -813,11 +828,12 @@ const Checkout = () => {
                 <button
                   type="button"
                   onClick={placeOrder}
+                  disabled={isShopClosed || processing}
                   data-testid="pay-button"
-                  className="ml-auto h-12 px-5 cd-btn text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform whitespace-nowrap"
+                  className="ml-auto h-12 px-5 cd-btn text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{ background: accentHex }}
                 >
-                  <Lock size={15} /> {selectedPayment === 'COD' || bill?.total === 0 ? 'Place Order' : `Pay ${payLabel} Securely`} <ArrowRight size={16} />
+                  <Lock size={15} /> {isShopClosed ? 'Closed Right Now' : (selectedPayment === 'COD' || bill?.total === 0 ? 'Place Order' : `Pay ${payLabel} Securely`)} {!isShopClosed && <ArrowRight size={16} />}
                 </button>
               </>
             )}

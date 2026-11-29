@@ -61,7 +61,11 @@ const AlreadyBoughtSection = ({ CardComponent }) => {
     img: it.image,
     price: it.price,
     raw: it,
-    product: { brand: it.brand || 'MITHILAKART', price: it.price, mrp: it.mrp, rating: it.rating },
+    // Ids + tab let the card's − qty + (and wishlist heart) find this item.
+    product: {
+      id: it.productId, productId: it.productId, listingId: it.listingId, marketplaceTab: it.marketplaceTab || 'mithilakart',
+      brand: it.brand || 'MITHILAKART', price: it.price, mrp: it.mrp, rating: it.rating,
+    },
   })), [items]);
 
   const handleBuyAgain = useCallback(async (deal, e) => {

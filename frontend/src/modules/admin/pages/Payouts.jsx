@@ -1,3 +1,5 @@
+import { exportVisibleTable } from '../utils/exportTable';
+import toast from 'react-hot-toast';
 import SearchInput from '../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
 import { 
@@ -29,6 +31,9 @@ const Payouts = () => {
   const [earnings, setEarnings] = useState(null);
   const tabs = ['All', 'Pending', 'Processing', 'Settled', 'Rejected'];
 
+  const [reloadKey, setReloadKey] = useState(0);
+  const [busyId, setBusyId] = useState(null);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -36,10 +41,11 @@ const Payouts = () => {
       if (cancelled) return;
       if (!error && data) {
         const rows = extractList(data).map((row, index) => ({
-          id: row.id || row._id || row.payoutNumber || `PAY${String(index + 1).padStart(3, '0')}`,
+          id: row.payoutNumber || row.id || row._id || `PAY${String(index + 1).padStart(3, '0')}`,
+          dbId: String(row._id || row.id || ''),
           vendor: row.vendor || row.vendorName || row.sellerName || 'Vendor',
           amount: Number(row.amount ?? row.netAmount ?? 0),
-          status: titleCaseStatus(row.status || 'pending'),
+          status: row.status === 'completed' ? 'Settled' : titleCaseStatus(row.status || 'pending'),
           date: row.date
             ? new Date(row.date).toISOString().split('T')[0]
             : (row.createdAt ? new Date(row.createdAt).toISOString().split('T')[0] : '—'),
@@ -61,7 +67,40 @@ const Payouts = () => {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [reloadKey]);
+
+  const isOpen = (p) => p.status === 'Pending' || p.status === 'Processing';
+
+  const setStatus = async (payout, status, rejectionReason) => {
+    if (!payout.dbId) return false;
+    setBusyId(payout.dbId);
+    const { error } = await payoutsApi.updateStatus(payout.dbId, { status, ...(rejectionReason ? { rejectionReason } : {}) });
+    setBusyId(null);
+    if (error) { toast.error(error.message || error || 'Could not update the payout'); return false; }
+    return true;
+  };
+
+  const settle = async (payout) => {
+    if (!window.confirm(`Mark ${payout.id} (${formatCurrency(payout.amount)} to ${payout.vendor}) as settled?`)) return;
+    if (await setStatus(payout, 'completed')) { toast.success('Payout settled'); setReloadKey((k) => k + 1); }
+  };
+
+  const reject = async (payout) => {
+    const reason = window.prompt(`Reject ${payout.id}? Reason (shown to the vendor):`);
+    if (reason === null) return;
+    if (await setStatus(payout, 'rejected', reason.trim())) { toast.success('Payout rejected'); setReloadKey((k) => k + 1); }
+  };
+
+  const bulkSettle = async () => {
+    const open = filteredPayouts.filter(isOpen);
+    if (!open.length) { toast.error('No pending payouts in this view'); return; }
+    const total = open.reduce((s, p) => s + p.amount, 0);
+    if (!window.confirm(`Settle ${open.length} payout${open.length === 1 ? '' : 's'} worth ${formatCurrency(total)}?`)) return;
+    let done = 0;
+    for (const p of open) { if (await setStatus(p, 'completed')) done += 1; }
+    toast.success(`${done} of ${open.length} payouts settled`);
+    setReloadKey((k) => k + 1);
+  };
 
   const filteredPayouts = payouts.filter((p) => activeTab === 'All' || p.status === activeTab);
 
@@ -85,12 +124,12 @@ const Payouts = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Vendor Payouts</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Manage settlement requests and financial disbursements to platform partners.</p>
         </div>
-        <div className="flex gap-3 w-full sm:w-auto">
-          <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
+        <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+          <button type="button" onClick={() => exportVisibleTable('payouts')} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
             <Download size={16} />
             Payout History
           </button>
-          <button className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
+          <button type="button" onClick={bulkSettle} className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
             <ShieldCheck size={16} />
             Bulk Settle
           </button>
@@ -187,12 +226,12 @@ const Payouts = () => {
                     </td>
                     <td className="px-6 py-5 text-[11px] font-bold text-slate-500 uppercase tracking-tighter">{payout.date}</td>
                     <td className="px-6 py-5 text-right">
-                       <div className="flex justify-end gap-2">
-                          <button className="px-3 py-1.5 bg-blue-500 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all">Settle</button>
-                          <button className="p-1.5 bg-slate-50 text-slate-400 rounded-lg hover:bg-slate-100 transition-all">
-                             <MoreVertical size={14} />
-                          </button>
-                       </div>
+                       {isOpen(payout) ? (
+                         <div className="flex justify-end gap-2">
+                            <button type="button" disabled={busyId === payout.dbId} onClick={() => settle(payout)} className="px-3 py-1.5 bg-blue-500 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-blue-600 transition-all disabled:opacity-50">Settle</button>
+                            <button type="button" disabled={busyId === payout.dbId} onClick={() => reject(payout)} className="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all disabled:opacity-50">Reject</button>
+                         </div>
+                       ) : <span className="text-[10px] font-bold text-slate-300">—</span>}
                     </td>
                   </motion.tr>
                 ))}

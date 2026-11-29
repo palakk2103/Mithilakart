@@ -1,3 +1,5 @@
+import { exportVisibleTable } from '../../utils/exportTable';
+import { useNavigate } from 'react-router-dom';
 import React, { useEffect, useState } from 'react';
 import { 
   DollarSign, TrendingUp, Wallet, ArrowUpRight, 
@@ -14,13 +16,10 @@ import { extractList, formatCurrency, mapEarningsTrend, mapPlatformEarnings } fr
 
 const EarningStat = ({ title, value, sub, icon: Icon, color, bg }) => (
   <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+    {/* No growth badge: there is no previous-period figure to compare with. */}
     <div className="flex justify-between items-start mb-6">
       <div className={`w-12 h-12 ${bg} ${color} rounded-2xl flex items-center justify-center shadow-inner`}>
         <Icon size={24} />
-      </div>
-      <div className="flex items-center gap-1 text-[11px] font-black text-green-500 uppercase tracking-widest">
-        <ArrowUpRight size={14} />
-        +12.4%
       </div>
     </div>
     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1.5">{title}</p>
@@ -30,6 +29,7 @@ const EarningStat = ({ title, value, sub, icon: Icon, color, bg }) => (
 );
 
 const PlatformEarnings = () => {
+  const navigate = useNavigate();
   const [earnings, setEarnings] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [trend, setTrend] = useState([]);
@@ -63,17 +63,17 @@ const PlatformEarnings = () => {
   return (
     <div className="space-y-6 pb-10 animate-in fade-in duration-700">
       {/* Header */}
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Platform Earnings</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Platform Earnings</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Financial oversight of platform commissions, GMV, and vendor payouts.</p>
         </div>
-        <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={() => navigate('/admin/orders')} className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
             <Receipt size={16} />
             Invoices
           </button>
-          <button className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
+          <button type="button" onClick={() => exportVisibleTable('revenue-log')} className="flex items-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all">
             <Download size={16} />
             Finance Report
           </button>
@@ -178,7 +178,7 @@ const PlatformEarnings = () => {
               </div>
               <p className="text-[10px] font-black uppercase tracking-widest opacity-80">Settled this month</p>
               <h4 className="text-2xl font-black mt-1 font-roboto">{formatCurrency(earnings?.netCommission ?? 0)}</h4>
-              <button className="mt-4 w-full py-2.5 bg-white/20 backdrop-blur-md rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/30 transition-all">
+              <button type="button" onClick={() => navigate('/admin/payouts')} className="mt-4 w-full py-2.5 bg-white/20 backdrop-blur-md rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/30 transition-all">
                  View History
               </button>
            </div>
@@ -189,7 +189,7 @@ const PlatformEarnings = () => {
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
          <div className="px-8 py-6 border-b border-slate-50 flex justify-between items-center">
             <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight font-montserrat">Recent Revenue Log</h3>
-            <button className="text-[10px] font-black text-blue-500 uppercase tracking-widest hover:underline">View Ledger</button>
+            <button type="button" onClick={() => navigate('/admin/reports/sales')} className="text-[10px] font-black text-blue-500 uppercase tracking-widest hover:underline">View Ledger</button>
          </div>
          <div className="overflow-x-auto">
             <table className="w-full text-left">

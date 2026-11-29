@@ -254,6 +254,7 @@ export const flashSalesApi = {
   update: (id, data) => asyncHandler(() => api.put(`/flash-sales/${id}`, data)),
   delete: (id) => asyncHandler(() => api.delete(`/flash-sales/${id}`)),
   addProduct: (id, data) => asyncHandler(() => api.post(`/flash-sales/${id}/products`, data)),
+  removeProduct: (id, productId) => asyncHandler(() => api.delete(`/flash-sales/${id}/products/${productId}`)),
 };
 
 export const featuredApi = {

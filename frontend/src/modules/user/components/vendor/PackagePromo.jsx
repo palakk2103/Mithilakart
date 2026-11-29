@@ -7,11 +7,11 @@ import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUti
 
 /**
  * Entry cards for admin-managed customisable packages (e.g. Mithila Dwirangman).
- * Renders nothing when the tab has no active package. Inside a category
- * (`categoryId` / `categoryName`) only that category's packages show — or all
- * of them when the category itself is the packages category.
+ * Renders nothing when the tab has no active package. Inside a category (`categoryId`)
+ * only the packages linked to it — or to a child category under it — show; the admin
+ * picks that category on the package. `onCount` reports how many are shown.
  */
-const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, categoryName = '' }) => {
+const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, categoryName = '', className = 'px-4 pt-4', onCount }) => {
   const navigate = useNavigate();
   const [packages, setPackages] = useState([]);
 
@@ -24,14 +24,18 @@ const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, category
   }, [marketplaceTab]);
 
   const inCategory = Boolean(categoryId || categoryName);
-  const isPackageCategory = /packag|combo|dwirag|dwirang|पैकेज/i.test(categoryName || '');
-  const shown = !inCategory || isPackageCategory
+  // Only a name to go on (no id): a category named like "Packages" lists them all.
+  const shown = !inCategory
     ? packages
-    : packages.filter((p) => (p.categoryIds || []).includes(String(categoryId)));
-  if (!shown.length) return null;
+    : categoryId
+      ? packages.filter((p) => (p.categoryIds || []).includes(String(categoryId)))
+      : (/packag|combo|पैकेज/i.test(categoryName) ? packages : []);
+  const count = shown.length;
+  useEffect(() => { onCount?.(count); }, [count, onCount]);
+  if (!count) return null;
 
   return (
-    <div className="px-4 pt-4 space-y-3" data-testid="package-promo">
+    <div className={`${className} space-y-3`} data-testid="package-promo">
       {shown.map((pkg) => (
         <button
           key={pkg.id}
@@ -39,7 +43,7 @@ const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, category
           onClick={() => navigate(`/package/${pkg.slug}`)}
           className="w-full text-left bg-white rounded-2xl border border-slate-200/70 shadow-sm overflow-hidden flex items-stretch active:scale-[0.99] transition-transform"
         >
-          <span className="w-28 flex-shrink-0 relative bg-slate-100">
+          <span className="w-20 sm:w-28 flex-shrink-0 relative bg-slate-100">
             <img src={getImageUrl(pkg.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" onError={handleImageError} />
           </span>
           <span className="flex-1 min-w-0 p-3.5">

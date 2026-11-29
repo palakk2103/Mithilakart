@@ -222,9 +222,9 @@ const Settings = () => {
 
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-700">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
-          <h1 className="text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Platform Settings</h1>
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Platform Settings</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Single source of truth for fees, modes, and business rules.</p>
         </div>
         <button

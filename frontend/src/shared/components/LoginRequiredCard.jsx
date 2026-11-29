@@ -10,7 +10,7 @@ import useTabTheme from '../hooks/useTabTheme';
 const LoginRequiredCard = ({ title = 'Login to continue', subtitle = 'Please log in to see this page.', icon: Icon = LogIn, onLogin = null, message = null }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { primaryHex } = useTabTheme();
+  const { primaryHex, activeFlow } = useTabTheme();
 
   return (
     <div className="flex flex-col items-center justify-center text-center px-6 py-16 min-h-[55vh]" data-testid="login-required">
@@ -21,7 +21,7 @@ const LoginRequiredCard = ({ title = 'Login to continue', subtitle = 'Please log
       <p className="text-[14px] text-slate-500 mt-1.5 max-w-xs">{subtitle}</p>
       <button
         type="button"
-        onClick={onLogin || (() => navigate('/login', { state: { ...(location.state || {}), from: `${location.pathname}${location.search}`, message: message || title } }))}
+        onClick={onLogin || (() => navigate('/login', { state: { ...(location.state || {}), from: `${location.pathname}${location.search}`, flow: activeFlow, message: message || title } }))}
         className="mt-6 px-10 h-12 rounded-full text-white font-bold text-[14px] active:scale-95 transition-transform shadow-md"
         style={{ background: primaryHex }}
       >
