@@ -53,15 +53,8 @@ const Auth = () => {
         </svg>
       </div>
 
-      <div className="w-full max-w-[420px] flex items-center justify-between z-10">
-        <button 
-          onClick={() => navigate('/')}
-          className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-full backdrop-blur-md active:scale-95 transition-all"
-        >
-          <X size={20} strokeWidth={2.5} />
-        </button>
+      <div className="w-full max-w-[420px] flex items-center justify-center z-10">
         <span className="text-white font-bold tracking-wider text-sm">ADMIN PANEL</span>
-        <div className="w-9"></div>
       </div>
 
       <div className="w-full max-w-[420px] bg-[#f2fff5] rounded-[32px] px-6 py-8 shadow-2xl border border-white/40 z-10 my-6">

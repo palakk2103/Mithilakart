@@ -1,7 +1,9 @@
 import SearchInput from '../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { usersApi } from '../services/api';
+import { usersApi, notificationsApi } from '../services/api';
+import toast from 'react-hot-toast';
+import Pagination from '../components/ui/Pagination';
 import { extractList, mapUser } from '../utils/mappers';
 import { 
   Users as UsersIcon, Search, Filter, Mail, 
@@ -36,6 +38,13 @@ const Users = () => {
     fetchUsers();
   }, []);
   const [filterStatus, setFilterStatus] = useState('All');
+  const [editingUser, setEditingUser] = useState(null);
+  const [emailModalUser, setEmailModalUser] = useState(null);
+  const [emailSubject, setEmailSubject] = useState('');
+  const [emailBody, setEmailBody] = useState('');
+  const [savingUser, setSavingUser] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -60,23 +69,28 @@ const Users = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSaveCustomer = () => {
-    if (!formData.name || !formData.email) return;
-
-    const newUser = {
-      id: `USR${String(usersList.length + 1).padStart(3, '0')}`,
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone || '+91 00000 00000',
-      joined: new Date().toISOString().split('T')[0],
-      totalSpent: '₹0',
-      orders: 0,
-      status: formData.status
+  const handleSaveCustomer = async () => {
+    if (!formData.name.trim()) { toast.error('Customer name is required'); return; }
+    setSavingUser(true);
+    const payload = {
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      status: formData.status,
     };
-
-    setUsersList([newUser, ...usersList]);
+    const { error: apiError } = editingUser
+      ? await usersApi.update(editingUser.id, payload)
+      : await usersApi.create(payload);
+    setSavingUser(false);
+    if (apiError) {
+      toast.error(apiError);
+      return;
+    }
+    toast.success(editingUser ? 'Customer updated' : 'Customer created and saved');
     setIsAddModalOpen(false);
+    setEditingUser(null);
     setFormData({ name: '', email: '', phone: '', status: 'Active' });
+    fetchUsers();
   };
 
   const [activeMenu, setActiveMenu] = useState(null);
@@ -89,6 +103,21 @@ const Users = () => {
   const handleAction = async (e, action, user) => {
     e.stopPropagation();
     if (action === 'view') navigate(`/admin/users/${user.id}`);
+    if (action === 'edit') {
+      setEditingUser(user);
+      setFormData({
+        name: user.name || '',
+        email: user.email === '—' ? '' : user.email || '',
+        phone: user.phone === '—' ? '' : user.phone || '',
+        status: user.status === 'Inactive' ? 'Inactive' : 'Active',
+      });
+      setIsAddModalOpen(true);
+    }
+    if (action === 'email') {
+      setEmailModalUser(user);
+      setEmailSubject('');
+      setEmailBody('');
+    }
     if (action === 'suspend') {
       const { error: apiError } = await usersApi.suspend(user.id);
       if (!apiError) {
@@ -120,7 +149,7 @@ const Users = () => {
     const headers = ['ID', 'Name', 'Email', 'Phone', 'Joined', 'Spent', 'Orders', 'Status'];
     const csvContent = [
       headers.join(','),
-      ...usersList.map(u => `${u.id},"${u.name}",${u.email},${u.phone},${u.joined},"${u.totalSpent}",${u.orders},${u.status}`)
+      ...usersList.map(u => `${u.id},"${String(u.name || "").replace(/"/g, '""')}",${u.email && u.email !== "—" ? u.email : ""},${u.phone && u.phone !== "—" ? u.phone : ""},${u.joined},${Number(u.spentValue || 0)},${u.orders},${u.status}`)
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -151,7 +180,7 @@ const Users = () => {
             Export List
           </button>
           <button 
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => { setEditingUser(null); setFormData({ name: "", email: "", phone: "", status: "Active" }); setIsAddModalOpen(true); }}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-8 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 active:scale-95 transition-all"
           >
             <UserPlus size={16} />
@@ -211,7 +240,7 @@ const Users = () => {
                       className="absolute right-0 top-16 w-48 bg-white rounded-2xl shadow-2xl border border-slate-100 z-20 py-3 overflow-hidden"
                     >
                        <p className="px-4 pb-2 mb-2 border-b border-slate-50 text-[9px] font-black text-slate-400 uppercase tracking-widest">Filter by Status</p>
-                       {['All', 'Active', 'VIP', 'Inactive'].map((status) => (
+                       {['All', 'Active', 'Inactive'].map((status) => (
                          <button 
                             key={status}
                             onClick={() => {
@@ -245,7 +274,7 @@ const Users = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 text-sm">
-              {filteredUsers.length > 0 ? filteredUsers.map((user, i) => (
+              {filteredUsers.length > 0 ? filteredUsers.slice((page - 1) * pageSize, page * pageSize).map((user, i) => (
                 <tr 
                   key={user.id} 
                   onClick={() => navigate(`/admin/users/${user.id}`)}
@@ -310,10 +339,17 @@ const Users = () => {
                                 <span className="text-[10px] font-black uppercase tracking-widest">Send Email</span>
                              </button>
                              <div className="h-px bg-slate-50 my-1" />
-                             <button onClick={(e) => handleAction(e, 'suspend', user)} className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-red-50 text-red-600 transition-colors">
-                                <ShieldAlert size={14} />
-                                <span className="text-[10px] font-black uppercase tracking-widest">Suspend Account</span>
-                             </button>
+                             {user.status === 'Inactive' ? (
+                               <button onClick={(e) => handleAction(e, 'unblock', user)} className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-green-50 text-green-600 transition-colors">
+                                  <CheckCircle2 size={14} />
+                                  <span className="text-[10px] font-black uppercase tracking-widest">Reactivate Account</span>
+                               </button>
+                             ) : (
+                               <button onClick={(e) => handleAction(e, 'suspend', user)} className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-red-50 text-red-600 transition-colors">
+                                  <ShieldAlert size={14} />
+                                  <span className="text-[10px] font-black uppercase tracking-widest">Suspend Account</span>
+                               </button>
+                             )}
                           </motion.div>
                         </>
                       )}
@@ -333,6 +369,14 @@ const Users = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={page}
+          totalPages={Math.max(1, Math.ceil(filteredUsers.length / pageSize))}
+          totalItems={filteredUsers.length}
+          itemsPerPage={pageSize}
+          onPageChange={setPage}
+          onItemsPerPageChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </div>
 
       {/* Add Customer Slide-over */}
@@ -346,7 +390,7 @@ const Users = () => {
               className="w-full max-w-lg bg-white h-full rounded-[32px] shadow-2xl p-10 flex flex-col"
             >
               <div className="flex justify-between items-center mb-10">
-                <h2 className="text-2xl font-black text-slate-900 font-montserrat uppercase tracking-tight">Add New Customer</h2>
+                <h2 className="text-2xl font-black text-slate-900 font-montserrat uppercase tracking-tight">{editingUser ? "Edit Customer" : "Add New Customer"}</h2>
                 <button 
                   onClick={() => setIsAddModalOpen(false)} 
                   className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 hover:text-slate-900 transition-all active:scale-90 shadow-sm"
@@ -399,7 +443,7 @@ const Users = () => {
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
-                    <option value="VIP">VIP</option>
+                    
                   </select>
                 </div>
                 
@@ -428,6 +472,51 @@ const Users = () => {
           </div>
         )}
       </AnimatePresence>
+      {emailModalUser && (
+        <div className="fixed inset-0 z-[120] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setEmailModalUser(null)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-slate-900 uppercase">Send Email to {emailModalUser.name}</h3>
+              <button type="button" onClick={() => setEmailModalUser(null)} className="p-2 rounded-xl bg-slate-100 text-slate-500"><XCircle size={18} /></button>
+            </div>
+            <input
+              type="text"
+              value={emailSubject}
+              onChange={(e) => setEmailSubject(e.target.value)}
+              placeholder="Subject"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none"
+            />
+            <textarea
+              rows={4}
+              value={emailBody}
+              onChange={(e) => setEmailBody(e.target.value)}
+              placeholder="Write your message..."
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-medium outline-none"
+            />
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setEmailModalUser(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl text-xs font-black uppercase">Cancel</button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!emailSubject.trim() || !emailBody.trim()) { toast.error('Enter subject and message'); return; }
+                  const { error: err } = await notificationsApi.send({
+                    title: emailSubject.trim(),
+                    body: emailBody.trim(),
+                    target: 'Specific User',
+                    userId: emailModalUser.id,
+                    channels: ['email'],
+                  });
+                  if (err) toast.error(err);
+                  else { toast.success('Email queued for ' + (emailModalUser.email !== '—' ? emailModalUser.email : emailModalUser.name)); setEmailModalUser(null); }
+                }}
+                className="flex-1 py-3 bg-blue-600 text-white rounded-xl text-xs font-black uppercase"
+              >
+                Send Email
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

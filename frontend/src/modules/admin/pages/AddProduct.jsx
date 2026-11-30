@@ -36,6 +36,9 @@ const AddProduct = () => {
   const [images, setImages] = useState([]);
   const [sellers, setSellers] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [rootCategoryId, setRootCategoryId] = useState('');
+  const [subCategoryId, setSubCategoryId] = useState('');
+  const [childCategoryId, setChildCategoryId] = useState('');
   const [categorySearch, setCategorySearch] = useState('');
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -81,6 +84,35 @@ const AddProduct = () => {
     // Start with the tabs the category is shown in.
     set({ categoryId: option.id, tabs: TABS.filter((t) => option.tabs.includes(t.tab)).map((t) => t.tab) });
     setCategorySearch('');
+  };
+
+  const getParentId = (cat) => {
+    const pid = cat?.parentIds?.[0] || cat?.parentId || null;
+    return pid ? String(pid?._id || pid) : '';
+  };
+
+  const rootCategories = useMemo(
+    () => categories.filter((c) => !getParentId(c) || (Number(c.level) === 0)),
+    [categories]
+  );
+
+  const subCategories = useMemo(
+    () => (rootCategoryId ? categories.filter((c) => getParentId(c) === rootCategoryId) : []),
+    [categories, rootCategoryId]
+  );
+
+  const childCategories = useMemo(
+    () => (subCategoryId ? categories.filter((c) => getParentId(c) === subCategoryId) : []),
+    [categories, subCategoryId]
+  );
+
+  const applySelectedCatId = (catId) => {
+    const opt = categoryOptions.find((c) => c.id === catId);
+    if (opt) {
+      set({ categoryId: opt.id, tabs: TABS.filter((t) => opt.tabs.includes(t.tab)).map((t) => t.tab) });
+    } else {
+      set({ categoryId: '', tabs: [] });
+    }
   };
 
   const toggleTab = (tab) => set({ tabs: form.tabs.includes(tab) ? form.tabs.filter((t) => t !== tab) : [...form.tabs, tab] });
@@ -211,12 +243,73 @@ const AddProduct = () => {
           </section>
 
           <section className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className={labelCls} htmlFor="ap-root-cat">Category *</label>
+                <select
+                  id="ap-root-cat"
+                  className={input}
+                  value={rootCategoryId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setRootCategoryId(id);
+                    setSubCategoryId('');
+                    setChildCategoryId('');
+                    applySelectedCatId(id);
+                  }}
+                >
+                  <option value="">Select Category</option>
+                  {rootCategories.map((c) => (
+                    <option key={c._id || c.id} value={String(c._id || c.id)}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="ap-sub-cat">Subcategory</label>
+                <select
+                  id="ap-sub-cat"
+                  className={input}
+                  disabled={!rootCategoryId || subCategories.length === 0}
+                  value={subCategoryId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSubCategoryId(id);
+                    setChildCategoryId('');
+                    applySelectedCatId(id || rootCategoryId);
+                  }}
+                >
+                  <option value="">{subCategories.length ? 'Select Subcategory' : 'No subcategories'}</option>
+                  {subCategories.map((c) => (
+                    <option key={c._id || c.id} value={String(c._id || c.id)}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls} htmlFor="ap-child-cat">Child Category</label>
+                <select
+                  id="ap-child-cat"
+                  className={input}
+                  disabled={!subCategoryId || childCategories.length === 0}
+                  value={childCategoryId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setChildCategoryId(id);
+                    applySelectedCatId(id || subCategoryId || rootCategoryId);
+                  }}
+                >
+                  <option value="">{childCategories.length ? 'Select Child Category' : 'No child categories'}</option>
+                  {childCategories.map((c) => (
+                    <option key={c._id || c.id} value={String(c._id || c.id)}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
             <div>
-              <label className={labelCls} htmlFor="ap-cat">Category *</label>
+              <label className={labelCls} htmlFor="ap-cat">Quick Search Category</label>
               {selectedCategory ? (
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-900">
                   <span>{selectedCategory.label}</span>
-                  <button type="button" onClick={() => set({ categoryId: '', tabs: [] })} className="text-xs font-black text-blue-600">Change</button>
+                  <button type="button" onClick={() => { setRootCategoryId(''); setSubCategoryId(''); setChildCategoryId(''); set({ categoryId: '', tabs: [] }); }} className="text-xs font-black text-blue-600">Change</button>
                 </div>
               ) : (
                 <div className="relative">

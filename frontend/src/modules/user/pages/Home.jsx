@@ -27,6 +27,7 @@ import useVendorStore from '../../../store/useVendorStore';
 import toast from 'react-hot-toast';
 import { addProductToCart } from '../utils/cartUtils';
 import { mapHomeBanners, mapNavChips } from '../utils/mappers';
+import { openMithilakartCategory, resolveChipCategory } from '../utils/categoryLandingNav';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
 import { useLanguage } from '../../../shared/context/LanguageContext';
@@ -237,8 +238,8 @@ const TodaysDealCard = React.memo(({ deal, onNavigate, onAddToCart, ctaLabel, ct
         </div>
 
         {/* Add to Cart Button */}
-        <div className="mt-2.5 flex items-center justify-between gap-1 pt-1 border-t border-[#EADCC9]/40">
-          <CartQtyControl product={wishlistTarget} disabled={ctaDisabled} disabledLabel={ctaLabel} onAdd={(e) => onAddToCart(deal, e)} />
+        <div className="mt-2.5 flex items-center justify-center w-full pt-1 border-t border-[#EADCC9]/40">
+          <CartQtyControl product={wishlistTarget} className="w-full" disabled={ctaDisabled} disabledLabel={ctaLabel} onAdd={(e) => onAddToCart(deal, e)} />
         </div>
 
         <CardBottomDivider />
@@ -257,7 +258,7 @@ const Home = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('category');
-  const { selectedCategory, setSelectedCategory, homeSections, bannersByFlow, homeChips, homeError, fetchHomeSections } = useVendorStore();
+  const { selectedCategory, setSelectedCategory, homeSections, homeCategories, bannersByFlow, homeChips, homeError, fetchHomeSections } = useVendorStore();
   const homeBanners = bannersByFlow.standard;
 
   useEffect(() => {
@@ -375,7 +376,20 @@ const Home = () => {
         next.delete('category');
         return next;
       }, { replace: true });
+    } else if (/deal/i.test(raw) || /deal/i.test(String(cat.id || ''))) {
+      setSelectedCategory(raw);
+      setActiveTab(raw);
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('category', raw);
+        return next;
+      }, { replace: true });
     } else {
+      const target = resolveChipCategory(cat, homeCategories || []);
+      if (target?.id) {
+        openMithilakartCategory(navigate, target);
+        return;
+      }
       setSelectedCategory(raw);
       setActiveTab(raw);
       setSearchParams((prev) => {
@@ -384,7 +398,7 @@ const Home = () => {
         return next;
       }, { replace: true });
     }
-  }, [setSelectedCategory, setSearchParams]);
+  }, [setSelectedCategory, setSearchParams, homeCategories, navigate]);
 
   // ── "More" button: last item of the horizontally scrolling chip track ──
   // All categories render in the scroll track; "More" sits after them and opens a

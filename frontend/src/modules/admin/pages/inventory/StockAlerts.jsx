@@ -7,6 +7,7 @@ import {
   ShoppingBag, ChevronRight
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import Pagination from '../../components/ui/Pagination';
 import SearchInput from '../../../../shared/components/SearchInput';
 import { reportsApi, productsApi } from '../../services/api';
 import { extractList, mapStockAlert } from '../../utils/mappers';
@@ -17,6 +18,9 @@ const StockAlerts = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [busyId, setBusyId] = useState(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   // Set a product's stock (e.g. after the vendor restocks).
   const restock = async (item) => {
@@ -51,6 +55,43 @@ const StockAlerts = () => {
     return () => { cancelled = true; };
   }, []);
 
+  const filteredAlerts = alerts.filter((item) => (statusFilter === 'All' || item.status === statusFilter)
+    && (!search.trim() || `${item.name} ${item.vendor} ${item.category}`.toLowerCase().includes(search.trim().toLowerCase())));
+  const pagedAlerts = filteredAlerts.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter]);
+
+  const handleBulkRestock = async () => {
+    if (!filteredAlerts.length) {
+      toast.error('No alerts in the current view to restock');
+      return;
+    }
+    const input = window.prompt(`Bulk restock ${filteredAlerts.length} visible item(s). Enter new stock quantity:`, '25');
+    if (input === null) return;
+    const stock = Math.floor(Number(input));
+    if (!Number.isFinite(stock) || stock < 0) {
+      toast.error('Enter a whole number of units');
+      return;
+    }
+    setBulkBusy(true);
+    let updated = 0;
+    for (const item of filteredAlerts) {
+      const { error } = await productsApi.update(item.id, { stock });
+      if (!error) updated += 1;
+    }
+    setBulkBusy(false);
+    if (updated === 0) {
+      toast.error('Could not restock items');
+      return;
+    }
+    toast.success(`Restocked ${updated} item(s) to ${stock} units`);
+    setAlerts((rows) => rows
+      .map((r) => (filteredAlerts.some((f) => f.id === r.id) ? { ...r, stock } : r))
+      .filter((r) => r.stock <= r.threshold));
+  };
+
   const outOfStock = alerts.filter((item) => item.status === 'Out of Stock').length;
   const critical = alerts.filter((item) => item.status === 'Critical').length;
   const low = alerts.filter((item) => item.status === 'Low').length;
@@ -76,10 +117,16 @@ const StockAlerts = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Inventory Alerts</h1>
           <p className="text-slate-500 text-sm sm:text-base font-medium mt-1 font-raleway">Monitor low-stock items and prevent out-of-stock situations.</p>
         </div>
-        <button type="button" onClick={() => exportVisibleTable('stock-alerts')} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all">
-          <RefreshCcw size={16} />
-          Export list
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <button type="button" disabled={bulkBusy || filteredAlerts.length === 0} onClick={handleBulkRestock} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg disabled:opacity-50 hover:scale-105 transition-all">
+            <Package size={16} />
+            {bulkBusy ? 'Restocking...' : 'Bulk Restock'}
+          </button>
+          <button type="button" onClick={() => exportVisibleTable('stock-alerts')} className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-blue-100 hover:scale-105 transition-all">
+            <RefreshCcw size={16} />
+            Export list
+          </button>
+        </div>
       </div>
 
       {/* Stats row */}
@@ -134,12 +181,11 @@ const StockAlerts = () => {
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-sm font-bold">Loading inventory alerts...</td>
                 </tr>
-              ) : alerts.length === 0 ? (
+              ) : pagedAlerts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-slate-400 text-sm font-bold">No stock alerts found</td>
                 </tr>
-              ) : alerts.filter((item) => (statusFilter === 'All' || item.status === statusFilter)
-                && (!search.trim() || `${item.name} ${item.vendor} ${item.category}`.toLowerCase().includes(search.trim().toLowerCase()))).map((item, i) => (
+              ) : pagedAlerts.map((item) => (
                 <tr key={item.id} className="group hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-4">
@@ -175,6 +221,13 @@ const StockAlerts = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          total={filteredAlerts.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </div>
     </div>
   );

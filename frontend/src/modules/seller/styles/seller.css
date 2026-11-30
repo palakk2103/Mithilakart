@@ -88,21 +88,47 @@
   scrollbar-width: none;
 }
 
-/* ─── Print Styles (Invoice) ──────────────────────────────────── */
+/* ─── Print Styles (Invoice & Packing Slip) ───────────────────── */
 @media print {
+  @page {
+    margin: 10mm;
+  }
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
   body * {
     visibility: hidden;
   }
   .seller-print-area,
-  .seller-print-area * {
-    visibility: visible;
+  .seller-print-area *,
+  #printable-invoice,
+  #printable-invoice *,
+  #printable-packing-slip,
+  #printable-packing-slip * {
+    visibility: visible !important;
   }
-  .seller-print-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    padding: 20px;
+  .seller-print-area,
+  #printable-invoice,
+  #printable-packing-slip {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+  .seller-print-area tr,
+  #printable-invoice tr,
+  #printable-packing-slip tr {
+    page-break-inside: avoid;
   }
   .seller-no-print {
     display: none !important;

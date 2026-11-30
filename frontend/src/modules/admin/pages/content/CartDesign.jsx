@@ -236,6 +236,65 @@ const CartDesign = () => {
             <label className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-700">
               <input type="checkbox" className="h-4 w-4 accent-blue-600" checked={effective.cardShadow !== false} onChange={(e) => setToken('cardShadow', e.target.checked)} /> Soft shadow under cards
             </label>
+
+            {scope === 'all' && (
+              <div className="mt-5 pt-4 border-t border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Cart 3-Dot Menu Quick Links</p>
+                    <p className="text-[11px] text-slate-500">Dynamic links added here appear inside the Cart page 3-dot menu.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setToken('cartMenuLinks', [...(design.global.cartMenuLinks || []), { label: '', subtitle: '', url: '' }])}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold"
+                  >
+                    + Add Link
+                  </button>
+                </div>
+                {(design.global.cartMenuLinks || []).map((lnk, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+                    <input
+                      placeholder="Link title (e.g. Festive Offers)"
+                      value={lnk.label || ''}
+                      onChange={(e) => {
+                        const next = (design.global.cartMenuLinks || []).map((x, j) => (j === idx ? { ...x, label: e.target.value } : x));
+                        setToken('cartMenuLinks', next);
+                      }}
+                      className={field}
+                    />
+                    <input
+                      placeholder="Subtitle (optional)"
+                      value={lnk.subtitle || ''}
+                      onChange={(e) => {
+                        const next = (design.global.cartMenuLinks || []).map((x, j) => (j === idx ? { ...x, subtitle: e.target.value } : x));
+                        setToken('cartMenuLinks', next);
+                      }}
+                      className={field}
+                    />
+                    <div className="flex gap-1.5">
+                      <input
+                        placeholder="URL (/all-offers or https://...)"
+                        value={lnk.url || ''}
+                        onChange={(e) => {
+                          const next = (design.global.cartMenuLinks || []).map((x, j) => (j === idx ? { ...x, url: e.target.value } : x));
+                          setToken('cartMenuLinks', next);
+                        }}
+                        className={field}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setToken('cartMenuLinks', (design.global.cartMenuLinks || []).filter((_, j) => j !== idx))}
+                        className="p-2 rounded-lg text-rose-500 hover:bg-rose-50"
+                        aria-label="Remove link"
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Sections */}

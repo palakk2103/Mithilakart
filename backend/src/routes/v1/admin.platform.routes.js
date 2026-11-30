@@ -71,6 +71,8 @@ function createAdminPlatformRoutes(services, middleware) {
   router.get('/dashboard/activities', authAdmin, requirePermission('dashboard.view'), h.dashboardActivities);
 
   router.get('/users', authAdmin, requirePermission('users.view'), h.listUsers);
+router.post('/users', authAdmin, requirePermission('users.view'), h.createUser);
+router.put('/users/:id', authAdmin, requirePermission('users.view'), validateParams(Joi.object({ id: objectIdSchema })), h.updateUser);
   router.get('/users/export', authAdmin, requirePermission('reports.export'), h.exportUsers);
   router.get('/users/:id', authAdmin, requirePermission('users.view'), validateParams(Joi.object({ id: objectIdSchema })), h.getUser);
   router.patch('/users/:id/block', authAdmin, requirePermission('users.block'), validateParams(Joi.object({ id: objectIdSchema })), h.blockUser);

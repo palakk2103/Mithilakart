@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { getCategoryLanding, getHome } from '../services/storefrontApi';
-import { getCategories } from '../services/catalogApi';
-import { mapMithilaCategoryCards, mapNavChips } from '../utils/mappers';
+import { getCategoryLanding, getHome, getBanners } from '../services/storefrontApi';
+import { getCategories, getCategoryProducts } from '../services/catalogApi';
+import { extractList, mapMithilaCategoryCards, mapNavChips, mapProductForCard } from '../utils/mappers';
 import { openMithilaCategory, openMithilaListing, resolveChipCategory } from '../utils/categoryLandingNav';
 import { addProductToCart } from '../utils/cartUtils';
 import { MithilaDealCard, MithilaHeaderChips } from './Mithilak';
@@ -102,6 +102,10 @@ const CategoryLanding = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { categoryId } = useParams();
+  const isMithilakRoute = location.pathname.startsWith('/mithilak');
+  const activeTabKey = isMithilakRoute ? 'mithilak' : 'mithilakart';
+  const activeFlowKey = isMithilakRoute ? 'mithilak' : 'standard';
+  const homeRoute = isMithilakRoute ? '/mithilak' : '/home';
 
   const [landing, setLanding] = useState(null);
   const [fallbackCategoryName, setFallbackCategoryName] = useState('');
@@ -117,41 +121,100 @@ const CategoryLanding = () => {
     openMithilaListing(navigate, { id: categoryId, name: name || location.state?.category }, { replace: true, state: { showPackages: true } });
   }, [navigate, categoryId, location.state]);
 
-  // Flow flags: this page lives inside the MithilaKart tab.
+  // Flow flags: keep tab theme synced with MithilaKart or Mithilak.
   useEffect(() => {
     try {
-      localStorage.setItem('isMithilakFlow', 'true');
+      localStorage.setItem('isMithilakFlow', isMithilakRoute ? 'true' : 'false');
       localStorage.setItem('isQuickShopFlow', 'false');
       localStorage.setItem('isFreshGroceryFlow', 'false');
     } catch { /* ignore */ }
     window.dispatchEvent(new Event('storage'));
-  }, []);
+  }, [isMithilakRoute]);
 
-  // Existing header category navigation (same data the MithilaKart page uses).
+  // Existing header category navigation (same data the active tab uses).
   useEffect(() => {
     let cancelled = false;
-    getHome('mithilak').then((data) => { if (!cancelled) setHeaderChips(mapNavChips(data?.chips || [])); }).catch(() => {});
-    getCategories({ commerceFlow: 'mithilak' })
+    getHome(activeFlowKey).then((data) => { if (!cancelled) setHeaderChips(mapNavChips(data?.chips || [])); }).catch(() => {});
+    getCategories({ commerceFlow: activeFlowKey })
       .then((data) => { if (!cancelled) setCategoryCards(mapMithilaCategoryCards(data)); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [activeFlowKey]);
 
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
-    getCategoryLanding(categoryId)
-      .then((data) => {
+    getCategoryLanding(categoryId, activeTabKey)
+      .then(async (data) => {
         if (cancelled) return;
-        // Landing disabled or nothing configured: keep header tabs + show subcategories & products inline.
+        // Landing disabled or nothing configured: build the 5-step Amazon-style category flow automatically
         if (!data || data.enabled === false || !data.blocks?.length) {
-          const matchedCard = categoryCards.find((c) => String(c.id) === String(categoryId));
-          const resolvedName = data?.category?.name || location.state?.category || matchedCard?.name || '';
-          if (resolvedName) {
-            setFallbackCategoryName(resolvedName);
+          try {
+            const [catRes, prodRes, bannerRes] = await Promise.all([
+              getCategories({ commerceFlow: activeFlowKey }).catch(() => []),
+              getCategoryProducts(categoryId, { marketplaceTab: activeTabKey, limit: 24 }).catch(() => []),
+              getBanners(activeFlowKey).catch(() => []),
+            ]);
+            if (cancelled) return;
+            const tree = Array.isArray(catRes) ? catRes : catRes?.items || catRes?.data || [];
+            const findNode = (nodes) => {
+              for (const n of nodes || []) {
+                if (String(n.id || n._id) === String(categoryId)) return n;
+                const f = findNode(n.children);
+                if (f) return f;
+              }
+              return null;
+            };
+            const catNode = findNode(tree);
+            const matchedCard = categoryCards.find((c) => String(c.id) === String(categoryId));
+            const catName = data?.category?.name || catNode?.name || location.state?.category || matchedCard?.name || 'Category';
+            const subItems = (catNode?.children || []).map((c) => ({
+              id: String(c.id || c._id),
+              name: c.name,
+              originalName: c.name,
+              imageUrl: c.imageUrl || c.iconUrl,
+              iconUrl: c.iconUrl || c.imageUrl,
+            }));
+            const rawProds = extractList(prodRes).map((p) => {
+              const card = mapProductForCard(p);
+              return { ...card, img: card.image, title: card.name, product: p };
+            });
+            const bannerList = extractList(bannerRes).slice(0, 4).map((b) => ({
+              id: b._id || b.id,
+              imageUrl: b.imageUrl || b.image,
+              title: b.title || catName,
+              ctaLink: b.ctaLink || b.link,
+            }));
+            const blocks = [];
+            if (bannerList.length > 0) {
+              blocks.push({ type: 'banner', banners: bannerList });
+            } else if (catNode?.imageUrl || matchedCard?.img) {
+              blocks.push({ type: 'banner', banners: [{ id: 'cat-hero', imageUrl: catNode?.imageUrl || matchedCard?.img, title: catName }] });
+            }
+            if (subItems.length > 0) {
+              blocks.push({ type: 'subcategories', items: subItems });
+            }
+            const sectionDefs = [
+              { id: 'top-deals', title: `Top Deals in ${catName}`, subtitle: 'Handpicked offers for you', slice: [0, 8] },
+              { id: 'best-sellers', title: `Best Sellers in ${catName}`, subtitle: 'Most loved by customers', slice: [6, 14] },
+              { id: 'trending-now', title: `Trending in ${catName}`, subtitle: 'Popular picks this week', slice: [12, 20] },
+              { id: 'new-arrivals', title: `More to Explore in ${catName}`, subtitle: 'Freshly added styles & essentials', slice: [16, 24] },
+            ];
+            sectionDefs.forEach((sec) => {
+              const items = rawProds.slice(sec.slice[0], sec.slice[1]);
+              if (items.length > 0) {
+                blocks.push({ id: sec.id, type: 'products', title: sec.title, subtitle: sec.subtitle, ctaText: 'View All', products: items });
+              }
+            });
+            if (blocks.length > 0) {
+              setLanding({ category: { id: categoryId, name: catName }, blocks });
+              setStatus('ready');
+              return;
+            }
+            setFallbackCategoryName(catName);
             setStatus('fallback');
-          } else {
-            fallbackToListing(data?.category?.name);
+          } catch {
+            if (!cancelled) fallbackToListing(data?.category?.name);
           }
           return;
         }
@@ -199,7 +262,7 @@ const CategoryLanding = () => {
       await addProductToCart({
         id: p.productId || p.product?._id || p.product?.id || p.id,
         listingId: p.listingId,
-        marketplaceTab: 'mithilak',
+        marketplaceTab: activeTabKey,
         name,
         price: p.product?.price ?? p.price ?? 0,
         image: p.img || p.image,
@@ -224,29 +287,32 @@ const CategoryLanding = () => {
           const id = String(chip?.id || '').toLowerCase();
           const key = String(chip?.rawLabel || chip?.label || '').trim().toLowerCase();
           if (id === 'for-you' || key === 'you buy' || key === 'home') {
-            navigate('/mithilak');
+            navigate(homeRoute);
             return;
           }
           if (/deal/.test(key) || /deal/.test(id)) {
-            navigate('/mithilak?category=Today%27s+Deals');
+            navigate(`${homeRoute}?category=Today%27s+Deals`);
             return;
           }
           const target = resolveChipCategory(chip, categoryCards);
-          if (target && String(target.id) !== String(categoryId)) openMithilaCategory(navigate, target);
+          if (target && String(target.id) !== String(categoryId)) {
+            if (isMithilakRoute) openMithilaCategory(navigate, target);
+            else navigate(`/c/${target.id}`, { state: { category: target.name, categoryId: target.id } });
+          }
         }}
       />
 
       <div className="px-4 pt-3 max-w-[1400px] mx-auto flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => navigate('/mithilak')}
+          onClick={() => navigate(homeRoute)}
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[color:var(--ml-primary,#207C8A)]/35 text-[12.5px] font-bold text-[color:var(--ml-primary,#207C8A)] shadow-xs hover:bg-[color:var(--ml-primary,#207C8A)]/5 active:scale-95 transition-all cursor-pointer"
         >
-          ← {t('common.backToMithilak', 'Back to Mithilak')}
+          ← {isMithilakRoute ? t('common.backToMithilak', 'Back to Mithilak') : t('common.backToMithilakart', 'Back to Mithilakart')}
         </button>
       </div>
 
-      <PackagePromo marketplaceTab="mithilak" categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
+      <PackagePromo marketplaceTab={activeTabKey} categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
 
       <div className="px-4 py-5 space-y-6 max-w-[1400px] mx-auto">
         {status === 'loading' && <LandingSkeleton />}
@@ -287,7 +353,15 @@ const CategoryLanding = () => {
                     key="subcategories"
                     title={landing.category.name}
                     items={block.items}
-                    onSelect={(sub) => openMithilaListing(navigate, { id: sub.id, name: sub.originalName || sub.name })}
+                    onSelect={(sub) => {
+                      if (isMithilakRoute) {
+                        openMithilaListing(navigate, { id: sub.id, name: sub.originalName || sub.name });
+                      } else {
+                        navigate(`/categories?flow=mithilakart`, {
+                          state: { flow: 'mithilakart', categoryId: String(sub.id), category: sub.originalName || sub.name },
+                        });
+                      }
+                    }}
                   />
                 );
               }

@@ -2,6 +2,7 @@ import SearchInput from '../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { exportVisibleTable } from '../utils/exportTable';
+import Pagination from '../components/ui/Pagination';
 import { ordersApi } from '../services/api';
 import { extractList, mapOrder } from '../utils/mappers';
 import { 
@@ -42,6 +43,8 @@ const Orders = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [ordersList, setOrdersList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -166,7 +169,7 @@ const Orders = () => {
             </thead>
             <tbody className="divide-y divide-slate-50">
               <AnimatePresence>
-                {filteredOrders.map((order, i) => (
+                {filteredOrders.slice((page - 1) * pageSize, page * pageSize).map((order, i) => (
                   <motion.tr 
                     key={order.id}
                     initial={{ opacity: 0 }}
@@ -224,6 +227,14 @@ const Orders = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={page}
+          totalPages={Math.max(1, Math.ceil(filteredOrders.length / pageSize))}
+          totalItems={filteredOrders.length}
+          itemsPerPage={pageSize}
+          onPageChange={setPage}
+          onItemsPerPageChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </div>
     </div>
   );

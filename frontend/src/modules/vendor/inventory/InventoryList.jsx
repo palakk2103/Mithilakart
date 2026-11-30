@@ -9,6 +9,8 @@ import { useNavigate } from 'react-router-dom';
 import SearchInput from '../../../shared/components/SearchInput';
 import { productsApi, categoriesApi } from '../../admin/services/api';
 import { extractList, mapProduct } from '../../admin/utils/mappers';
+import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
+import Pagination from '../../admin/components/ui/Pagination';
 
 const InventoryList = () => {
   const [myProducts, setMyProducts] = useState([]);
@@ -22,6 +24,8 @@ const InventoryList = () => {
   const [viewingProduct, setViewingProduct] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', category: '', price: '', stock: '' });
   const [categories, setCategories] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -39,7 +43,7 @@ const InventoryList = () => {
         setMyProducts([]);
       }
       if (catRes && !catRes.error) {
-        setCategories(extractList(catRes.data).map(c => c.name || c.title));
+        setCategories(extractList(catRes.data).map(c => c.name || c.title).filter(n => n && !/^\d+%\s*off$/i.test(n)));
       }
       setLoading(false);
     })();
@@ -264,7 +268,8 @@ const InventoryList = () => {
             <thead>
               <tr className="bg-slate-50/50 border-b border-slate-100">
                 <th className="px-8 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest">Product</th>
-                <th className="px-8 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest">Category</th>
+                <th className="px-6 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest">Seller / Shop</th>
+                <th className="px-6 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest">Category</th>
                 <th className="px-8 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest text-center">Status</th>
                 <th className="px-8 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest">Price</th>
                 <th className="px-8 py-6 text-[11px] font-black text-slate-400 uppercase tracking-widest">Stock</th>
@@ -281,7 +286,7 @@ const InventoryList = () => {
                   <tr>
                     <td colSpan={6} className="px-8 py-12 text-center text-slate-400 text-sm font-bold">No products found</td>
                   </tr>
-                ) : filteredProducts.map((product, index) => (
+                ) : filteredProducts.slice((page - 1) * pageSize, page * pageSize).map((product, index) => (
                   <motion.tr 
                     key={product.id}
                     initial={{ opacity: 0, x: -10 }}
@@ -356,6 +361,14 @@ const InventoryList = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          currentPage={page}
+          totalPages={Math.max(1, Math.ceil(filteredProducts.length / pageSize))}
+          totalItems={filteredProducts.length}
+          itemsPerPage={pageSize}
+          onPageChange={setPage}
+          onItemsPerPageChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </div>
 
       {/* Edit Modal */}

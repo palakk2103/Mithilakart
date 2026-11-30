@@ -3,12 +3,12 @@ import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import { getCategoryLanding } from '../services/storefrontApi';
+import { getCategories } from '../services/catalogApi';
 import { mapProductForCard } from '../utils/mappers';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 import LandingBanner from '../components/vendor/landing/LandingBanner';
 import SurgeBanner from '../components/vendor/SurgeBanner';
 import RailCard from '../components/checkout/RailCard';
-import WishlistHeart from '../components/common/WishlistHeart';
 import LazySection from '../components/vendor/home/LazySection';
 
 /**
@@ -30,7 +30,20 @@ const QuickCategoryLanding = () => {
   const [landing, setLanding] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [attempt, setAttempt] = useState(0);
+  const [headerCats, setHeaderCats] = useState([]);
   const name = landing?.category?.name || location.state?.category || '';
+
+  useEffect(() => {
+    let cancelled = false;
+    getCategories({ marketplaceTab: tab })
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res) ? res : res?.items || res?.data || [];
+        setHeaderCats(list.filter((c) => !c.parentId));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [tab]);
 
   const openListing = useCallback((cat, options, isSubcategory = false) => {
     navigate(`${base}/category`, { state: { category: cat.name, categoryId: String(cat.id), isSubcategory }, ...options });
@@ -68,6 +81,26 @@ const QuickCategoryLanding = () => {
         <button type="button" aria-label="Back" onClick={() => navigate(-1)} className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-slate-800 active:scale-95"><ArrowLeft size={21} /></button>
         <h1 className="text-[18px] font-bold text-slate-900 truncate">{name}</h1>
       </div>
+      {headerCats.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 pt-2 pb-1">
+          {headerCats.map((c) => {
+            const cid = String(c.id || c._id);
+            const active = cid === String(categoryId);
+            return (
+              <button
+                key={cid}
+                type="button"
+                onClick={() => navigate(`${base}/c/${cid}`, { state: { category: c.name, categoryId: cid } })}
+                className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold border transition-colors ${active ? 'text-white border-transparent' : 'bg-white text-slate-700 border-slate-200'}`}
+                style={active ? { background: theme.primaryHex } : undefined}
+              >
+                {c.imageUrl && <img src={getImageUrl(c.imageUrl)} alt="" className="w-5 h-5 rounded-full object-cover" onError={handleImageError} />}
+                <span>{c.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <SurgeBanner marketplaceTab={tab} />
 
       <div className="px-4 pt-3 flex flex-col gap-6 max-w-[1400px] mx-auto">
@@ -125,9 +158,7 @@ const QuickCategoryLanding = () => {
                 {block.products.map((p) => {
                   const item = mapProductForCard(p);
                   return (
-                    <RailCard key={item.listingId || item.id} item={{ ...item, price: p.price ?? item.price, mrp: p.mrp ?? item.mrp, marketplaceTab: tab }} onOpen={openProduct} className="w-[140px]">
-                      <WishlistHeart product={item} className="absolute top-12 right-3 z-10" />
-                    </RailCard>
+                    <RailCard key={item.listingId || item.id} item={{ ...item, price: p.price ?? item.price, mrp: p.mrp ?? item.mrp, marketplaceTab: tab }} onOpen={openProduct} className="w-[140px]" />
                   );
                 })}
               </div>

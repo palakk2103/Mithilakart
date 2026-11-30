@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, Gift, ChevronRight, X, Lock, CheckCircle2, RotateCcw, ShieldCheck, Star, BadgePercent } from 'lucide-react';
+import { Trophy, Gift, ChevronRight, X, Lock, CheckCircle2, RefreshCw, ShieldCheck, Star, BadgePercent } from 'lucide-react';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getCouponOffers } from '../../services/cartApi';
 
@@ -182,14 +182,21 @@ export const PolicyBox = ({ content, to }) => {
   const points = (content?.policyPoints || []).filter(Boolean);
   return (
     <Link to={to} className="block bg-slate-100/80 border border-slate-200/70" style={{ borderRadius: 'var(--cd-radius, 12px)', padding: 'var(--cd-pad, 10px)' }}>
-      <div className="flex items-center gap-2 mb-1">
-        <RotateCcw size={18} className="text-blue-700 flex-shrink-0" />
-        <p className="flex-1 text-[13px] font-bold cd-heading leading-tight">{content?.policyTitle || 'Return & Exchange / Cancellation Policy'}</p>
+      <div className="flex items-center gap-2.5 mb-1.5">
+        <span className="w-7 h-7 rounded-full bg-blue-50 border border-blue-200/70 flex items-center justify-center flex-shrink-0">
+          <RefreshCw size={15} className="text-blue-700" strokeWidth={2.5} />
+        </span>
+        <p className="flex-1 text-[13.5px] font-bold cd-heading leading-tight">{content?.policyTitle || 'Return & Exchange / Cancellation Policy'}</p>
         <ChevronRight size={16} className="text-slate-500" />
       </div>
       {points.length > 0 && (
-        <ul className="list-disc pl-7 pr-1 space-y-px text-[11px] text-slate-600 leading-snug">
-          {points.map((p) => <li key={p}>{p}</li>)}
+        <ul className="pl-2 pr-1 space-y-1 text-[11.5px] text-slate-600 leading-snug">
+          {points.map((p) => (
+            <li key={p} className="flex items-start gap-1.5">
+              <span aria-hidden className="text-[12px] leading-tight mt-px flex-shrink-0">👉</span>
+              <span>{p}</span>
+            </li>
+          ))}
         </ul>
       )}
     </Link>

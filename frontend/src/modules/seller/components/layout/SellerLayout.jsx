@@ -22,7 +22,7 @@ const SellerLayout = () => {
 
   return (
     <FulfillmentOfferProvider>
-    <div className={`seller-module min-h-screen flex`}
+    <div className={`seller-module min-h-screen flex overflow-x-clip`}
          style={{ backgroundColor: 'var(--seller-bg)' }}>
       {/* Standard e-commerce new-order alert (legacy SSE path, unchanged). */}
       <NewOrderModal />
@@ -46,7 +46,7 @@ const SellerLayout = () => {
 
       {/* Main Content Area */}
       <div
-        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
+        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ease-in-out ${
           sidebarCollapsed ? 'lg:ml-[68px]' : 'lg:ml-[236px]'
         }`}
       >

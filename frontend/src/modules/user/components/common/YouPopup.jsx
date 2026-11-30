@@ -41,7 +41,7 @@ const YouPopup = ({ items, onClose, anchorRef, bottom = 56, loggedIn = true }) =
       role="menu"
       aria-label="You menu"
       data-testid="you-popup"
-      className="md:hidden fixed left-0 right-0 z-40 bg-[#FFF8EE] border-t border-[#EADCC9] rounded-t-2xl px-3 pt-3 pb-3 shadow-[0_-6px_20px_rgba(63,42,32,0.14)]"
+      className="md:hidden fixed left-0 right-0 z-[1050] bg-[#FFF8EE] border-t border-[#EADCC9] rounded-t-2xl px-3 pt-3 pb-3 shadow-[0_-6px_20px_rgba(63,42,32,0.14)]"
       style={{ bottom }}
     >
       {!loggedIn ? (

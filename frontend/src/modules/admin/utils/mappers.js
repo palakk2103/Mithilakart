@@ -96,13 +96,13 @@ export const mapOrder = (o = {}, customer = {}) => ({
   id: o.orderNumber || o.id || o._id || '',
   // Database id: the order detail screen and its API take this, not the order number.
   mongoId: String(o._id || o.id || ''),
-  customer: customer.name || o.customerName || o.user?.name || 'Customer',
+  customer: customer.name || o.customerName || o.user?.name || o.userId?.name || o.shippingAddress?.name || 'Customer',
   email: customer.email || o.customerEmail || o.user?.email || '—',
   total: o.total ?? 0,
   status: titleCaseStatus(o.status),
   date: formatDateTime(o.createdAt),
   items: o.itemCount ?? o.items?.length ?? 0,
-  payment: titleCaseStatus(o.paymentStatus || o.paymentMethod || 'pending'),
+  payment: (String(o.paymentMethod || '').toLowerCase() === 'cod' && String(o.status || '').toLowerCase() !== 'delivered') ? 'Pending' : titleCaseStatus(o.paymentStatus || o.paymentMethod || 'pending'),
 });
 
 export const mapOrderDetail = (data = {}) => {
@@ -185,7 +185,7 @@ export const mapSellerDetail = (s = {}, extras = {}) => ({
   owner: s.name || '—',
   email: s.email || '—',
   phone: s.phone || '—',
-  address: s.address || '—',
+  address: [typeof s.address === 'string' ? s.address : s.address?.addressLine, typeof s.pickupAddress === 'string' ? s.pickupAddress : s.pickupAddress?.addressLine, s.addressLine, s.storeAddress, s.city, s.state, s.pincode].filter(Boolean).join(', ') || '—',
   status: mapVendorStatus(s),
   kycStatus: titleCaseStatus(s.kycStatus || 'pending'),
   pan: s.documents?.pan || '—',
@@ -298,7 +298,7 @@ export const mapDeliveryPartner = (p = {}) => ({
 export const mapDeliveryApplication = (p = {}) => ({
   id: p._id || p.id || '',
   name: p.name || 'Agent',
-  zone: p.zone || '—',
+  zone: p.preferredZone || p.zone || p.city || '—',
   date: formatDate(p.createdAt),
   vehicle: titleCaseStatus(p.vehicleType || 'bike'),
   license: p.documents?.drivingLicenseNumber || '—',

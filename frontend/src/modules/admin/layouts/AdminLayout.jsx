@@ -23,19 +23,35 @@ const AdminLayout = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch('/api/v1/admin/dashboard/activities', {
-          headers: { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` },
-        });
-        const body = await res.json();
-        const items = body?.data?.activities || body?.data || [];
-        if (!cancelled && Array.isArray(items)) {
-          setNotifications(items.slice(0, 5).map((item, idx) => ({
-            id: item.id || idx,
+        const headers = { Authorization: `Bearer ${localStorage.getItem('adminToken') || ''}` };
+        const [actRes, tplRes] = await Promise.allSettled([
+          fetch('/api/v1/admin/dashboard/activities', { headers }).then((r) => r.json()),
+          fetch('/api/v1/admin/comms/notifications/templates', { headers }).then((r) => r.json()),
+        ]);
+        const activities = actRes.status === 'fulfilled'
+          ? (actRes.value?.data?.activities || actRes.value?.data || [])
+          : [];
+        const templates = tplRes.status === 'fulfilled'
+          ? (Array.isArray(tplRes.value?.data) ? tplRes.value.data : (tplRes.value?.data?.templates || []))
+          : [];
+        const merged = [
+          ...(Array.isArray(templates) ? templates.slice(0, 3).map((t, idx) => ({
+            id: t._id || t.id || `tpl_${idx}`,
+            title: t.title || t.name || t.subject || 'Notification Campaign',
+            time: t.updatedAt ? new Date(t.updatedAt).toLocaleDateString() : 'Notification Hub',
+            type: 'info',
+            read: false,
+          })) : []),
+          ...(Array.isArray(activities) ? activities.slice(0, 5).map((item, idx) => ({
+            id: item.id || `act_${idx}`,
             title: item.message || item.title || 'Activity',
             time: item.time || item.createdAt || '',
             type: item.type || 'info',
             read: Boolean(item.read),
-          })));
+          })) : []),
+        ];
+        if (!cancelled) {
+          setNotifications(merged.slice(0, 6));
         }
       } catch {
         if (!cancelled) setNotifications([]);
@@ -242,7 +258,7 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-900 font-nunito">
+    <div className="min-h-screen bg-[#f8fafc] flex text-slate-900 font-nunito overflow-x-hidden max-w-full">
       {/* Mobile Sidebar Overlay Backdrop */}
       {isSidebarOpen && (
         <div 
@@ -366,24 +382,26 @@ const AdminLayout = () => {
       {/* min-w-0: a wide table must scroll inside its card, not widen the whole page. */}
       <div className="flex-1 min-w-0 transition-all duration-500 ease-in-out lg:ml-72">
         {/* Topbar */}
-        <header className="h-24 bg-white border-b border-slate-100 sticky top-0 z-40 px-4 sm:px-6 lg:px-10 flex items-center justify-between">
-          <div className="flex items-center gap-8">
+        <header className="h-16 sm:h-20 lg:h-24 bg-white border-b border-slate-100 sticky top-0 z-40 px-3 sm:px-6 lg:px-10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-6 min-w-0">
             <button
+              type="button"
+              aria-label="Toggle Menu"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 border border-slate-100 flex items-center justify-center rounded-xl hover:bg-slate-50 transition-all shadow-sm active:scale-90 lg:hidden"
+              className="w-10 h-10 border border-slate-100 flex items-center justify-center rounded-xl hover:bg-slate-50 transition-all shadow-sm active:scale-90 lg:hidden flex-shrink-0"
             >
               <Menu size={18} className="text-slate-900" />
             </button>
 
-            <div className="hidden lg:block">
-              <h2 className="text-xl font-semibold text-slate-900 uppercase tracking-tight font-montserrat">{getPageTitle()}</h2>
-              <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1 font-raleway">
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-lg lg:text-xl font-semibold text-slate-900 uppercase tracking-tight font-montserrat truncate">{getPageTitle()}</h2>
+              <p className="hidden lg:block text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1 font-raleway">
                 Admin Management • Verified Session
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6 flex-shrink-0">
             <div className="hidden md:block w-full max-w-[180px] sm:max-w-[260px] md:max-w-[320px] lg:w-96">
               <SearchInput
                 type="text"
@@ -443,7 +461,7 @@ const AdminLayout = () => {
                     {showNotifications && (
                       <motion.div 
                         initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                        className="absolute top-full right-0 mt-3 w-80 bg-white border border-slate-100 rounded-[28px] shadow-2xl z-50 overflow-hidden"
+                        className="absolute top-full right-0 mt-3 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-slate-100 rounded-[28px] shadow-2xl z-50 overflow-hidden"
                       >
                         <div className="p-5 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
                            <h4 className="font-black text-[11px] uppercase tracking-widest text-slate-900">Notifications</h4>

@@ -263,6 +263,7 @@ const VendorLayout = () => {
     location.pathname.includes('/order-summary') || 
     location.pathname.includes('wishlist') || 
     location.pathname.includes('/profile') ||
+    location.pathname.includes('/wallet') ||
     location.pathname.includes('/orders') ||
     location.pathname.includes('/order-detail') ||
     location.pathname.includes('/help-center');
@@ -392,7 +393,7 @@ const VendorLayout = () => {
 
       {/* Mobile-First Bottom Navbar (Fixed) */}
       {!hideFooter && (
-        <nav ref={bottomNavRef} className="md:hidden fixed bottom-0 left-0 right-0 border-t px-6 py-2 flex justify-between items-center z-50 bg-[#FFF8EE] border-[#EADCC9]/55 text-[#3F2A20] shadow-[0_-2px_10px_rgba(63,42,32,0.05)]">
+        <nav ref={bottomNavRef} className="md:hidden fixed bottom-0 left-0 right-0 border-t px-6 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex justify-between items-center z-[60] bg-[#FFF8EE] border-[#EADCC9]/55 text-[#3F2A20] shadow-[0_-2px_10px_rgba(63,42,32,0.05)]">
         <Link 
           to={effectiveFlow === 'mithilak' ? "/mithilak" : effectiveFlow === 'freshgrocery' ? "/fresh-grocery" : effectiveFlow === 'quickshop' ? "/quick-shop" : "/home"} 
           className={`flex flex-col items-center transition-transform active:scale-90 ${
@@ -455,8 +456,8 @@ const VendorLayout = () => {
         </Suspense>
       )}
 
-      {/* Floating Cart Pill (Shows on all pages when cart has items, except cart/checkout page or when closed) */}
-      {!isCartOrCheckoutPage && !isActiveTabClosed && cartTotalItems > 0 && !isFloatingCartDismissed && (
+      {/* Floating Cart Pill (Shows on all pages when cart has items, except cart/checkout page, when You menu is open, or when closed) */}
+      {!isCartOrCheckoutPage && !isActiveTabClosed && !isYouOpen && cartTotalItems > 0 && !isFloatingCartDismissed && (
         <div 
           onClick={() => navigate('/vendor/cart')}
           className={`fixed bottom-[76px] left-4 right-4 md:bottom-8 md:right-8 md:left-auto md:w-[380px] md:px-6 md:py-4 md:rounded-2xl z-[1000] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.15)] text-white cursor-pointer active:scale-[0.98] transition-all duration-300 animate-in slide-in-from-bottom-6 hover:brightness-110 ${cartPillBg}`}

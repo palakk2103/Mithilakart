@@ -48,6 +48,11 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
             {hasMrp && <span className="text-[11.5px] text-slate-400 line-through leading-none">{formatPrice(item.oldPrice)}</span>}
             {badge && <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded leading-none ${badge.cls}`}>{badge.text}</span>}
           </div>
+          {item.mergedFromLabel && (
+            <p className="text-[10.5px] font-bold text-sky-700 bg-sky-50 border border-sky-200/70 rounded px-1.5 py-0.5 inline-block mt-1">
+              Merged from {item.mergedFromLabel}
+            </p>
+          )}
         </div>
 
         {editable ? (

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
+import Pagination from '../components/ui/Pagination';
 
 const STATUS_TABS = [
   { key: 'All', label: 'All', icon: Store, color: 'bg-slate-100 text-slate-600' },
@@ -27,6 +28,8 @@ const VendorList = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('All');
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const fetchVendors = useCallback(async () => {
     setLoading(true);
@@ -51,6 +54,12 @@ const VendorList = () => {
      v.owner.toLowerCase().includes(searchQuery.toLowerCase()) ||
      v.email.toLowerCase().includes(searchQuery.toLowerCase()))
   );
+
+  const pagedVendors = filteredVendors.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, filterStatus]);
 
   const statusCounts = {
     All: allVendors.length,
@@ -229,8 +238,8 @@ const VendorList = () => {
             </thead>
             <tbody className="divide-y divide-slate-50">
               <AnimatePresence>
-                {filteredVendors.length > 0 ? (
-                  filteredVendors.map((vendor, index) => (
+                {pagedVendors.length > 0 ? (
+                  pagedVendors.map((vendor, index) => (
                     <motion.tr 
                       key={vendor.id}
                       initial={{ opacity: 0, x: -10 }}
@@ -326,12 +335,13 @@ const VendorList = () => {
         </div>
         
         {/* Pagination */}
-        <div className="px-8 py-5 bg-slate-50/30 border-t border-slate-100 flex justify-between items-center">
-          <p className="text-xs font-bold text-slate-400">
-            Showing {filteredVendors.length} of {allVendors.length} vendors
-            {filterStatus !== 'All' && <span className="text-slate-500"> • Filtered by: {filterStatus}</span>}
-          </p>
-        </div>
+        <Pagination
+          total={filteredVendors.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </div>
     </div>
   );

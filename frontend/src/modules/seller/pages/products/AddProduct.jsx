@@ -708,9 +708,37 @@ const AddProduct = () => {
             )}
 
             {/* Action Buttons */}
-            <div className="flex items-center gap-3 justify-end sticky bottom-4 bg-white/80 backdrop-blur-sm p-4 rounded-xl border border-gray-100">
-              <Button type="button" variant="secondary" onClick={onSaveDraft} icon={FileText}>Save as Draft</Button>
-              <Button type="submit" variant="primary" icon={Save}>{isEdit ? 'Update Product' : 'Publish Product'}</Button>
+            <div className="flex flex-wrap items-center gap-3 justify-between sticky bottom-4 bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-gray-100">
+              <div className="flex items-center gap-2">
+                {sections.findIndex((s) => s.id === activeSection) > 0 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      const idx = sections.findIndex((s) => s.id === activeSection);
+                      if (idx > 0) setActiveSection(sections[idx - 1].id);
+                    }}
+                  >
+                    Previous
+                  </Button>
+                )}
+                {sections.findIndex((s) => s.id === activeSection) < sections.length - 1 && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      const idx = sections.findIndex((s) => s.id === activeSection);
+                      if (idx < sections.length - 1) setActiveSection(sections[idx + 1].id);
+                    }}
+                  >
+                    Next
+                  </Button>
+                )}
+              </div>
+              <div className="flex items-center gap-3 ml-auto">
+                <Button type="button" variant="secondary" onClick={onSaveDraft} icon={FileText}>Save as Draft</Button>
+                <Button type="submit" variant="primary" icon={Save}>{isEdit ? 'Update Product' : 'Publish Product'}</Button>
+              </div>
             </div>
           </form>
         </div>

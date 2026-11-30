@@ -10,6 +10,7 @@ import {
   Plus, Calendar, IndianRupee, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import Pagination from '../../components/ui/Pagination';
 
 const DeliveryPartners = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,6 +24,8 @@ const DeliveryPartners = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [onboard, setOnboard] = useState(null); // { name, phone, vehicleType } while the form is open
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const submitOnboard = async (e) => {
     e.preventDefault();
@@ -98,6 +101,12 @@ const DeliveryPartners = () => {
     partner.zone.toLowerCase().includes(searchQuery.toLowerCase())
   ));
 
+  const pagedPartners = filteredPartners.slice((page - 1) * pageSize, page * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter]);
+
   const totalFleet = partners.length;
   const activeNow = partners.filter((p) => p.isOnline || p.status === 'Active' || p.status === 'Busy').length;
   const totalOrders = partners.reduce((sum, p) => sum + (p.orders || 0), 0);
@@ -171,7 +180,7 @@ const DeliveryPartners = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50 text-sm">
-              {filteredPartners.map((partner) => (
+              {pagedPartners.map((partner) => (
                 <tr key={partner.id} className="group hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-4">
@@ -233,6 +242,13 @@ const DeliveryPartners = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          total={filteredPartners.length}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+        />
       </div>
 
       {/* Onboard Agent Modal */}

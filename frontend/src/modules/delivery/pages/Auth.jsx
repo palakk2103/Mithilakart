@@ -83,12 +83,8 @@ const DeliveryAuth = () => {
       className="min-h-screen flex flex-col items-center justify-between p-4 md:p-6 bg-gradient-to-br from-[#77eba3] to-[#42c585] relative overflow-hidden"
       style={{ backgroundImage: `radial-gradient(circle at 20% 30%, #77eba3 0%, #42c585 100%), url('${backgroundPattern}')` }}
     >
-      <div className="w-full max-w-[420px] flex items-center justify-between z-10">
-        <button onClick={() => navigate('/')} className="bg-white/20 hover:bg-white/30 text-white p-2 rounded-full">
-          <X size={20} strokeWidth={2.5} />
-        </button>
+      <div className="w-full max-w-[420px] flex items-center justify-center z-10">
         <span className="text-white font-bold tracking-wider text-sm">DELIVERY APP</span>
-        <div className="w-9"></div>
       </div>
 
       <div className="w-full max-w-[420px] bg-[#f2fff5] rounded-[32px] px-6 py-8 shadow-2xl border border-white/40 z-10 my-6">

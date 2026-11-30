@@ -13,16 +13,23 @@ export default function OrderInvoiceModal({ isOpen, onClose, order }) {
 
   const invoiceNumber = `INV-${order.id || '00000'}`;
   const invoiceDate = order.date || new Date().toLocaleDateString('en-GB');
-  const subtotal = order.subtotal || order.items?.reduce((acc, it) => acc + (Number(it.price) || 0) * (it.quantity || 1), 0) || order.total || 0;
+  const rawItems = order.items || order.products || [];
+  const computedSubtotal = rawItems.reduce(
+    (acc, it) => acc + (Number(it.price) || 0) * (Number(it.quantity ?? it.qty ?? 1) || 1),
+    0
+  );
+  const subtotal = Number(order.subtotal) > 0
+    ? Number(order.subtotal)
+    : (computedSubtotal > 0 ? computedSubtotal : Number(order.total || order.totalAmount || order.finalAmount || 0));
   const deliveryCharge = order.deliveryCharge ?? 0;
   const discount = order.discount ?? 0;
-  const total = order.total || (subtotal + deliveryCharge - discount);
+  const total = Number(order.total || order.totalAmount || order.finalAmount || (subtotal + deliveryCharge - discount)) || 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-8 border border-slate-100 animate-in fade-in zoom-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto print:static print:bg-white print:p-0 print:overflow-visible">
+      <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-8 border border-slate-100 animate-in fade-in zoom-in duration-200 print:shadow-none print:rounded-none print:my-0 print:max-w-none print:border-0">
         {/* Modal Header Actions (hidden in print) */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50 print:hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50 seller-no-print print:hidden">
           <div className="flex items-center gap-2">
             <span className="text-xs font-black uppercase tracking-wider text-slate-500">Tax Invoice Preview</span>
           </div>
@@ -44,7 +51,7 @@ export default function OrderInvoiceModal({ isOpen, onClose, order }) {
         </div>
 
         {/* Printable Tax Invoice Content */}
-        <div className="p-8 print:p-0 print:m-0 text-slate-800 font-sans" id="printable-invoice">
+        <div className="p-8 print:p-0 print:m-0 text-slate-800 font-sans seller-print-area" id="printable-invoice">
           {/* Brand Header */}
           <div className="flex justify-between items-start pb-6 border-b border-slate-200">
             <div>

@@ -80,7 +80,7 @@ function App() {
           <LocationPrompt />
           <PublicConfigLoader />
           <InstallAppPrompt />
-          <Toaster position="bottom-center" containerClassName="app-toaster" toastOptions={{
+          <Toaster position="top-center" containerClassName="app-toaster" toastOptions={{
             style: {
               background: '#fff',
               color: '#0f172a',

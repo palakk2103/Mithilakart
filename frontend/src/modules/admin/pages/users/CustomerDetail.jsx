@@ -17,6 +17,7 @@ const CustomerDetail = () => {
   const [activeTab, setActiveTab] = useState('Orders');
   const [customer, setCustomer] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
   const [walletBalance, setWalletBalance] = useState(null);
   const [loading, setLoading] = useState(true);
   const [blockLoading, setBlockLoading] = useState(false);
@@ -38,9 +39,12 @@ const CustomerDetail = () => {
       usersApi.getWallet(userId),
     ]);
     if (!userRes.error && userRes.data) {
-      setCustomer(mapUser(userRes.data.user || userRes.data));
+      const rawUser = userRes.data.user || userRes.data;
+      setCustomer(mapUser(rawUser));
+      setWishlist(Array.isArray(rawUser?.wishlist) ? rawUser.wishlist : []);
     } else {
       setCustomer(null);
+      setWishlist([]);
     }
     if (!ordersRes.error && ordersRes.data) {
       const list = extractList(ordersRes.data).map((o) => ({
@@ -297,7 +301,37 @@ const CustomerDetail = () => {
                       <p className="text-2xl font-black text-slate-900">{walletBalance !== null ? formatCurrency(walletBalance) : '₹0'}</p>
                     </div>
                   )}
-                  {activeTab !== 'Orders' && activeTab !== 'Wallet' && (
+                  {activeTab === 'Wishlist' && (
+                    <div className="space-y-3">
+                      {wishlist.length === 0 ? (
+                        <div className="py-16 text-center text-slate-400 text-xs font-bold">No wishlist items found for this customer.</div>
+                      ) : wishlist.map((w, idx) => {
+                        const prod = typeof w === 'object' ? (w.productId || w) : { _id: w, title: `Product #${String(w).slice(-6)}` };
+                        const pid = prod._id || prod.id || w;
+                        return (
+                          <div key={pid || idx} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-between gap-4">
+                            <div>
+                              <p className="text-xs font-black text-slate-900">{prod.title || prod.name || `Product #${String(pid).slice(-6)}`}</p>
+                              {prod.price !== undefined && (
+                                <p className="text-[11px] font-bold text-slate-500 mt-0.5">{formatCurrency(prod.price)}</p>
+                              )}
+                            </div>
+                            {pid && (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/vendor/product-detail/${pid}`)}
+                                className="p-2 bg-white text-slate-400 rounded-lg hover:text-blue-500 transition-all"
+                                title="View Product"
+                              >
+                                <ExternalLink size={16} />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {activeTab !== 'Orders' && activeTab !== 'Wallet' && activeTab !== 'Wishlist' && (
                     <div className="h-full flex flex-col items-center justify-center text-slate-300 space-y-4 opacity-40">
                        <LayoutGrid size={48} />
                        <p className="text-[10px] font-black uppercase tracking-widest text-center">No {activeTab.toLowerCase()} records available yet.</p>

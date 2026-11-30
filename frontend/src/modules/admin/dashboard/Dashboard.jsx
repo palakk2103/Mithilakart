@@ -65,11 +65,12 @@ const Dashboard = () => {
 
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'];
 
-  const StatCard = ({ title, value, change, icon: Icon, isPositive }) => (
+  const StatCard = ({ title, value, change, icon: Icon, isPositive, onClick }) => (
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white p-5 rounded-2xl border border-blue-50 shadow-sm hover:shadow-md transition-all group"
+      onClick={onClick}
+      className={`bg-white p-5 rounded-2xl border border-blue-50 shadow-sm hover:shadow-md transition-all group ${onClick ? "cursor-pointer active:scale-[0.98]" : ""}`}
     >
       <div className="flex justify-between items-start mb-4">
         <div className="p-3 bg-blue-50 rounded-2xl group-hover:bg-blue-600 group-hover:text-white transition-colors text-blue-600">
@@ -110,10 +111,10 @@ const Dashboard = () => {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Total Revenue" value={`₹${systemStats.totalRevenue.toLocaleString()}`} change="+12.5%" icon={DollarSign} isPositive={true} />
-        <StatCard title="Total Orders" value={systemStats.totalOrders.toLocaleString()} change="+5.2%" icon={ShoppingBag} isPositive={true} />
-        <StatCard title="Active Vendors" value={systemStats.activeVendors} change="+8.1%" icon={Users} isPositive={true} />
-        <StatCard title="Platform Comm." value={`₹${systemStats.platformCommission.toLocaleString()}`} change="-2.4%" icon={TrendingUp} isPositive={false} />
+        <StatCard onClick={() => navigate("/admin/finance/earnings")} title="Total Revenue" value={`₹${systemStats.totalRevenue.toLocaleString()}`} change="+12.5%" icon={DollarSign} isPositive={true} />
+        <StatCard onClick={() => navigate("/admin/orders")} title="Total Orders" value={systemStats.totalOrders.toLocaleString()} change="+5.2%" icon={ShoppingBag} isPositive={true} />
+        <StatCard onClick={() => navigate("/admin/vendors")} title="Active Vendors" value={systemStats.activeVendors} change="+8.1%" icon={Users} isPositive={true} />
+        <StatCard onClick={() => navigate("/admin/finance/rules")} title="Platform Comm." value={`₹${systemStats.platformCommission.toLocaleString()}`} change="-2.4%" icon={TrendingUp} isPositive={false} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -50,6 +50,7 @@ const DEFAULT_TOKENS = {
   cardPadding: 14,
   rowPaddingY: 12,
   cardShadow: true,
+  cartMenuLinks: [],
 };
 
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -57,7 +58,7 @@ const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const defaultSection = (key) => ({ key, enabled: true, style: {} });
 
 const DEFAULT_CART_DESIGN = {
-  global: { ...DEFAULT_TOKENS },
+  global: { ...DEFAULT_TOKENS, cartMenuLinks: [] },
   tabs: {},
   pages: Object.fromEntries(Object.entries(PAGE_SECTIONS).map(([page, keys]) => [page, { sections: keys.map(defaultSection) }])),
 };
@@ -79,6 +80,18 @@ function normalizeTokens(raw = {}, { partial = false } = {}) {
     if (n !== null) out[k] = n; else if (!partial) out[k] = DEFAULT_TOKENS[k];
   });
   if (!partial || 'cardShadow' in src) out.cardShadow = src.cardShadow === undefined ? DEFAULT_TOKENS.cardShadow : Boolean(src.cardShadow);
+  if (!partial || 'cartMenuLinks' in src) {
+    out.cartMenuLinks = Array.isArray(src.cartMenuLinks)
+      ? src.cartMenuLinks
+          .filter((l) => l && typeof l.label === 'string' && l.label.trim() && typeof l.url === 'string' && l.url.trim())
+          .slice(0, 12)
+          .map((l) => ({
+            label: cleanTitle(l.label),
+            subtitle: cleanTitle(l.subtitle || ''),
+            url: String(l.url).trim().slice(0, 300),
+          }))
+      : [];
+  }
   return out;
 }
 

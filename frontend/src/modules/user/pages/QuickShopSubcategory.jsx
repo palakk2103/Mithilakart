@@ -938,32 +938,46 @@ const QuickShopSubcategory = () => {
 
           {!notDeliverable && (
             <>
-              {/* Sibling subcategory pills for quick switching */}
+              {/* Child / sibling subcategory chips — larger chips with images for uniform layout */}
               {siblingPills && (
-                <div key={siblingPills.parent.id} className="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-2.5 px-0.5">
+                <div key={siblingPills.parent.id} className="flex gap-2.5 overflow-x-auto no-scrollbar pb-2 mb-3 px-0.5">
                   <button
+                    type="button"
                     onClick={() => selectCategory(siblingPills.parent.id)}
-                    className={`flex-shrink-0 px-3 py-1 rounded-full text-[13px] sm:text-[14px] md:text-[15px] font-bold transition-all border ${
+                    className={`flex-shrink-0 inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl text-[13.5px] sm:text-[14px] font-bold transition-all border shadow-2xs ${
                       activeSub === siblingPills.parent.id
-                        ? `${primaryBg} text-white ${primaryBorder} shadow-2xs`
-                        : 'bg-white text-gray-700 border-gray-200/80 hover:bg-gray-50'
+                        ? `${primaryBg} text-white ${primaryBorder}`
+                        : 'bg-white text-gray-800 border-gray-200/80 hover:bg-gray-50'
                     }`}
                   >
-                    {t('auto.allItems')}
+                    <img
+                      src={siblingPills.parent.icon || FALLBACK_IMAGE}
+                      alt=""
+                      onError={handleImageError}
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover bg-slate-50 border border-black/5 flex-shrink-0"
+                    />
+                    <span className="whitespace-nowrap">{t('auto.allItems')}</span>
                   </button>
                   {siblingPills.items.map((sibling) => {
                     const isSiblingActive = activeSub === sibling.id;
                     return (
                       <button
+                        type="button"
                         key={sibling.id}
                         onClick={() => selectCategory(sibling.id)}
-                        className={`flex-shrink-0 px-3 py-1 rounded-full text-[13px] sm:text-[14px] md:text-[15px] font-bold transition-all border ${
+                        className={`flex-shrink-0 inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl text-[13.5px] sm:text-[14px] font-bold transition-all border shadow-2xs ${
                           isSiblingActive
-                            ? `${primaryBg} text-white ${primaryBorder} shadow-2xs`
-                            : 'bg-white text-gray-700 border-gray-200/80 hover:bg-gray-50'
+                            ? `${primaryBg} text-white ${primaryBorder}`
+                            : 'bg-white text-gray-800 border-gray-200/80 hover:bg-gray-50'
                         }`}
                       >
-                        {sibling.name}
+                        <img
+                          src={sibling.icon || FALLBACK_IMAGE}
+                          alt={sibling.name}
+                          onError={handleImageError}
+                          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover bg-slate-50 border border-black/5 flex-shrink-0"
+                        />
+                        <span className="whitespace-nowrap">{tName(sibling.name)}</span>
                       </button>
                     );
                   })}
@@ -1029,11 +1043,11 @@ const QuickShopSubcategory = () => {
                         onClick={() => selectCategory(sub.id)}
                         className="bg-white border border-gray-100 hover:border-amber-300 rounded-2xl p-2.5 md:p-3 flex flex-col items-center justify-between text-center cursor-pointer active:scale-95 transition-all shadow-3xs hover:shadow-2xs group"
                       >
-                        <div className="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-[#FFFDF8] border border-gray-100/70 flex items-center justify-center p-2 mb-2 group-hover:scale-105 transition-transform overflow-hidden">
+                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl bg-[#FFFDF8] border border-gray-100/70 flex items-center justify-center p-1.5 mb-2 group-hover:scale-105 transition-transform overflow-hidden">
                           <img
                             src={sub.icon}
                             alt={sub.name}
-                            className="w-full h-full object-contain mix-blend-multiply"
+                            className="w-full h-full object-cover rounded-xl"
                             onError={handleImageError} loading="lazy" decoding="async" />
                         </div>
                         <span className={`text-[12.5px] min-[360px]:text-[13px] font-medium text-slate-900 leading-[1.25] line-clamp-2 min-h-[26px] flex items-center justify-center group-hover:${primaryText} transition-colors`}>

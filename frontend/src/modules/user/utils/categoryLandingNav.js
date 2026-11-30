@@ -10,6 +10,17 @@ export const openMithilaCategory = (navigate, { id, name }) => {
   navigate(`/mithilak/c/${id}`, { state: { category: name, categoryId: id } });
 };
 
+/** Opens a Mithilakart main category's Amazon-style landing page (/c/:categoryId). */
+export const openMithilakartCategory = (navigate, { id, name }) => {
+  if (!id) return;
+  try {
+    localStorage.setItem('isMithilakFlow', 'false');
+    localStorage.setItem('isQuickShopFlow', 'false');
+    localStorage.setItem('isFreshGroceryFlow', 'false');
+  } catch { /* storage may be unavailable */ }
+  navigate(`/c/${id}`, { state: { category: name, categoryId: id } });
+};
+
 /** Opens a subcategory's product listing — the existing listing page, unchanged. */
 export const openMithilaListing = (navigate, { id, name }, options = {}) => {
   try {

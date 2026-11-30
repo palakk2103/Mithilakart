@@ -20,8 +20,8 @@ export const shareProduct = async (product) => {
   }
 };
 
-/** Small round share icon for product cards; the card must be `relative`. */
-const ShareButton = ({ product, className = 'absolute top-1 right-10 z-10', size = 14 }) => (
+/** Small round share icon for product cards; stacked vertically below WishlistHeart. */
+const ShareButton = ({ product, className = 'absolute top-10 right-1 z-10', size = 14 }) => (
   <button
     type="button"
     data-testid="share-product"

@@ -62,6 +62,8 @@ const CategoryManager = () => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [visibleLimit, setVisibleLimit] = useState(80);
+  const [visibleCount, setVisibleCount] = useState(80);
 
   const loadCategories = useCallback(async () => {
     setLoading(true);
@@ -500,15 +502,9 @@ const CategoryManager = () => {
                 </tr>
               </thead>
               <tbody>
-                <AnimatePresence>
-                  {filteredCategories.map((category, index) => (
-                    <motion.tr
+                  {(searchQuery.trim() ? filteredCategories : filteredCategories.slice(0, visibleCount)).map((category) => (
+                    <tr
                       key={category.id}
-                      layout
-                      initial={{ opacity: 0, y: 5 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -5 }}
-                      transition={{ delay: index * 0.01 }}
                       className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors group"
                     >
                       <td className="py-4 px-6">
@@ -607,12 +603,34 @@ const CategoryManager = () => {
                           </button>
                         </div>
                       </td>
-                    </motion.tr>
+                    </tr>
                   ))}
-                </AnimatePresence>
               </tbody>
             </table>
           </div>
+          {filteredCategories.length > visibleLimit && (
+            <div className="p-4 border-t border-slate-100 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleLimit((n) => n + 100)}
+                className="px-6 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-black uppercase tracking-widest hover:bg-black"
+              >
+                Show More Categories ({filteredCategories.length - visibleLimit} remaining)
+              </button>
+            </div>
+          )}
+          {!searchQuery.trim() && filteredCategories.length > visibleCount && (
+            <div className="p-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>Showing {visibleCount} of {filteredCategories.length} categories</span>
+              <button
+                type="button"
+                onClick={() => setVisibleCount((n) => n + 100)}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold uppercase tracking-wider"
+              >
+                Load 100 More
+              </button>
+            </div>
+          )}
         </div>
       )}
 

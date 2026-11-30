@@ -516,7 +516,7 @@ const QuickShop = () => {
                 )}
 
                 <WishlistHeart product={prod} />
-                <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
+                <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
                 <div className="h-20 flex items-center justify-center my-3">
                   <img
                     src={getImageUrl(prod.image)}
@@ -661,7 +661,7 @@ const QuickShop = () => {
                     )}
 
                     <WishlistHeart product={prod} />
-                    <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
+                    <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
                     <div className="h-20 flex items-center justify-center my-3">
                       <img 
                         src={getImageUrl(prod.image)} 
@@ -698,17 +698,25 @@ const QuickShop = () => {
           {/* ── UNIFIED FLASH DEALS SECTION ── */}
           {renderFlashDealsSection()}
 
-          {/* ── SHARE LOCATION BANNER ── */}
-          <div className="bg-[#FFF8EE] border border-[#EADCC9]/55 rounded-[20px] p-4 mx-4 mb-4 flex items-center justify-between shadow-2xs">
-            <div className="flex flex-col gap-3 flex-1 pr-2">
+          {/* ── SHARE LOCATION BANNER (Fresh & Groceries) ── */}
+          <div
+            onClick={() => setPromptOpen(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPromptOpen(true); }}
+            className="bg-[#FFF8EE] border border-[#EADCC9]/55 rounded-[20px] p-4 mx-4 mb-4 flex items-center justify-between shadow-2xs cursor-pointer hover:border-[#D9A21B]/50 transition-colors"
+          >
+            <div className="flex flex-col gap-2 flex-1 pr-2 min-w-0">
               <span className="text-[12.5px] font-extrabold text-[#3F2A20] leading-snug">
-                {t('auto.shareYourLocationToAccess')}
+                {liveLocation?.latitude != null && !notDeliverable
+                  ? `Delivering to ${formatLocationLabel(liveLocation)} — Local fresh stores & fast delivery active`
+                  : t('auto.shareYourLocationToAccess')}
               </span>
-              <button type="button" onClick={() => setPromptOpen(true)} className="bg-[color:var(--fg-primary,#D9A21B)] text-white text-[11.5px] font-black px-4 py-2 rounded-xl w-fit active:scale-95 transition-transform shadow-xs">
-                {t('auto.shareLocation')}
+              <button type="button" onClick={(e) => { e.stopPropagation(); setPromptOpen(true); }} className="bg-[color:var(--fg-primary,#D9A21B)] text-white text-[11.5px] font-black px-4 py-2 rounded-xl w-fit active:scale-95 transition-transform shadow-xs">
+                {liveLocation?.latitude != null && !notDeliverable ? 'Change Location' : t('auto.shareLocation')}
               </button>
             </div>
-            <ChevronDown size={20} className="text-slate-550 flex-shrink-0 cursor-pointer" />
+            <ChevronDown size={20} className="text-slate-550 flex-shrink-0" />
           </div>
 
           {/* ── TODAY'S SPECIAL DEALS ── */}
@@ -750,7 +758,7 @@ const QuickShop = () => {
                     )}
                     
                     <WishlistHeart product={prod} />
-                    <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
+                    <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
                     <div className="h-20 flex items-center justify-center my-3">
                       <img 
                         src={getImageUrl(prod.image)} 
@@ -1009,7 +1017,7 @@ const QuickShop = () => {
                   )}
 
                   <WishlistHeart product={prod} />
-                    <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
+                    <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
                     <div className="h-20 flex items-center justify-center my-3">
                     <img
                       src={getImageUrl(prod.image)}
@@ -1052,21 +1060,47 @@ const QuickShop = () => {
         {/* ── UNIFIED FLASH DEALS SECTION ── */}
         {renderFlashDealsSection()}
 
-        {/* ── SHARE LOCATION BANNER ── */}
-        <div className="bg-[#FFF5EE] border border-[#FFD9C7]/55 rounded-[20px] p-4 mx-4 mb-4 flex items-center justify-between shadow-2xs">
-          <div className="flex flex-col gap-3 flex-1 pr-2">
+        {/* ── SHARE LOCATION BANNER (Quick Shop) ── */}
+        <div
+          onClick={() => setPromptOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setPromptOpen(true); }}
+          className="bg-[#FFF5EE] border border-[#FFD9C7]/55 rounded-[20px] p-4 mx-4 mb-4 flex items-center justify-between shadow-2xs cursor-pointer hover:border-[#F26522]/50 transition-colors"
+        >
+          <div className="flex flex-col gap-2 flex-1 pr-2 min-w-0">
             <span className="text-[12.5px] font-extrabold text-slate-800 leading-snug">
-              {t('auto.shareYourLocationToAccess2')}
+              {liveLocation?.latitude != null && !notDeliverable
+                ? `Delivering to ${formatLocationLabel(liveLocation)} — Nearby Quick Shop stores & express slots active`
+                : t('auto.shareYourLocationToAccess2')}
             </span>
-            <button
-              type="button"
-              onClick={() => setPromptOpen(true)}
-              className="bg-[color:var(--qs-primary,#F26522)] text-white text-[11.5px] font-black px-4 py-2 rounded-xl w-fit active:scale-95 transition-transform shadow-xs"
-            >
-              {t('auto.shareLocation')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setPromptOpen(true); }}
+                className="bg-[color:var(--qs-primary,#F26522)] text-white text-[11.5px] font-black px-4 py-2 rounded-xl w-fit active:scale-95 transition-transform shadow-xs"
+              >
+                {liveLocation?.latitude != null && !notDeliverable ? 'Change Location' : t('auto.shareLocation')}
+              </button>
+              {liveLocation?.latitude != null && !notDeliverable && (
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.stopPropagation();
+                    const text = `Quick Shop delivery active at ${formatLocationLabel(liveLocation)} (${window.location.origin}/quick-shop)`;
+                    try {
+                      if (navigator.share) await navigator.share({ title: 'MithilaKart Quick Shop', text });
+                      else { await navigator.clipboard.writeText(text); toast.success('Delivery location link copied'); }
+                    } catch { /* cancelled */ }
+                  }}
+                  className="bg-white border border-[#FFD9C7] text-[color:var(--qs-primary,#F26522)] text-[11.5px] font-bold px-3 py-2 rounded-xl active:scale-95 transition-transform"
+                >
+                  Share Area
+                </button>
+              )}
+            </div>
           </div>
-          <ChevronDown size={20} className="text-slate-500 flex-shrink-0 cursor-pointer" />
+          <ChevronDown size={20} className="text-slate-500 flex-shrink-0" />
         </div>
 
         {/* ── TODAY'S SPECIAL DEALS ── */}
@@ -1113,7 +1147,7 @@ const QuickShop = () => {
                   )}
 
                   <WishlistHeart product={prod} />
-                    <ShareButton product={prod} className="absolute top-1 right-10 z-10" />
+                    <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
                     <div className="h-20 flex items-center justify-center my-3">
                     <img
                       src={getImageUrl(prod.image)}

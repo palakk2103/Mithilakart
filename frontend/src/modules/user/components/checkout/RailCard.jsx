@@ -21,8 +21,8 @@ const RailCard = ({ item, onOpen, currentTab, className = 'w-[132px]', children,
 
   return (
     <article data-testid="rail-card" className={`flex-shrink-0 bg-white rounded-xl border border-slate-200/80 p-2 relative flex flex-col ${className}`}>
-      <ShareButton product={item} className="absolute top-3 right-3 z-10" />
-      {children || (showWishlist ? <WishlistHeart product={item} className="absolute top-12 right-3 z-10" /> : null)}
+      {children || (showWishlist ? <WishlistHeart product={item} className="absolute top-2.5 right-2.5 z-10" /> : null)}
+      <ShareButton product={item} className="absolute top-11 right-2.5 z-10" />
       <button type="button" onClick={() => onOpen(item)} className="block w-full text-left flex-1" aria-label={item.name}>
         <div className="aspect-square w-full flex items-center justify-center overflow-hidden rounded-lg bg-slate-50 relative">
           <img src={item.image} alt="" className={`max-w-full max-h-full object-contain ${out ? 'opacity-50 grayscale' : ''}`} loading="lazy" decoding="async" onError={handleImageError} />
@@ -33,7 +33,7 @@ const RailCard = ({ item, onOpen, currentTab, className = 'w-[132px]', children,
           <span className="text-[14px] font-extrabold text-slate-900 leading-none">{formatPrice(price)}</span>
           {off > 0 && <span className="text-[11px] text-slate-400 line-through leading-none">{formatPrice(mrp)}</span>}
         </p>
-        {otherTab && <p className="text-[10.5px] font-semibold text-slate-500 mt-1">Sold in {otherTab}</p>}
+        {otherTab && <p className="text-[10.5px] font-semibold text-slate-500 mt-1">From {otherTab}</p>}
       </button>
       <div className="mt-2">
         {out

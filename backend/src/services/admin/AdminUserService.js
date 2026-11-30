@@ -35,6 +35,44 @@ class AdminUserService extends BaseService {
     return user;
   }
 
+  async create(payload = {}) {
+    const name = String(payload.name || '').trim();
+    const email = payload.email ? String(payload.email).trim().toLowerCase() : undefined;
+    const rawPhone = String(payload.phone || '').replace(/\D/g, '').slice(-10);
+    if (!name) throw AppError.badRequest('Customer name is required');
+    if (!email && rawPhone.length !== 10) throw AppError.badRequest('Provide a valid email or 10-digit phone number');
+    const orConds = [];
+    if (email) orConds.push({ email });
+    if (rawPhone.length === 10) orConds.push({ phone: rawPhone });
+    if (orConds.length) {
+      const existing = await this.userRepository.findOne({ $or: orConds, deletedAt: null });
+      if (existing) throw AppError.conflict('A customer with this email or phone already exists');
+    }
+    const status = String(payload.status || 'active').toLowerCase() === 'inactive' ? 'suspended' : 'active';
+    const user = await this.userRepository.create({
+      name,
+      ...(email ? { email } : {}),
+      ...(rawPhone.length === 10 ? { phone: rawPhone, countryCode: '+91', isPhoneVerified: true } : {}),
+      status,
+    });
+    return user;
+  }
+
+  async update(id, payload = {}) {
+    const user = await this.getById(id);
+    const patch = {};
+    if (payload.name !== undefined && String(payload.name).trim()) patch.name = String(payload.name).trim();
+    if (payload.email !== undefined) patch.email = String(payload.email).trim().toLowerCase() || undefined;
+    if (payload.phone !== undefined) {
+      const digits = String(payload.phone).replace(/\D/g, '').slice(-10);
+      if (digits.length === 10) { patch.phone = digits; patch.countryCode = '+91'; }
+    }
+    if (payload.status !== undefined) {
+      patch.status = String(payload.status).toLowerCase() === 'inactive' ? 'suspended' : 'active';
+    }
+    return this.userRepository.updateById(user._id, patch);
+  }
+
   async updateStatus(id, status) {
     const user = await this.getById(id);
     return this.userRepository.updateById(user._id, { status });

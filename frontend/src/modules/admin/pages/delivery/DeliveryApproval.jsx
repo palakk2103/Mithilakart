@@ -171,6 +171,8 @@ const DeliveryOnboarding = () => {
               <div>
                 <h3 className="text-lg font-black text-slate-900 font-montserrat uppercase">KYC Documents</h3>
                 <p className="text-xs text-slate-500 mt-0.5">{openDocs.name} • {openDocs.vehicle}</p>
+                <p className="text-[11px] text-slate-600 mt-1 font-semibold">Phone: {openDocs.phone || '—'} • Zone: {openDocs.zone || '—'}</p>
+                {openDocs.address && <p className="text-[11px] text-slate-500 mt-0.5">Address: {openDocs.address}</p>}
               </div>
               <button type="button" onClick={() => setOpenDocs(null)} className="p-2 rounded-xl bg-slate-100 text-slate-500 hover:text-slate-900">
                 <XCircle size={18} />

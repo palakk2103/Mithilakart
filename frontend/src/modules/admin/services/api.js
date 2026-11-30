@@ -55,6 +55,8 @@ export const dashboardApi = {
 export const usersApi = {
   getAll: (params) => asyncHandler(() => api.get('/users', { params })),
   getById: (id) => asyncHandler(() => api.get(`/users/${id}`)),
+  create: (data) => asyncHandler(() => api.post('/users', data)),
+  update: (id, data) => asyncHandler(() => api.put(`/users/${id}`, data)),
   block: (id) => asyncHandler(() => api.patch(`/users/${id}/block`)),
   unblock: (id) => asyncHandler(() => api.patch(`/users/${id}/unblock`)),
   suspend: (id) => asyncHandler(() => api.patch(`/users/${id}/suspend`)),

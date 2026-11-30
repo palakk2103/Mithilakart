@@ -3,13 +3,14 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, ArrowRight, ChevronRight, ShieldCheck, Truck, Loader2, MapPin, Clock,
-  CreditCard, Landmark, Banknote, Tag, Lock, Smartphone, Home, ShoppingCart, Percent, FileText,
+  CreditCard, Landmark, Banknote, Tag, Lock, Smartphone, Home, ShoppingCart, Percent, FileText, Gift, Heart, Trash2, X,
 } from 'lucide-react';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
 import useAccountStore from '../../../store/useAccountStore';
 import { createOrder, quoteOrder, initiatePayment, verifyPayment } from '../services/ordersApi';
 import { checkShippingServiceability } from '../services/shippingApi';
-import { getAddresses, createAddress, getProfile } from '../services/userApi';
+import { getAddresses, createAddress, getProfile, addToWishlist as addToWishlistApi } from '../services/userApi';
+import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
 import {
   fetchCartItems, getCommerceFlow, getMarketplaceTab, clearCart, dispatchCartUpdated,
@@ -44,6 +45,37 @@ const TAB_TO_COMMERCE_FLOW = {
 };
 
 const titleCase = (v) => String(v).toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
+const PaymentLogo = ({ id, tile }) => {
+  if (id === 'PHONEPE') return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-[#5F259F] text-white shadow-xs">
+      <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm3.4 13.8h-1.8V18h-2.1v-2.2H8.2v-1.7l3.2-6.6h2.2v6.6h1.8v1.7zm-3.9-1.7V10l-1.9 4.1h1.9z"/></svg>
+    </span>
+  );
+  if (id === 'GPAY') return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-white border border-slate-200 shadow-xs">
+      <svg viewBox="0 0 24 24" className="w-6 h-6"><path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 3.1-4.3 3.1-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.7-2.4l-3.2-2.5c-.9.6-2.1 1-3.5 1-2.7 0-4.9-1.8-5.7-4.2H3v2.6C4.7 19.8 8.1 22 12 22z"/><path fill="#FBBC05" d="M6.3 13.9c-.2-.6-.3-1.2-.3-1.9s.1-1.3.3-1.9V7.5H3C2.3 8.9 2 10.4 2 12s.3 3.1 1 4.5l3.3-2.6z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9C17 2.9 14.7 2 12 2 8.1 2 4.7 4.2 3 7.5l3.3 2.6C7.1 7.7 9.3 5.9 12 5.9z"/></svg>
+    </span>
+  );
+  if (id === 'PAYTM') return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-[#002970] text-white shadow-xs font-black text-[10px] tracking-tight">
+      Pay<span className="text-[#00BAF2]">tm</span>
+    </span>
+  );
+  if (id === 'GIFTCARD') return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-amber-500 text-white shadow-xs"><Gift size={21} /></span>
+  );
+  if (id === 'UPI') return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-indigo-600 text-white shadow-xs"><Smartphone size={21} /></span>
+  );
+  if (id === 'CARD') return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-blue-600 text-white shadow-xs"><CreditCard size={21} /></span>
+  );
+  return (
+    <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-white shadow-xs" style={{ background: tile }}><Banknote size={21} /></span>
+  );
+};
+
 
 const PAYMENT_METHOD_MAP = { UPI: 'upi', PHONEPE: 'upi', GPAY: 'upi', PAYTM: 'upi', CARD: 'card', COD: 'cod', WALLET: 'wallet' };
 
@@ -92,6 +124,7 @@ const Checkout = () => {
   const closedStatus = shopStatus?.[resolvedShopTab];
   const isShopClosed = closedStatus?.open === false;
   const [busyLine, setBusyLine] = useState(null);
+  const [itemToRemove, setItemToRemove] = useState(null);
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [courierServiceable, setCourierServiceable] = useState(null);
   const [checkingServiceability, setCheckingServiceability] = useState(false);
@@ -453,7 +486,7 @@ const Checkout = () => {
       <button type="button" aria-label="Back" onClick={onBack} className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-800 active:scale-95 transition-transform flex-shrink-0">
         <ArrowLeft size={19} strokeWidth={2.5} />
       </button>
-      <h1 className="flex-1 min-w-0 text-[17px] font-bold truncate">{title}</h1>
+      <h1 className="flex-1 min-w-0 text-[17px] font-bold truncate text-center">{title}</h1>
       <Link to={shopNowLink} aria-label="Home" className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
         <Home size={20} />
       </Link>
@@ -515,13 +548,30 @@ const Checkout = () => {
                   {address.address}{address.pincode && !String(address.address || '').includes(String(address.pincode)) ? ` - ${address.pincode}` : ''}
                 </p>
               ) : (
-                <div className="mt-1.5 flex flex-col gap-1.5 items-start">
+                <div className="mt-2 space-y-2">
                   {canUseLiveLocation && (
-                    <button type="button" onClick={useLiveLocationAsAddress} disabled={savingLiveAddress} className="text-[12.5px] font-bold px-3 min-h-[40px] rounded-full border border-slate-300 disabled:opacity-60 text-left" style={{ color: accentHex }}>
-                      {savingLiveAddress ? 'Saving…' : `Use my current location — ${liveLocation.shortLabel || liveLocation.formattedAddress}`}
+                    <button
+                      type="button"
+                      onClick={useLiveLocationAsAddress}
+                      disabled={savingLiveAddress}
+                      className="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-slate-50 flex items-center justify-between gap-2 text-left disabled:opacity-60 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider" style={{ color: accentHex }}>
+                          {savingLiveAddress ? 'Saving current location…' : 'Use Current Location'}
+                        </p>
+                        <p className="text-[12.5px] font-semibold text-slate-800 line-clamp-2 mt-0.5">
+                          {liveLocation.shortLabel || liveLocation.formattedAddress}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white flex-shrink-0" style={{ background: accentHex }}>
+                        Select
+                      </span>
                     </button>
                   )}
-                  <button type="button" onClick={() => navigate('/profile/addresses')} className="text-[12.5px] font-bold underline text-slate-600 min-h-[36px]">Add a new address</button>
+                  <button type="button" onClick={() => navigate('/profile/addresses')} className="text-[12.5px] font-bold underline min-h-[32px]" style={{ color: accentHex }}>
+                    + Add a new address
+                  </button>
                 </div>
               )}
               {etaText && address && (
@@ -565,7 +615,7 @@ const Checkout = () => {
                   limitMessage={cart?.limits?.message}
                   onIncrease={() => changeQuantity(item, 1)}
                   onDecrease={() => changeQuantity(item, -1)}
-                  onRemove={() => removeLine(item)}
+                  onRemove={() => setItemToRemove(item)}
                 />
               </div>
             ))}
@@ -637,12 +687,47 @@ const Checkout = () => {
     </div>
   );
 
+  const PaymentMethodIcon = ({ id, Icon }) => {
+    if (id === 'PHONEPE') {
+      return (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" fill="#fff" fillOpacity="0.18" />
+          <path d="M19.5 11.5h-4.2v4.1h4.1c1.3 0 2.1-.8 2.1-2s-.8-2.1-2-2.1zm.2-2.8c2.8 0 4.8 1.9 4.8 4.8 0 3-2 4.9-4.9 4.9h-4.3v5.1h-3.1V8.7h7.5z" fill="#fff" />
+        </svg>
+      );
+    }
+    if (id === 'GPAY') {
+      return (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" aria-hidden="true">
+          <path d="M16 7a9 9 0 0 1 6.1 2.4l-2.5 2.5A5.4 5.4 0 0 0 16 10.5c-2.5 0-4.6 1.7-5.3 4H7.1A9 9 0 0 1 16 7z" fill="#EA4335" />
+          <path d="M7.1 17.5h3.6c.7 2.3 2.8 4 5.3 4 1.4 0 2.6-.4 3.5-1.2l2.8 2.2A9 9 0 0 1 7.1 17.5z" fill="#34A853" />
+          <path d="M24.8 16c0-.7-.1-1.3-.2-2H16v3.8h5c-.2 1.2-.9 2.2-1.9 2.9l2.8 2.2c1.8-1.6 2.9-4 2.9-6.9z" fill="#4285F4" />
+          <path d="M10.7 14.5a5.5 5.5 0 0 0 0 3H7.1a9 9 0 0 1 0-3h3.6z" fill="#FBBC05" />
+        </svg>
+      );
+    }
+    if (id === 'PAYTM') {
+      return (
+        <svg viewBox="0 0 32 32" className="w-6 h-6" aria-hidden="true">
+          <rect x="4" y="10" width="24" height="12" rx="3" fill="#fff" />
+          <text x="16" y="18.5" textAnchor="middle" fontSize="8" fontWeight="900" fill="#002E6E" fontFamily="sans-serif">Paytm</text>
+        </svg>
+      );
+    }
+    if (id === 'GIFT_CARD') {
+      return <Gift size={21} className="text-white" />;
+    }
+    return <Icon size={21} className="text-white" />;
+  };
+
   const paymentOptions = [
-    { id: 'PHONEPE', key: 'phonepe', label: 'PhonePe', sub: 'Pay directly with PhonePe UPI', badge: 'Pe', tile: '#5F259F' },
-    { id: 'GPAY', key: 'gpay', label: 'Google Pay', sub: 'Pay directly with GPay UPI', badge: 'GPay', tile: '#1A73E8' },
-    { id: 'PAYTM', key: 'paytm', label: 'Paytm', sub: 'Pay directly with Paytm UPI', badge: 'Paytm', tile: '#00BAF2' },
+    { id: 'PHONEPE', key: 'phonepe', label: 'PhonePe', sub: 'Pay directly with PhonePe UPI', tile: '#5F259F' },
+    { id: 'GPAY', key: 'gpay', label: 'Google Pay', sub: 'Pay directly with GPay UPI', tile: '#FFFFFF', bordered: true },
+    { id: 'PAYTM', key: 'paytm', label: 'Paytm', sub: 'Pay directly with Paytm UPI', tile: '#00BAF2' },
     { id: 'UPI', key: 'upi', label: 'Other UPI Apps (BHIM, CRED, Amazon)', sub: 'Pay using any UPI app or UPI ID', icon: Smartphone, tile: '#4F46E5' },
     { id: 'CARD', key: 'card', label: 'Credit / Debit / ATM Card', sub: 'Visa, Mastercard, RuPay', icon: CreditCard, tile: '#2563EB' },
+    { id: 'GIFTCARD', key: 'giftcard', label: 'Mithilakart Gift Card', sub: 'Redeem your Mithilakart gift card balance', icon: Gift, tile: '#F59E0B', isGiftCardOption: true },
+    { id: 'GIFT_CARD', key: 'giftcard', label: 'MithilaKart Gift Card', sub: 'Redeem your MithilaKart gift card balance', icon: Gift, tile: '#D97706' },
     ...(codAllowed ? [{ id: 'COD', key: 'cod', label: 'Cash on Delivery', sub: 'Pay at your doorstep', icon: Banknote, tile: '#16A34A' }] : []),
   ];
   const billTab = quote?.marketplaceTab || cartTab;
@@ -650,31 +735,33 @@ const Checkout = () => {
   const cashbackShown = cashbackCfg?.enabled && (!cashbackCfg.tabs?.length || !billTab || cashbackCfg.tabs.includes(billTab)) ? cashbackCfg : null;
   const paymentOffers = checkoutContent?.paymentOffers || {};
   const pd = designPayment;
+  const activePaymentOffers = paymentOptions.filter((o) => paymentOffers[o.key]);
 
   const paymentEls = {
-    coupons: buyNowItem ? null : (
+    coupons: (
       <DesignSection id="coupons">
         <section className="cd-card">
-          <h2 className="flex items-center gap-2 text-[16px] font-bold cd-heading mb-2.5"><Tag size={18} style={{ color: accentHex }} /> {pd.title('coupons', 'Coupons & Offers')}</h2>
-          <div className="flex gap-2 mb-3">
-            <input
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-              placeholder={t('checkout.enterCode')}
-              aria-label="Coupon code"
-              className="flex-1 min-w-0 h-11 border border-slate-300 rounded-lg px-3 text-[14px] font-semibold uppercase focus:outline-none bg-white"
-            />
-            <button type="button" onClick={handleApplyCoupon} className="px-5 h-11 cd-btn text-white text-[13.5px] font-bold active:scale-95" style={{ background: accentHex }}>{t('auto.apply')}</button>
-          </div>
-          {appliedCoupon && couponMessage && <div className="mb-2"><AppliedStrip message={couponMessage} /></div>}
-          <CouponOffers subtotal={bill?.subtotal || 0} appliedCode={appliedCoupon} accentHex={accentHex} onApply={applyCode} onRemove={removeCoupon} />
-          {paymentOptions.filter((o) => paymentOffers[o.key]).map((o) => (
-            <button key={o.id} type="button" onClick={() => setSelectedPayment(o.id)} className="w-full mt-2 pt-2 border-t border-dashed border-slate-200 flex items-center gap-2.5 text-left min-h-[44px]">
-              <Percent size={18} className="text-emerald-600 flex-shrink-0" />
-              <span className="flex-1 text-[13px] font-semibold text-slate-800">{o.label}: {paymentOffers[o.key]}</span>
-              <span className="text-[12px] font-bold" style={{ color: accentHex }}>Use</span>
-            </button>
-          ))}
+          <h2 className="flex items-center gap-2 text-[16px] font-bold cd-heading mb-2.5"><Percent size={18} style={{ color: accentHex }} /> {pd.title('coupons', 'Payment Offers')}</h2>
+          {activePaymentOffers.length > 0 ? (
+            <div className="divide-y divide-dashed divide-slate-200">
+              {activePaymentOffers.map((o) => (
+                <button key={o.id} type="button" onClick={() => setSelectedPayment(o.id)} className="w-full py-2.5 first:pt-0 last:pb-0 flex items-center gap-2.5 text-left min-h-[44px]">
+                  <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                    <Percent size={16} />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[13px] font-bold text-slate-900">{o.label}</span>
+                    <span className="block text-[12px] font-semibold text-emerald-700">{paymentOffers[o.key]}</span>
+                  </span>
+                  <span className="text-[12px] font-bold px-2.5 py-1 rounded-lg border" style={{ color: accentHex, borderColor: accentHex }}>
+                    {selectedPayment === o.id ? 'Selected' : 'Use'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[12.5px] text-slate-500">No extra bank/UPI payment offers active right now. Select a payment method below.</p>
+          )}
         </section>
       </DesignSection>
     ),
@@ -684,7 +771,7 @@ const Checkout = () => {
         <section className="cd-card">
           <h2 className="flex items-center gap-2 text-[16px] font-bold cd-heading mb-2.5"><Landmark size={18} style={{ color: accentHex }} /> {pd.title('methods', 'Select Payment Method')}</h2>
           <div role="radiogroup" aria-label="Payment method" className="space-y-2.5">
-            {paymentOptions.map(({ id, key, label, sub, icon: Icon, badge, tile }) => {
+            {paymentOptions.map(({ id, key, label, sub, icon: Icon, tile, bordered }) => {
               const checked = selectedPayment === id;
               const earn = bill?.cashback?.offers?.[PAYMENT_METHOD_MAP[id]] || 0;
               const offer = earn > 0 ? `${formatPrice(earn)} cashback` : paymentOffers[key];
@@ -694,12 +781,12 @@ const Checkout = () => {
                   type="button"
                   role="radio"
                   aria-checked={checked}
-                  onClick={() => setSelectedPayment(id)}
+                  onClick={() => { if (id === "GIFTCARD") { document.querySelector("[data-testid=order-credits]")?.scrollIntoView({ behavior: "smooth", block: "center" }); } else { setSelectedPayment(id); } }}
                   className="w-full flex items-center gap-3 p-3 min-h-[64px] text-left rounded-xl border-2 transition-colors"
                   style={checked ? { borderColor: accentHex, background: `${accentHex}12` } : { borderColor: '#E2E8F0', background: '#fff' }}
                 >
-                  <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-extrabold text-[11.5px] tracking-tight" style={{ background: tile }}>
-                    {badge || <Icon size={21} className="text-white" />}
+                  <span className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${bordered ? 'border border-slate-200' : ''}`} style={{ background: tile }}>
+                    <PaymentMethodIcon id={id} Icon={Icon} />
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15px] font-bold text-slate-900 leading-tight">{label}</span>
@@ -713,8 +800,17 @@ const Checkout = () => {
               );
             })}
           </div>
-          <div className="mt-1.5">
-            <CashbackBanner cashback={cashbackShown} accentHex={accentHex} onMore={() => setSheet('cashback')} />
+          <div className="mt-2">
+            {cashbackShown ? (
+              <CashbackBanner cashback={cashbackShown} accentHex={accentHex} onMore={() => setSheet('cashback')} />
+            ) : (
+              <div className="rounded-lg px-2.5 py-2 flex items-center gap-2.5 bg-slate-50 border border-slate-200/70">
+                <Gift size={20} style={{ color: accentHex }} className="flex-shrink-0" />
+                <p className="flex-1 text-[12px] font-semibold text-slate-600 leading-tight">
+                  Cashback rewards are managed by MithilaKart Admin. No active cashback promo on this tab right now.
+                </p>
+              </div>
+            )}
           </div>
           {import.meta.env.DEV && (
             <p className="mt-1.5 rounded-lg bg-blue-50 text-blue-900 text-[11px] px-2.5 py-1.5">
@@ -795,6 +891,55 @@ const Checkout = () => {
         </Sheet>
       )}
 
+      {/* Item deletion confirmation (same as Cart page) */}
+      {itemToRemove && (
+        <div className="fixed inset-0 bg-black/60 z-[1000] flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-white rounded-3xl w-full max-w-[380px] p-6 shadow-2xl relative text-center">
+            <button type="button" aria-label="Close" onClick={() => setItemToRemove(null)} className="absolute right-4 top-4 text-slate-400 p-1.5 rounded-full hover:bg-slate-100">
+              <X size={20} />
+            </button>
+            <div className="w-20 h-20 rounded-2xl bg-white border border-slate-200 mx-auto p-2 flex items-center justify-center mb-4 overflow-hidden">
+              <img src={itemToRemove.image} alt={itemToRemove.name} className="max-w-full max-h-full object-contain" onError={handleImageError} />
+            </div>
+            <h3 className="text-[18px] font-bold text-slate-900">{t('cart.removeItemTitle')}</h3>
+            <p className="text-[13px] text-slate-500 mt-1 mb-5">{t('cart.removeItemHint', { name: itemToRemove.name })}</p>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = itemToRemove;
+                  setItemToRemove(null);
+                  try {
+                    const prodId = target.productId || target.id;
+                    if (prodId) await addToWishlistApi(prodId, target.marketplaceTab || cartTab);
+                    toast.success('Moved to wishlist');
+                    await removeLine(target);
+                  } catch (err) {
+                    toast.error(err?.message || 'Could not move to wishlist');
+                  }
+                }}
+                className="w-full h-12 rounded-2xl text-white font-bold text-[14px] flex items-center justify-center gap-2 active:scale-[0.98]"
+                style={{ background: accentHex }}
+              >
+                <Heart size={16} className="fill-white" /> {t('cart.moveToWishlist')}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = itemToRemove;
+                  setItemToRemove(null);
+                  await removeLine(target);
+                }}
+                className="w-full h-12 rounded-2xl bg-rose-50 text-rose-600 font-bold text-[14px] border border-rose-100 flex items-center justify-center gap-2 active:scale-[0.98]"
+              >
+                <Trash2 size={16} /> {t('cart.removeFromCart')}
+              </button>
+              <button type="button" onClick={() => setItemToRemove(null)} className="w-full h-10 text-slate-500 font-semibold text-[13px]">{t('auto.cancel')}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Sticky action bar */}
       {!loading && (
         <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
@@ -837,6 +982,55 @@ const Checkout = () => {
                 </button>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {itemToRemove && (
+        <div className="fixed inset-0 bg-black/60 z-[1000] flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-white rounded-3xl w-full max-w-[380px] p-6 shadow-2xl relative text-center">
+            <button type="button" aria-label="Close" onClick={() => setItemToRemove(null)} className="absolute right-4 top-4 text-slate-400 p-1.5 rounded-full hover:bg-slate-100">
+              <X size={20} />
+            </button>
+            <div className="w-20 h-20 rounded-2xl bg-white border border-slate-200 mx-auto p-2 flex items-center justify-center mb-4 overflow-hidden">
+              <img src={itemToRemove.image} alt={itemToRemove.name} className="max-w-full max-h-full object-contain" onError={handleImageError} />
+            </div>
+            <h3 className="text-[18px] font-bold text-slate-900">{t('cart.removeItemTitle')}</h3>
+            <p className="text-[13px] text-slate-500 mt-1 mb-5">{t('cart.removeItemHint', { name: itemToRemove.name })}</p>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = itemToRemove;
+                  setItemToRemove(null);
+                  try {
+                    const pid = target.productId || target.id;
+                    if (pid) await addToWishlistApi(pid, target.marketplaceTab || resolvedShopTab);
+                    toast.success('Moved to wishlist');
+                  } catch (err) {
+                    toast.error(err?.message || 'Could not add to wishlist');
+                    return;
+                  }
+                  await removeLine(target);
+                }}
+                className="w-full h-12 rounded-2xl text-white font-bold text-[14px] flex items-center justify-center gap-2 active:scale-[0.98]"
+                style={{ background: accentHex }}
+              >
+                <Heart size={16} className="fill-white" /> {t('cart.moveToWishlist')}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const target = itemToRemove;
+                  setItemToRemove(null);
+                  await removeLine(target);
+                }}
+                className="w-full h-12 rounded-2xl bg-rose-50 text-rose-600 font-bold text-[14px] border border-rose-100 flex items-center justify-center gap-2 active:scale-[0.98]"
+              >
+                <Trash2 size={16} /> {t('cart.removeFromCart')}
+              </button>
+              <button type="button" onClick={() => setItemToRemove(null)} className="w-full h-10 text-slate-500 font-semibold text-[13px]">{t('auto.cancel')}</button>
+            </div>
           </div>
         </div>
       )}

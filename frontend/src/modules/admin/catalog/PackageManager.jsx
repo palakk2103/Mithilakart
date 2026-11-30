@@ -48,6 +48,8 @@ const PackageManager = () => {
   const [productResults, setProductResults] = useState([]);
   const [bulkText, setBulkText] = useState('');
   const [categories, setCategories] = useState([]);
+  const [catFilter, setCatFilter] = useState('');
+  const [catSearch, setCatSearch] = useState('');
 
   useEffect(() => {
     categoriesApi.getAll({ limit: 2000 }).then(({ data }) => setCategories(extractList(data).map(mapCategory))).catch(() => {});
@@ -265,14 +267,22 @@ const PackageManager = () => {
               </select>
             </div>
             <div className="md:col-span-2">
-              <label className={labelCls}>Show inside category</label>
+              <label className={labelCls}>Link to Category / Child Category</label>
+              <input
+                type="text"
+                value={catSearch}
+                onChange={(e) => setCatSearch(e.target.value)}
+                placeholder="Filter category or child category by name..."
+                className={`${inputCls} mb-2`}
+              />
               <select aria-label="Package category" className={inputCls} value={form.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
                 <option value="">— Not set (use the sold-as product's category) —</option>
                 {categoryPaths
                   .filter((c) => c.id === form.categoryId || !c.tabs.length || c.tabs.includes(form.marketplaceTab))
+                  .filter((c) => c.id === form.categoryId || !catSearch.trim() || c.path.toLowerCase().includes(catSearch.trim().toLowerCase()))
                   .map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
               </select>
-              <p className="text-[11px] text-slate-400 mt-1">Pick the child category, e.g. Mithila Vivah › Dwiragman. The package shows there and on the categories above it.</p>
+              <p className="text-[11px] text-slate-400 mt-1">Pick the child category (e.g. Mithila Vivah › Dwiragman). The package shows inside that child category and its parent categories.</p>
             </div>
             <div><label className={labelCls}>Full price — all items (₹)</label><input type="number" min="0" className={inputCls} value={form.fullPrice} onChange={(e) => set({ fullPrice: e.target.value })} placeholder="3500" /></div>
             <div><label className={labelCls}>Minimum package value (₹) — optional</label><input type="number" min="0" className={inputCls} value={form.minPriceAmount} onChange={(e) => set({ minPriceAmount: e.target.value })} placeholder="e.g. 1200 – 1500" /></div>

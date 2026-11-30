@@ -25,6 +25,12 @@ function createAdminHandlers(services) {
       const result = await services.users.list(req.query);
       return ApiResponse.paginated(res, result.items, result.meta);
     }),
+    createUser: asyncHandler(async (req, res) => {
+      return ApiResponse.created(res, await services.users.create(req.body));
+    }),
+    updateUser: asyncHandler(async (req, res) => {
+      return ApiResponse.success(res, await services.users.update(req.params.id, req.body));
+    }),
     getUser: asyncHandler(async (req, res) => {
       return ApiResponse.success(res, await services.users.getById(req.params.id));
     }),

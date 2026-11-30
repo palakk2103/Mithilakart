@@ -280,7 +280,7 @@ const DeliveryDashboard = () => {
             <Wallet size={16} className="text-emerald-400" />
             <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Cash in Hand (COD)</span>
           </div>
-          <p className="text-2xl font-black text-white">₹{deposited ? '0' : (dashboard?.completedDeliveries ? dashboard.completedDeliveries * 240 : 480)}</p>
+          <p className="text-2xl font-black text-white">₹{deposited ? '0' : Number(dashboard?.codDuesBalance ?? dashboard?.codCashInHand ?? 0).toLocaleString('en-IN')}</p>
           <p className="text-[10px] text-slate-400">Collected from cash deliveries today</p>
         </div>
         <button

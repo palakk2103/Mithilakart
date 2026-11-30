@@ -6,31 +6,45 @@ import { getRecentlyViewed } from '../../utils/recentlyViewed';
 import toast from 'react-hot-toast';
 import RailCard from './RailCard';
 import { addProductToCart } from '../../utils/cartUtils';
-import { removeFromWishlist } from '../../services/userApi';
-import useAccountStore from '../../../../store/useAccountStore';
+import useVendorStore from '../../../../store/useVendorStore';
 
-/** Wishlist rail: the item moves to the cart and leaves the wishlist. */
-export const MoveToCart = ({ item, accentHex, onMoved = () => {} }) => {
+const TAB_LABEL = {
+  mithilakart: 'Mithilakart',
+  mithilak: 'Mithilak',
+  quick_shop: 'Quick Shop',
+  groceries_fresh: 'Fresh & Groceries',
+};
+const TAB_TO_FLOW = {
+  mithilakart: 'mithilakart',
+  mithilak: 'mithilak',
+  quick_shop: 'quickshop',
+  groceries_fresh: 'freshgrocery',
+};
+
+/** Wishlist rail: smart Move to Cart — keeps item in wishlist, adds to its dedicated cart, and confirms only when destination differs from active cart. */
+export const MoveToCart = ({ item, currentTab, accentHex, onDifferentCartAdded }) => {
   const [busy, setBusy] = useState(false);
   const move = async (e) => {
     e.stopPropagation();
     if (busy) return;
     setBusy(true);
+    const destTab = item.marketplaceTab || currentTab || 'mithilakart';
     try {
-      await addProductToCart(item);
-      await removeFromWishlist(item.productId).catch(() => {});
-      useAccountStore.getState().removeFromWishlist?.(item.productId);
-      onMoved(item.productId);
-      toast.success('Moved to cart');
+      await addProductToCart({ ...item, marketplaceTab: destTab });
+      if (currentTab && destTab !== currentTab && typeof onDifferentCartAdded === 'function') {
+        onDifferentCartAdded(destTab);
+      } else {
+        toast.success('Added to your cart');
+      }
     } catch (err) {
-      if (err?.code !== 'LOGIN_REQUIRED') toast.error(err?.message || 'Could not move to cart');
+      if (err?.code !== 'LOGIN_REQUIRED') toast.error(err?.message || 'Could not add to cart');
     } finally {
       setBusy(false);
     }
   };
   return (
     <button type="button" onClick={move} disabled={busy} data-testid="move-to-cart" className="w-full h-8 rounded-lg text-white text-[12px] font-bold disabled:opacity-70" style={{ background: accentHex }}>
-      {busy ? 'Moving…' : 'Move to cart'}
+      {busy ? 'Adding…' : 'Move to cart'}
     </button>
   );
 };
@@ -56,11 +70,10 @@ const RailIcon = ({ railKey }) => {
   );
 };
 
-const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, onViewAll }) => {
+const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, onViewAll, onDifferentCartAdded }) => {
   const [active, setActive] = useState(0);
-  const [moved, setMoved] = useState(() => new Set());
   const tab = tabs ? tabs[Math.min(active, tabs.length - 1)] : null;
-  const list = (tab ? tab.items : items).filter((i) => !moved.has(i.productId));
+  const list = tab ? tab.items : items;
   const isWishlist = railKey === 'wishlist';
   if (!list.length) return null;
   const viewAll = () => onViewAll(railKey, tab?.key);
@@ -96,7 +109,7 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
             item={item}
             onOpen={onOpen}
             currentTab={marketplaceTab}
-            action={isWishlist ? <MoveToCart item={item} accentHex={accentHex} onMoved={(id) => setMoved((s) => new Set(s).add(id))} /> : null}
+            action={isWishlist ? <MoveToCart item={item} currentTab={marketplaceTab} accentHex={accentHex} onDifferentCartAdded={onDifferentCartAdded} /> : null}
           />
         ))}
       </div>
@@ -118,6 +131,7 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
 const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) => {
   const navigate = useNavigate();
   const [rails, setRails] = useState([]);
+  const [destPopupTab, setDestPopupTab] = useState(null);
 
   useEffect(() => {
     if (!marketplaceTab) return undefined;
@@ -133,6 +147,10 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) =
   const open = useCallback((item) => navigate('/product-detail', { state: { productId: item.productId, listingId: item.listingId, product: item } }), [navigate]);
 
   const viewAll = useCallback((railKey, sub) => {
+    if (railKey === 'wishlist') {
+      navigate('/profile/wishlist');
+      return;
+    }
     const params = new URLSearchParams({ tab: marketplaceTab });
     if (sub) params.set('sub', sub);
     navigate(`/picks/${railKey}?${params}`);
@@ -140,11 +158,64 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) =
 
   const shown = only ? rails.filter((r) => only.includes(r.key)) : rails;
   if (!shown.length) return null;
+  const destLabel = destPopupTab ? (TAB_LABEL[destPopupTab] || 'Mithilakart') : '';
   return (
     <div className="flex flex-col" style={{ gap: 'var(--cd-gap, 14px)' }} data-testid="cart-rails">
       {shown.map((r) => (
-        <Rail key={r.key} railKey={r.key} title={r.title} tabs={r.tabs} items={r.items} accentHex={accentHex} marketplaceTab={marketplaceTab} onOpen={open} onViewAll={viewAll} />
+        <Rail
+          key={r.key}
+          railKey={r.key}
+          title={r.title}
+          tabs={r.tabs}
+          items={r.items}
+          accentHex={accentHex}
+          marketplaceTab={marketplaceTab}
+          onOpen={open}
+          onViewAll={viewAll}
+          onDifferentCartAdded={(dTab) => setDestPopupTab(dTab)}
+        />
       ))}
+
+      {destPopupTab && (
+        <div className="fixed inset-0 z-[1200] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" onClick={() => setDestPopupTab(null)}>
+          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-white font-black" style={{ background: accentHex }}>
+              <ShoppingBag size={22} />
+            </div>
+            <div>
+              <h3 className="text-[17px] font-extrabold text-slate-900">Successfully Added!</h3>
+              <p className="text-[13px] text-slate-600 mt-1">
+                Your product has been added to your <span className="font-bold text-slate-900">{destLabel}</span> Cart.
+              </p>
+              <p className="inline-block mt-2.5 px-3 py-1 rounded-full bg-slate-100 text-[11.5px] font-bold text-slate-700">
+                Destination Cart: {destLabel}
+              </p>
+            </div>
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setDestPopupTab(null)}
+                className="flex-1 h-11 rounded-xl border border-slate-300 text-[13px] font-bold text-slate-700 bg-white active:scale-95"
+              >
+                Continue Shopping
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetFlow = TAB_TO_FLOW[destPopupTab] || 'mithilakart';
+                  setDestPopupTab(null);
+                  useVendorStore.getState().setActiveFlow(targetFlow);
+                  window.dispatchEvent(new Event('cartUpdated'));
+                }}
+                className="flex-1 h-11 rounded-xl text-white text-[13px] font-bold active:scale-95"
+                style={{ background: accentHex }}
+              >
+                View Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

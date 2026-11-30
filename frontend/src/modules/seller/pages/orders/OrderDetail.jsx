@@ -419,7 +419,15 @@ const OrderDetail = () => {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Status</span>
-                <StatusBadge status={order.payment?.status || 'pending'} size="sm" />
+                <StatusBadge
+                  status={
+                    String(order.payment?.method || order.paymentMethod || '').toLowerCase() === 'cod' &&
+                    String(order.status || '').toLowerCase() !== 'delivered'
+                      ? 'pending'
+                      : (order.payment?.status || 'pending')
+                  }
+                  size="sm"
+                />
               </div>
               {order.payment?.transactionId && (
                 <div className="flex justify-between text-sm">
@@ -442,7 +450,26 @@ const OrderDetail = () => {
       <OrderInvoiceModal
         isOpen={showInvoiceModal}
         onClose={() => setShowInvoiceModal(false)}
-        order={order}
+        order={{
+          ...order,
+          items: (order.products || order.items || []).map((p) => ({
+            ...p,
+            name: p.title || p.name,
+            quantity: p.qty ?? p.quantity ?? 1,
+            price: Number(p.price || 0),
+          })),
+          subtotal: (order.products || order.items || []).reduce(
+            (sum, p) => sum + Number(p.price || 0) * Number(p.qty ?? p.quantity ?? 1),
+            0
+          ),
+          total: Number(order.totalAmount ?? order.finalAmount ?? order.total ?? 0),
+          paymentMethod: order.payment?.method || order.paymentMethod || 'COD',
+          paymentStatus:
+            String(order.payment?.method || order.paymentMethod || '').toLowerCase() === 'cod' &&
+            String(order.status || '').toLowerCase() !== 'delivered'
+              ? 'Pending'
+              : (order.payment?.status || 'Pending'),
+        }}
       />
       <PackingSlipModal
         isOpen={showPackingSlipModal}

@@ -152,6 +152,7 @@ const MarketRoutes = () => {
         <Route path="/mithilak/category" element={<QuickShopSubcategory />} />
         <Route path="/mithilak" element={<Mithilak />} />
         <Route path="/mithilak/c/:categoryId" element={<CategoryLanding />} />
+        <Route path="/c/:categoryId" element={<CategoryLanding />} />
         {/* Purohit & Ritual Services (Mithilak tab only, frontend-only data) */}
         <Route path="/mithilak/puja" element={<PurohitServices />} />
         <Route path="/mithilak/puja/:ritualId" element={<PurohitRitual />} />
