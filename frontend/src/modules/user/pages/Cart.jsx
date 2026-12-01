@@ -701,7 +701,9 @@ const Cart = () => {
         open={activeModal === 'clear' || activeModal === 'move_all_wishlist'}
         mode={activeModal === 'clear' ? 'clear' : 'move_wishlist'}
         itemCount={effectiveItems.length}
+        currentCount={cartItems.length}
         isMerged={mergedTabs.length > 0}
+        accentHex={accentHex}
         onClose={() => setActiveModal(null)}
         onConfirm={async (scope) => {
           const isClear = activeModal === 'clear';

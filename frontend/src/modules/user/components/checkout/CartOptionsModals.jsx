@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Heart, RefreshCw, Bookmark, Gift, Trash2, Tag, TrendingDown, Bell,
   Share2, Download, HelpCircle, FileText, ShoppingBag, LogOut, ChevronRight,
@@ -324,46 +324,67 @@ export const CartBulkConfirmModal = ({
   open,
   mode, // 'clear' | 'move_wishlist'
   itemCount,
+  currentCount,
   isMerged,
+  accentHex = '#3E5A44',
   onClose,
   onConfirm, // (scope: 'current' | 'merged') => void
 }) => {
   const [scope, setScope] = useState('current');
+
+  useEffect(() => {
+    if (open) setScope('current');
+  }, [open]);
+
   if (!open) return null;
   const isClear = mode === 'clear';
+  const activeScope = isMerged ? scope : 'current';
+  const displayCount = activeScope === 'merged' ? itemCount : (currentCount ?? itemCount);
+  const countLabel = `${displayCount} product${displayCount === 1 ? '' : 's'}`;
 
   return (
     <div className="fixed inset-0 z-[1200] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4 border"
+        style={{ borderColor: `${accentHex}33` }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center gap-2 text-slate-900">
-          <AlertTriangle size={20} className={isClear ? 'text-rose-600' : 'text-blue-600'} />
+          <AlertTriangle size={20} className={isClear ? 'text-rose-600' : ''} style={isClear ? undefined : { color: accentHex }} />
           <h3 className="text-[17px] font-extrabold">{isClear ? 'Clear Cart?' : 'Move All to Wishlist?'}</h3>
         </div>
         <p className="text-[13.5px] text-slate-600 leading-snug">
           {isClear
-            ? `Are you sure you want to remove ${itemCount} products from your cart? This action cannot be undone.`
-            : `Move all ${itemCount} products to your Wishlist? These products will be removed from your current cart.`}
+            ? `Are you sure you want to remove all ${countLabel} from ${activeScope === 'merged' ? 'your entire merged collection' : 'your current cart'}? This action cannot be undone.`
+            : `Move all ${countLabel} to your Wishlist? These products will be removed from ${activeScope === 'merged' ? 'your entire merged collection' : 'your current cart'}.`}
         </p>
         {isMerged && (
           <div className="space-y-2 pt-1 text-[12.5px]">
-            <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
-              <input type="radio" name="bulk-scope" checked={scope === 'current'} onChange={() => setScope('current')} />
-              <span className="font-semibold text-slate-800">{isClear ? 'Clear current cart only' : 'Move current cart products only'}</span>
+            <label
+              className="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-colors"
+              style={scope === 'current' ? { borderColor: accentHex, background: `${accentHex}0f` } : { borderColor: '#e2e8f0' }}
+            >
+              <input type="radio" name="bulk-scope" checked={scope === 'current'} onChange={() => setScope('current')} style={{ accentColor: accentHex }} />
+              <span className="font-semibold text-slate-800">{isClear ? 'Clear current cart only.' : 'Move current cart products only.'}</span>
             </label>
-            <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
-              <input type="radio" name="bulk-scope" checked={scope === 'merged'} onChange={() => setScope('merged')} />
-              <span className="font-semibold text-slate-800">{isClear ? 'Clear entire merged collection' : 'Move all merged products'}</span>
+            <label
+              className="flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-colors"
+              style={scope === 'merged' ? { borderColor: accentHex, background: `${accentHex}0f` } : { borderColor: '#e2e8f0' }}
+            >
+              <input type="radio" name="bulk-scope" checked={scope === 'merged'} onChange={() => setScope('merged')} style={{ accentColor: accentHex }} />
+              <span className="font-semibold text-slate-800">{isClear ? 'Clear entire merged collection.' : 'Move all merged products.'}</span>
             </label>
           </div>
         )}
         <div className="flex gap-2.5 pt-1">
-          <button type="button" onClick={onClose} className="flex-1 h-11 rounded-xl border border-slate-300 text-[13.5px] font-bold text-slate-800">
+          <button type="button" onClick={onClose} className="flex-1 h-11 rounded-xl border border-slate-300 text-[13.5px] font-bold text-slate-800 hover:bg-slate-50">
             {isClear ? 'Keep Cart' : 'Cancel'}
           </button>
           <button
             type="button"
-            onClick={() => onConfirm(isMerged ? scope : 'current')}
-            className={`flex-1 h-11 rounded-xl border text-[13.5px] font-bold ${isClear ? 'border-rose-300 text-rose-600 bg-rose-50' : 'border-blue-600 bg-blue-600 text-white'}`}
+            onClick={() => onConfirm(activeScope)}
+            className={`flex-1 h-11 rounded-xl border text-[13.5px] font-bold transition-colors ${isClear ? 'border-rose-400 text-rose-700 bg-white hover:bg-rose-50' : 'text-white'}`}
+            style={isClear ? undefined : { background: accentHex, borderColor: accentHex }}
           >
             {isClear ? 'Clear Cart' : 'Move All'}
           </button>
