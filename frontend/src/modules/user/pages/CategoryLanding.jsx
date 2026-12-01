@@ -134,10 +134,10 @@ const CategoryLanding = () => {
   // Existing header category navigation (same data the active tab uses).
   useEffect(() => {
     let cancelled = false;
-    getHome(activeFlowKey).then((data) => { if (!cancelled) setHeaderChips(mapNavChips(data?.chips || [])); }).catch(() => {});
+    getHome(activeFlowKey).then((data) => { if (!cancelled) setHeaderChips(mapNavChips(data?.chips || [])); }).catch(() => { });
     getCategories({ commerceFlow: activeFlowKey })
       .then((data) => { if (!cancelled) setCategoryCards(mapMithilaCategoryCards(data)); })
-      .catch(() => {});
+      .catch(() => { });
     return () => { cancelled = true; };
   }, [activeFlowKey]);
 
@@ -228,7 +228,7 @@ const CategoryLanding = () => {
         else setStatus('error');
       });
     return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId, reloadKey]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
