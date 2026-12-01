@@ -244,12 +244,21 @@ class SellerProductService extends BaseService {
       }
     }
 
+    const prevPrice = Number(product.price || 0);
     const updated = await this.productRepository.updateById(productId, data);
     if (this.cacheService) {
       const langs = ['en', 'hi', 'mai'];
       langs.forEach((l) => this.cacheService.del(`cache:products:detail:${productId}:${l}`).catch(() => {}));
     }
     await this._syncListings(updated, listingOptions);
+    if (prevPrice > 0 && Number(updated?.price) > 0 && Number(updated.price) < prevPrice) {
+      eventBus.publish('product.price_dropped', {
+        productId: updated._id,
+        title: updated.title,
+        oldPrice: prevPrice,
+        newPrice: Number(updated.price),
+      });
+    }
     return updated;
   }
 

@@ -269,8 +269,17 @@ class ProductService extends BaseService {
       }
     }
 
+    const prevPrice = Number(existing.price || 0);
     const updated = await this.productRepository.updateById(id, data);
     await this._invalidateProductCache(id);
+    if (prevPrice > 0 && Number(updated?.price) > 0 && Number(updated.price) < prevPrice) {
+      eventBus.publish('product.price_dropped', {
+        productId: updated._id,
+        title: updated.title,
+        oldPrice: prevPrice,
+        newPrice: Number(updated.price),
+      });
+    }
     return updated;
   }
 

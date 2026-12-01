@@ -64,3 +64,11 @@ export const getSupportTickets = (params) => customerApi.get('/support/tickets',
 
 export const getAlreadyBought = (params = {}) =>
   customerApi.get('/users/me/you-buy/already-bought', { params });
+
+export const getPriceAlerts = () => customerApi.get('/users/me/price-alerts');
+
+export const subscribePriceAlert = (productId) =>
+  customerApi.post('/users/me/price-alerts', { productId });
+
+export const unsubscribePriceAlert = (productId) =>
+  customerApi.delete(`/users/me/price-alerts/${productId}`);

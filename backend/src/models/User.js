@@ -36,6 +36,13 @@ const userSchema = new mongoose.Schema(
       securityAlerts: { type: Boolean, default: true },
       newsletter: { type: Boolean, default: false },
     },
+    priceDropAlerts: [
+      {
+        productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+        subscribedPrice: { type: Number, default: 0 },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
     deletedAt: { type: Date, default: null },
   },
   {
