@@ -178,6 +178,13 @@ export const MergeCartsModal = ({
   const [step, setStep] = useState('select'); // 'select' | 'confirm'
   const [allowStandardConvert, setAllowStandardConvert] = useState(true);
 
+  useEffect(() => {
+    if (open) {
+      setSelected(initialSelected || []);
+      setStep('select');
+    }
+  }, [open, initialSelected]);
+
   if (!open) return null;
 
   const toggle = (tab) => {
