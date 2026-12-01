@@ -49,7 +49,7 @@ const getMithilakartHeaderBg = (category) => {
     case 'Stationery':
       return 'bg-[#C7D2FE]'; // Soft Indigo
     case 'Fashion':
-      return 'bg-[#FCA5A5]'; // Soft Red
+      return 'bg-[color:var(--mk-primary,#65B842)]'; // Keep Default Vibrant Green
     case 'Electrical':
       return 'bg-[#FEF08A]'; // Soft Yellow
     case 'You Buy':

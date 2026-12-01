@@ -122,7 +122,7 @@ const getMithilakartHeaderBg = (category) => {
     case 'Stationery':
       return 'bg-[#C7D2FE]'; // Soft Indigo
     case 'Fashion':
-      return 'bg-[#FCA5A5]'; // Soft Red
+      return 'bg-primary-green'; // Keep Mithilakart green instead of red
     case 'Electrical':
       return 'bg-[#FEF08A]'; // Soft Yellow
     case 'You Buy':
@@ -146,7 +146,7 @@ const getMithilakartActiveTextColor = (category) => {
     case 'Stationery':
       return 'text-[#3B4CA8]';
     case 'Fashion':
-      return 'text-[#B62626]';
+      return 'text-[color:var(--mk-primary,#6FAE4A)]';
     case 'Electrical':
       return 'text-[#9B7C16]';
     default:
