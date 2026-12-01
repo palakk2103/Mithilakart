@@ -12,6 +12,20 @@ import { getCategories, getNearbyProducts, getDeals, getProducts } from '../serv
 import { mapCategorySections, extractList, mapProductForCard } from '../utils/mappers';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
+import toast from 'react-hot-toast';
+
+const formatLocationLabel = (loc) => {
+  if (!loc) return 'your area';
+  if (typeof loc === 'string') return loc;
+  const parts = [loc.area || loc.locality || loc.landmark, loc.city, loc.state, loc.pincode].filter(Boolean);
+  if (loc.formattedAddress) return loc.formattedAddress;
+  if (loc.address) return loc.address;
+  if (parts.length) return parts.join(', ');
+  if (loc.latitude != null && loc.longitude != null) {
+    return `${Number(loc.latitude).toFixed(3)}, ${Number(loc.longitude).toFixed(3)}`;
+  }
+  return 'your area';
+};
 
 const parseQuickShopPrice = (value) => {
   const n = parseInt(String(value ?? '').replace(/,/g, ''), 10);
