@@ -278,11 +278,18 @@ const CategoryLanding = () => {
     openMithilaListing(navigate, { id: categoryId, name: landing?.category?.name });
   };
 
+  const accentVar = isMithilakRoute ? 'var(--ml-primary,#207C8A)' : 'var(--mk-primary,#65B842)';
+
   return (
-    <div className="bg-[#F5F9FA] min-h-screen select-none pb-24" data-testid="category-landing">
+    <div
+      className={`${isMithilakRoute ? 'bg-[#F5F9FA]' : 'bg-[#F6F8F3]'} min-h-screen select-none pb-24`}
+      style={isMithilakRoute ? undefined : { '--ml-primary': 'var(--mk-primary,#65B842)' }}
+      data-testid="category-landing"
+    >
       <MithilaHeaderChips
         chips={headerChips}
         isChipActive={isChipActive}
+        themeVar={accentVar}
         onSelect={(chip) => {
           const id = String(chip?.id || '').toLowerCase();
           const key = String(chip?.rawLabel || chip?.label || '').trim().toLowerCase();

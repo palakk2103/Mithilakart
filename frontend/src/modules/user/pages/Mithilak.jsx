@@ -177,11 +177,13 @@ const MithilaBoughtCard = ({ deal, ...rest }) => <MithilaDealCard prod={deal} {.
 // Mithilakart tab (thumbnail + name side by side), in Mithilak teal.
 // Colours are mixed from the Mithilak tab theme colour (--ml-primary), so they
 // follow whatever theme admin sets for the tab.
+const makeTabPalette = (accent) => ({
+  bg: `color-mix(in srgb, ${accent} 10%, white)`,
+  line: accent,
+  idleFill: `color-mix(in srgb, ${accent} 18%, white)`,
+  idleLine: `color-mix(in srgb, ${accent} 55%, white)`,
+});
 const ML = 'var(--ml-primary,#207C8A)';
-const TAB_BG = `color-mix(in srgb, ${ML} 10%, white)`;         // bar + selected tab fill (same, so they merge)
-const TAB_LINE = ML;                                            // selected tab outline — theme colour
-const TAB_IDLE_FILL = `color-mix(in srgb, ${ML} 18%, white)`;  // unselected tab fill
-const TAB_IDLE_LINE = `color-mix(in srgb, ${ML} 55%, white)`;  // unselected tab outline
 const TAB_EDGE_W = 16;              // width of each slanted side
 const TAB_W = 116;                  // every tab is the same width
 const TAB_PAD_X = 8;                // inner left/right space of each tab
@@ -208,12 +210,13 @@ const FolderEdge = ({ h, fill, stroke, mirror }) => {
   );
 };
 
-const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, ...rest }) => {
+const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, palette, accent = ML, ...rest }) => {
   const DynamicIcon = getHeaderChipIcon(chip.iconKey);
   const label = chip.label ? tName(chip.label) : chip.rawLabel;
   const h = active ? 50 : 44;
-  const fill = active ? TAB_BG : TAB_IDLE_FILL;
-  const stroke = active ? TAB_LINE : TAB_IDLE_LINE;
+  const p = palette || makeTabPalette(accent);
+  const fill = active ? p.bg : p.idleFill;
+  const stroke = active ? p.line : p.idleLine;
   return (
     <button
       type="button"
@@ -231,11 +234,11 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, ..
         <FolderEdge h={h} fill={fill} stroke={stroke} />
         <span className="flex-1 -mx-px" style={{ backgroundColor: fill, borderTop: `1px solid ${stroke}` }} />
         <FolderEdge h={h} fill={fill} stroke={stroke} mirror />
-        {!active && <span className="absolute left-0 right-0 bottom-0 h-px" style={{ backgroundColor: TAB_LINE }} />}
+        {!active && <span className="absolute left-0 right-0 bottom-0 h-px" style={{ backgroundColor: p.line }} />}
       </span>
 
       <span className="relative h-full w-full flex items-center gap-1.5" style={{ paddingLeft: TAB_PAD_X, paddingRight: TAB_PAD_X }}>
-        <span className="w-[30px] h-[30px] rounded-[9px] overflow-hidden flex items-center justify-center flex-shrink-0 text-[color:var(--ml-primary,#207C8A)] [&_svg]:w-[18px] [&_svg]:h-[18px]">
+        <span className="w-[30px] h-[30px] rounded-[9px] overflow-hidden flex items-center justify-center flex-shrink-0 [&_svg]:w-[18px] [&_svg]:h-[18px]" style={{ color: accent }}>
           {icon ? (
             icon
           ) : chip.imageUrl ? (
@@ -257,7 +260,8 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, ..
   );
 };
 
-export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null }) => {
+export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, themeVar = ML }) => {
+  const palette = makeTabPalette(themeVar);
   const { t } = useTranslation();
   const rowRef = useRef(null);
   const moreBtnRef = useRef(null);
@@ -327,7 +331,7 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null }) => 
     <>
       <div
         className="sticky top-[var(--mobile-header-height,170px)] md:top-[var(--desktop-header-height,57px)] z-40 pt-1 transition-all duration-200"
-        style={{ backgroundColor: TAB_BG }}
+        style={{ backgroundColor: palette.bg }}
       >
         <div ref={rowRef} className="relative overflow-x-auto no-scrollbar" style={{ WebkitOverflowScrolling: 'touch' }}>
           {/* Folder-tab strip: the bottom line is the "panel" edge the active tab opens into */}
@@ -336,6 +340,8 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null }) => 
               <MithilaChip
                 key={chip.id}
                 chip={chip}
+                palette={palette}
+                accent={themeVar}
                 active={Boolean(isChipActive && isChipActive(chip))}
                 onClick={(e) => {
                   e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
@@ -346,6 +352,8 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null }) => 
             {hidden.length > 0 && (
               <MithilaChip
                 buttonRef={moreBtnRef}
+                palette={palette}
+                accent={themeVar}
                 chip={{ id: 'more', label: t('common.more') }}
                 active={Boolean(isChipActive && hidden.some((c) => isChipActive(c)))}
                 icon={<MoreHorizontal size={22} />}
