@@ -260,8 +260,8 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, pa
   );
 };
 
-export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, themeVar = ML }) => {
-  const palette = makeTabPalette(themeVar);
+export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, themeVar = ML, paletteOverride = null }) => {
+  const palette = paletteOverride || makeTabPalette(themeVar);
   const { t } = useTranslation();
   const rowRef = useRef(null);
   const moreBtnRef = useRef(null);

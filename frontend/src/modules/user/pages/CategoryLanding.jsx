@@ -278,18 +278,22 @@ const CategoryLanding = () => {
     openMithilaListing(navigate, { id: categoryId, name: landing?.category?.name });
   };
 
-  const accentVar = isMithilakRoute ? 'var(--ml-primary,#207C8A)' : 'var(--mk-primary,#65B842)';
+  const accentVar = isMithilakRoute ? 'var(--ml-primary,#207C8A)' : 'var(--mk-dark,#3E5A44)';
+  const mithilakartTabPalette = isMithilakRoute
+    ? null
+    : { bg: '#EEF6E8', line: '#8DB27A', idleFill: '#E0EED4', idleLine: '#C6DDB3' };
 
   return (
     <div
       className={`${isMithilakRoute ? 'bg-[#F5F9FA]' : 'bg-[#F6F8F3]'} min-h-screen select-none pb-24`}
-      style={isMithilakRoute ? undefined : { '--ml-primary': 'var(--mk-primary,#65B842)' }}
+      style={isMithilakRoute ? undefined : { '--ml-primary': 'var(--mk-dark,#3E5A44)' }}
       data-testid="category-landing"
     >
       <MithilaHeaderChips
         chips={headerChips}
         isChipActive={isChipActive}
         themeVar={accentVar}
+        paletteOverride={mithilakartTabPalette}
         onSelect={(chip) => {
           const id = String(chip?.id || '').toLowerCase();
           const key = String(chip?.rawLabel || chip?.label || '').trim().toLowerCase();
