@@ -1,7 +1,7 @@
 {
   "name": "mithilakart-backend",
   "version": "0.1.0",
-  "description": "Mithilakart API \u2014 Phase 10 production hardening",
+  "description": "Mithilakart API — Phase 10 production hardening",
   "main": "src/server.js",
   "scripts": {
     "start": "node init && node src/server.js",
@@ -65,5 +65,8 @@
     "nodemon": "^3.1.9",
     "pino-pretty": "^13.0.0",
     "supertest": "^7.0.0"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true
   }
 }
