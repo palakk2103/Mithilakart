@@ -11,7 +11,6 @@ import StillImg3 from '../../../../../assets/StillSection/StillImages3.jpg';
 import StillImg4 from '../../../../../assets/StillSection/StillImages4.png';
 import AddToCartButton from '../../common/AddToCartButton';
 import WishlistHeart from '../../common/WishlistHeart';
-import ShareButton from '../../common/ShareButton';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
 
 // Custom header flower matching Mithila art
@@ -214,8 +213,8 @@ const BestQuality = ({ items = [], horizontal = false }) => {
             >
               {/* Image Container with Custom Arch Aspect Ratio */}
               <div className="relative w-full aspect-[16/17] flex items-center justify-center">
-                <WishlistHeart product={product} className="absolute top-2 right-2 z-20" />
-                <ShareButton product={product} size={11} className="absolute top-10 right-2 z-20 !w-7 !h-7" />
+                {/* Wishlist heart lives in the empty top-left corner OUTSIDE the arch, so it never covers the photo. */}
+                <WishlistHeart product={product} size={13} className="absolute top-0 left-0 z-20 !w-6 !h-6" />
                 {/* Arch Clipped Background & Image */}
                 <div
                   className="absolute left-[5%] right-[5%] top-[5%] bottom-[8.5%] overflow-hidden rounded-t-full shadow-inner flex items-center justify-center p-1.5 group-hover:scale-[1.02] transition-transform duration-300"
