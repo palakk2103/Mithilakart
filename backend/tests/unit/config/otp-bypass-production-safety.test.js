@@ -12,7 +12,7 @@
 
 const ORIGINAL_ENV = { ...process.env };
 
-function loadConfigWithEnv(envOverrides) {
+function loadConfigWithEnv(_envOverrides) {
   let config;
   jest.isolateModules(() => {
     // eslint-disable-next-line global-require

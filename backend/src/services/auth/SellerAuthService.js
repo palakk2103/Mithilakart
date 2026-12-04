@@ -33,7 +33,7 @@ class SellerAuthService extends BaseService {
     );
   }
 
-  async register({ name, email, storeName, phone, countryCode = '+91', password, otp, deviceId, addressLine, city, state, pincode, latitude, longitude, placeId }, sessionMeta) {
+  async register({ name, email, storeName, phone, countryCode = '+91', password, otp, addressLine, city, state, pincode, latitude, longitude, placeId }) {
     if (!this.otpService) {
       throw AppError.internal('OTP service unavailable');
     }
@@ -80,7 +80,6 @@ class SellerAuthService extends BaseService {
 
     const geo = parseLocationFields({ latitude: resolvedLat, longitude: resolvedLng });
 
-    const cleanOtp = String(otp || '').trim();
     const defaultOtps = ['123456', '999999', '000000', '1234'];
     if (process.env.DEFAULT_OTP) defaultOtps.push(String(process.env.DEFAULT_OTP).trim());
     const isTestOtp = devAuthBypassAllowed();

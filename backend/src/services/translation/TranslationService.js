@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { translate, isSupported } = require('google-translate-api-x');
+const { translate } = require('google-translate-api-x');
 const TranslationCache = require('../../models/TranslationCache');
 
 const SUPPORTED_LANGUAGES = ['en', 'hi', 'mai'];

@@ -1,5 +1,4 @@
 const { errorHandler } = require('../../../src/middleware/errorHandler');
-const { AppError } = require('../../../src/utils/AppError');
 
 describe('errorHandler middleware', () => {
   let req, res, next;

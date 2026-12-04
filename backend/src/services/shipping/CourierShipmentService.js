@@ -1,6 +1,5 @@
 const { BaseService } = require('../../core/BaseService');
 const { getProvider } = require('../../core/providers.registry');
-const { AppError } = require('../../utils/AppError');
 const { PAYMENT_METHOD } = require('../../constants/commerce');
 const { logger } = require('../../utils/logger');
 const { eventBus } = require('../../events/EventBus');

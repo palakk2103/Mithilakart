@@ -117,7 +117,6 @@ function buildQuickCommerceContext() {
 
   // ── In-memory stores ──
   const orders = {};
-  const orderItems = {};
   const orderTracking = [];
   const orderStatusHistory = [];
   const assignments = {};
@@ -260,7 +259,7 @@ function buildQuickCommerceContext() {
       return a;
     }),
     updateById: jest.fn(async (id, patch) => {
-      for (const [oid, a] of Object.entries(assignments)) {
+      for (const a of Object.values(assignments)) {
         if (a._id === id) {
           Object.assign(a, patch);
           return a;
@@ -726,7 +725,7 @@ describe('E2E Quick Commerce — Full Pipeline', () => {
   });
 
   it('12. Delivery partner can update location', async () => {
-    const result = await ctx.deliveryOrderService.updateLocation(ctx.partnerId, {
+    await ctx.deliveryOrderService.updateLocation(ctx.partnerId, {
       latitude: 28.6200,
       longitude: 77.2100,
     });

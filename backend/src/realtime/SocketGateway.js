@@ -276,7 +276,7 @@ function initSocketGateway(httpServer, container) {
         try {
           const o = await orderRepository.findById(orderId);
           if (o?.userId) targetUserId = o.userId;
-        } catch {}
+        } catch { /* best effort: no target user if the order lookup fails */ }
       }
       if (targetUserId) {
         io.to(roomCustomer(String(targetUserId))).emit('delivery_otp', payload);

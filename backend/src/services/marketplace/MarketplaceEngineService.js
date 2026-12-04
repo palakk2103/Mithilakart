@@ -7,7 +7,6 @@ const {
 } = require('../../constants/marketplace');
 const {
   normalizeMarketplaceTab,
-  deliveryTypeForTab,
 } = require('../../utils/marketplaceTab');
 
 class MarketplaceEngineService extends BaseService {
@@ -60,7 +59,6 @@ class MarketplaceEngineService extends BaseService {
 
   validateListingCommercialFields(tab, { price, mrp, deliveryPromiseMinutes }) {
     const normalized = normalizeMarketplaceTab(tab);
-    const deliveryType = deliveryTypeForTab(normalized);
 
     if (price == null || mrp == null || Number(price) < 0 || Number(mrp) < 0) {
       throw AppError.validation('price and mrp are required');

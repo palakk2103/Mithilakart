@@ -126,8 +126,8 @@ describe('Mithilakart Comprehensive Business Flows & Requirements Certification'
       const prodB1 = addProduct(harness, seller1._id, { _id: 'prod-B1', catalogKey: 'KEY-B', stock: 10 });
       // Seller 1 does NOT have Product C!
 
-      const prodA2 = addProduct(harness, seller2._id, { _id: 'prod-A2', catalogKey: 'KEY-A', stock: 10 });
-      const prodB2 = addProduct(harness, seller2._id, { _id: 'prod-B2', catalogKey: 'KEY-B', stock: 10 });
+      addProduct(harness, seller2._id, { _id: 'prod-A2', catalogKey: 'KEY-A', stock: 10 });
+      addProduct(harness, seller2._id, { _id: 'prod-B2', catalogKey: 'KEY-B', stock: 10 });
       const prodC2 = addProduct(harness, seller2._id, { _id: 'prod-C2', catalogKey: 'KEY-C', stock: 10 });
 
       // Enable cross-seller substitution so candidates can match by catalogKey
@@ -218,9 +218,9 @@ describe('Mithilakart Comprehensive Business Flows & Requirements Certification'
       const s4 = harness.addSeller({ _id: 's4', latitude: 28.640, longitude: 77.235 }); // ~3.6km
 
       const p1 = addProduct(harness, s1._id, { catalogKey: 'ITEM-X', stock: 5 });
-      const p2 = addProduct(harness, s2._id, { catalogKey: 'ITEM-X', stock: 5 });
-      const p3 = addProduct(harness, s3._id, { catalogKey: 'ITEM-X', stock: 5 });
-      const p4 = addProduct(harness, s4._id, { catalogKey: 'ITEM-X', stock: 5 });
+      addProduct(harness, s2._id, { catalogKey: 'ITEM-X', stock: 5 });
+      addProduct(harness, s3._id, { catalogKey: 'ITEM-X', stock: 5 });
+      addProduct(harness, s4._id, { catalogKey: 'ITEM-X', stock: 5 });
 
       harness.configService.resolve = jest.fn().mockResolvedValue({
         ...harness.configService.buildSnapshot({}),
@@ -273,7 +273,7 @@ describe('Mithilakart Comprehensive Business Flows & Requirements Certification'
       const warehouse = harness.addSeller({ _id: 'central-warehouse', isWarehouse: true });
 
       const p1 = addProduct(harness, s1._id, { catalogKey: 'ITEM-Y', stock: 5 });
-      const pW = addProduct(harness, warehouse._id, { catalogKey: 'ITEM-Y', stock: 50 });
+      addProduct(harness, warehouse._id, { catalogKey: 'ITEM-Y', stock: 50 });
 
       harness.configService.resolve = jest.fn().mockResolvedValue({
         ...harness.configService.buildSnapshot({}),

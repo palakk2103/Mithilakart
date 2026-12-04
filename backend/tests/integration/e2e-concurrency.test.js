@@ -22,7 +22,7 @@ const {
   PAYMENT_STATUS,
 } = require('../../src/constants/commerce');
 const { ASSIGNMENT_STATUS } = require('../../src/constants/delivery');
-const { eventBus } = require('../../src/events/EventBus');
+require('../../src/events/EventBus'); // loaded for its side effects
 
 // ─── helpers ────────────────────────────────────────────────────────────────────
 
@@ -170,7 +170,6 @@ function buildConcurrencyContext({ orderOverrides = {} } = {}) {
   };
 
   // Simulate atomic acceptByOrderId
-  let acceptLock = false;
   const deliveryAssignmentRepository = {
     findByOrderId: jest.fn(async (oid) => assignments[oid] || null),
     create: jest.fn(async (data) => {
@@ -191,7 +190,7 @@ function buildConcurrencyContext({ orderOverrides = {} } = {}) {
       return a;
     }),
     updateById: jest.fn(async (id, patch) => {
-      for (const [oid, a] of Object.entries(assignments)) {
+      for (const a of Object.values(assignments)) {
         if (a._id === id) { Object.assign(a, patch); return a; }
       }
       return null;

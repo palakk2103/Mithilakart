@@ -40,7 +40,7 @@ class DeliveryOtpService extends BaseService {
 
     if (devAuthBypassAllowed() && defaultOtps.includes(cleanOtp)) {
       if (stored) {
-        try { await this.redis.del(key); } catch {}
+        try { await this.redis.del(key); } catch { /* the code is already accepted; a failed cleanup is harmless */ }
       }
       return true;
     }

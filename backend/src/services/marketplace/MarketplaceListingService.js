@@ -3,7 +3,6 @@ const { AppError } = require('../../utils/AppError');
 const { PRODUCT_STATUS } = require('../../constants/catalog');
 const {
   LISTING_STATUS,
-  MARKETPLACE_TABS,
 } = require('../../constants/marketplace');
 const {
   normalizeMarketplaceTab,

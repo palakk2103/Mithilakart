@@ -196,7 +196,7 @@ class PlatformConfigService extends BaseService {
     return this._computeDeliveryChargeFromConfig(config, subtotal, pincode);
   }
 
-  _computeDeliveryChargeSync(subtotal, pincode) {
+  _computeDeliveryChargeSync(subtotal, _pincode) {
     // Fallback for sync callers — uses defaults only
     const threshold = DEFAULT_PLATFORM_SETTINGS.freeShippingThreshold;
     const base = DEFAULT_PLATFORM_SETTINGS.defaultDeliveryCharge;

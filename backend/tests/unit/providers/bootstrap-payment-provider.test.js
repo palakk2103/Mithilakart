@@ -13,7 +13,7 @@
  * mock payment provider under NODE_ENV=production.
  */
 
-function loadBootstrapWithEnv(envOverrides) {
+function loadBootstrapWithEnv(_envOverrides) {
   let bootstrapProviders;
   jest.isolateModules(() => {
     // eslint-disable-next-line global-require

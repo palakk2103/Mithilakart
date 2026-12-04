@@ -1,7 +1,7 @@
 const express = require('express');
 const Joi = require('joi');
 const { validateBody, validateParams } = require('../../middleware/validate');
-const { objectIdSchema, idOrOrderNumberSchema } = require('../../validators/common.validator');
+const { idOrOrderNumberSchema } = require('../../validators/common.validator');
 const { requireDeliveryContext } = require('../../helpers/deliveryScope');
 const { requireApprovedPartner } = require('../../middleware/authMiddleware');
 

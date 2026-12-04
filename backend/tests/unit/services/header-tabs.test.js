@@ -64,7 +64,7 @@ describe('Header Tabs Configuration', () => {
       const mockTabs = [{ id: 'freshgrocery', label: 'Fresh', enabled: true }];
       platformSettingRepository.updateById.mockResolvedValue({ _id: 'setting-id-1', value: mockTabs });
 
-      const result = await service.updateHeaderTabs(mockTabs, 'admin-1');
+      await service.updateHeaderTabs(mockTabs, 'admin-1');
       expect(platformSettingRepository.updateById).toHaveBeenCalledWith('setting-id-1', {
         value: mockTabs,
         updatedBy: 'admin-1',

@@ -41,7 +41,6 @@ class DeliveryAuthService extends BaseService {
       throw AppError.conflict('Delivery partner already registered with this phone number');
     }
 
-    const cleanOtp = String(payload.otp || '').trim();
     const defaultOtps = ['123456', '999999', '000000', '1234'];
     if (process.env.DEFAULT_OTP) defaultOtps.push(String(process.env.DEFAULT_OTP).trim());
     const isTestOtp = devAuthBypassAllowed();
@@ -88,7 +87,6 @@ class DeliveryAuthService extends BaseService {
 
     let partner = await this.deliveryPartnerRepository.findByPhone(phone, countryCode);
 
-    const cleanOtp = String(otp || '').trim();
     const defaultOtps = ['123456', '999999', '000000', '1234'];
     if (process.env.DEFAULT_OTP) defaultOtps.push(String(process.env.DEFAULT_OTP).trim());
     const isTestOtp = devAuthBypassAllowed();
