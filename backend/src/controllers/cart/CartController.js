@@ -8,7 +8,7 @@ const { AppError } = require('../../utils/AppError');
 class CartController extends BaseController {
   constructor(cartService) {
     super(cartService);
-    this.bindMethods(['getCart', 'addItem', 'updateItem', 'removeItem', 'clearCart', 'recommendations', 'recommendationRail']);
+    this.bindMethods(['getCart', 'addItem', 'updateItem', 'removeItem', 'clearCart', 'recommendations', 'recommendationRail', 'createShare', 'getShare', 'revokeShare']);
   }
 
   _resolveCartContext(req, res) {
@@ -163,6 +163,24 @@ class CartController extends BaseController {
     if (await this._guestGate(req, req.user?.id || null)) throw this._loginRequiredError();
     const { userId, sessionId } = this._resolveCartContext(req, res);
     const data = await this.service.clearCart({ userId, sessionId, ...this._tabOf(req) });
+    return ApiResponse.success(res, data);
+  });
+
+  /** Short share link for the logged-in customer's cart(s). */
+  createShare = asyncHandler(async (req, res) => {
+    const data = await this.service.createShare({ userId: req.user?.id || null, tabs: req.body?.tabs || [] });
+    return ApiResponse.success(res, data);
+  });
+
+  /** Public: open a shared list by its token. */
+  getShare = asyncHandler(async (req, res) => {
+    const data = await this.service.getShare(req.params.token);
+    return ApiResponse.success(res, data);
+  });
+
+  /** Owner turns the link off. */
+  revokeShare = asyncHandler(async (req, res) => {
+    const data = await this.service.revokeShare({ userId: req.user?.id || null, token: req.params.token });
     return ApiResponse.success(res, data);
   });
 }

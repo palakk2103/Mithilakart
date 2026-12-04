@@ -1,10 +1,8 @@
-import CartQtyControl from '../components/common/CartQtyControl';
+import MithilaProductCard from '../components/common/MithilaProductCard';
 import SeasonalHero from '../../../shared/components/SeasonalHero';
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import ShareButton from '../components/common/ShareButton';
-import useWishlistToggle from '../hooks/useWishlistToggle';
-import { ShoppingBag, Sparkles, Gift, Monitor, Gem, Shirt, Gamepad2, BookOpen, Zap, ChevronRight, MoreHorizontal, Heart, Star } from 'lucide-react';
+import { ShoppingBag, Sparkles, Gift, Monitor, Gem, Shirt, Gamepad2, BookOpen, Zap, ChevronRight, MoreHorizontal } from 'lucide-react';
 import SEO from '../../../shared/components/SEO';
 import { getHeaderChipIcon } from '../../../shared/constants/headerChipIcons';
 import lazyWithRetry from '../../../shared/utils/lazyWithRetry';
@@ -120,131 +118,27 @@ const CategoryChip = ({ cat, active, onClick, buttonRef, ...rest }) => {
   );
 };
 
-// Mithila Decorative Corner Flower
-const CornerFlower = () => (
-  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-[10px] h-[10px] md:w-[13px] md:h-[13px] opacity-85 select-none pointer-events-none">
-    <path d="M12 2C13 4.5 13 4.5 12 7C11 4.5 11 4.5 12 2Z" fill="#65B842" />
-    <path d="M12 22C13 19.5 13 19.5 12 17C11 19.5 11 19.5 12 22Z" fill="#65B842" />
-    <path d="M2 12C4.5 13 4.5 13 7 12C4.5 11 4.5 11 2 12Z" fill="#65B842" />
-    <path d="M22 12C19.5 13 19.5 13 17 12C19.5 11 19.5 11 22 12Z" fill="#65B842" />
-    <circle cx="12" cy="8.5" r="2.2" fill="#E67E22" />
-    <circle cx="12" cy="15.5" r="2.2" fill="#E67E22" />
-    <circle cx="8.5" cy="12" r="2.2" fill="#E67E22" />
-    <circle cx="15.5" cy="12" r="2.2" fill="#E67E22" />
-    <circle cx="12" cy="12" r="2.4" fill="#D35400" />
-    <circle cx="12" cy="12" r="0.8" fill="#FFF" />
-  </svg>
-);
-
-// Mithila Bottom Flourish Divider
-const CardBottomDivider = () => (
-  <div className="w-full flex items-center justify-center my-1 select-none pointer-events-none">
-    <svg viewBox="0 0 120 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-[65px] md:w-[85px] h-auto">
-      <path d="M45 12 C35 14, 20 15, 10 12" stroke="#65B842" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      <path d="M35 13 C34 11, 31 11, 30 12.5" fill="#65B842" />
-      <circle cx="32" cy="14.5" r="1.2" fill="#D35400" />
-      <path d="M75 12 C85 14, 100 15, 110 12" stroke="#65B842" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      <path d="M85 13 C86 11, 89 11, 90 12.5" fill="#65B842" />
-      <circle cx="88" cy="14.5" r="1.2" fill="#D35400" />
-      <circle cx="60" cy="12" r="3.5" fill="#E67E22" />
-      <circle cx="60" cy="5.5" r="2.2" fill="#D35400" />
-      <circle cx="60" cy="18.5" r="2.2" fill="#D35400" />
-      <circle cx="53.5" cy="12" r="2.2" fill="#D35400" />
-      <circle cx="66.5" cy="12" r="2.2" fill="#D35400" />
-    </svg>
-  </div>
-);
-
-// Styled Product Card matching the reference image layout and structure
+// Home's deal tile = the shared product card (same size/spacing on every page).
+// `deal` is the home-section shape: display fields on the deal, the real product on deal.product.
 const TodaysDealCard = React.memo(({ deal, onNavigate, onAddToCart, ctaLabel, ctaDisabled = false }) => {
-  const { t } = useTranslation();
-  const { isWishlisted: checkWishlisted, toggle: toggleWishlist } = useWishlistToggle();
-  const wishlistTarget = deal.product?.id || deal.product?.productId ? deal.product : deal;
-  const isWishlisted = checkWishlisted(wishlistTarget);
-  const title = deal.title || deal.name;
-  const brand = deal.product?.brand || 'MITHILAKART';
-  const price = deal.product?.price ?? deal.price;
-  const mrp = deal.product?.mrp;
-  const discount = deal.product?.discount || (mrp && price && mrp > price ? `${Math.round(((mrp - price) / mrp) * 100)}% OFF` : null);
-  const rating = deal.product?.rating || deal.product?.ratingAvg || 4.6;
-
+  const p = deal.product;
+  const target = p?.id || p?.productId ? p : deal;
   return (
-    <div
-      onClick={() => onNavigate(deal)}
-      className="flex flex-col cursor-pointer group w-full h-full relative bg-[#FFFDF9] border border-[#EADCC9]/70 rounded-[18px] md:rounded-[24px] p-2 md:p-3 shadow-[0_2px_8px_rgba(61,35,20,0.015)] hover:shadow-[0_6px_18px_rgba(61,35,20,0.04)] hover:border-[#3E5A44]/35 transition-all duration-300 transform select-none justify-between"
-    >
-      {/* Inner Decorative Dashed Border */}
-      <div className="absolute inset-0.5 md:inset-1 pointer-events-none border border-dashed border-[#D35400]/20 rounded-[15px] md:rounded-[20px]" />
-
-      {/* Corner Ornaments */}
-      <div className="absolute top-0.5 left-0.5 md:top-1 md:left-1 z-10"><CornerFlower /></div>
-      <div className="absolute top-0.5 right-0.5 md:top-1 md:right-1 z-10"><CornerFlower /></div>
-      <div className="absolute bottom-0.5 left-0.5 md:bottom-1 md:left-1 z-10"><CornerFlower /></div>
-      <div className="absolute bottom-0.5 right-0.5 md:bottom-1 md:right-1 z-10"><CornerFlower /></div>
-
-      {/* Product Image Section */}
-      <div className="relative aspect-square rounded-[14px] md:rounded-[18px] overflow-hidden bg-white/50 border border-[#EADCC9]/40 p-1">
-        <img
-          src={deal.img}
-          alt={title}
-          className="w-full h-full object-cover rounded-[11px] md:rounded-[15px] group-hover:scale-[1.04] transition-transform duration-500"
-          loading="lazy" onError={handleImageError} />
-
-        <ShareButton product={wishlistTarget} size={11} className="absolute top-9 right-1.5 md:top-11 md:right-2 z-10 !w-6 !h-6 md:!w-7 md:!h-7" />
-        {/* Wishlist Heart Button */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist({ ...wishlistTarget, image: wishlistTarget.image || deal.img, title: wishlistTarget.title || title });
-          }}
-          className="absolute top-1.5 right-1.5 md:top-2 md:right-2 w-6 h-6 md:w-7 md:h-7 rounded-full bg-white/90 backdrop-blur-xs shadow-sm flex items-center justify-center text-slate-700 hover:text-red-500 z-10 transition-all duration-200 active:scale-85"
-        >
-          <Heart
-            size={11}
-            className={`transition-colors ${isWishlisted ? 'fill-red-500 stroke-red-500 text-red-500' : 'stroke-[#3F2A20] fill-none'}`}
-          />
-        </button>
-
-        {/* Discount Badge */}
-        {discount && (
-          <div className="absolute top-1.5 left-1.5 bg-[#3E5A44] text-white text-[7.5px] md:text-[8.5px] font-black px-1.5 py-0.5 rounded shadow-2xs leading-none z-10">
-            {tName(discount)}
-          </div>
-        )}
-
-        {/* Rating Badge */}
-        {rating > 0 && (
-          <div className="absolute bottom-1 left-1 md:bottom-2 md:left-2 flex items-center gap-0.5 bg-white/95 backdrop-blur-xs px-1.5 py-0.5 rounded-[4px] shadow-xs border border-[#EADCC9]/30">
-            <span className="text-[8px] md:text-[9.5px] font-black text-slate-800">{rating}</span>
-            <Star size={7} fill="currentColor" className="text-amber-500 stroke-none" />
-          </div>
-        )}
-      </div>
-
-      {/* Details Section */}
-      <div className="pt-2 pb-0.5 px-0.5 relative z-10 flex flex-col justify-between flex-1">
-        <div>
-          <span className="text-slate-400 text-[8.5px] md:text-[9.5px] font-bold block uppercase tracking-wider">{brand}</span>
-          <h3 className="text-[11px] md:text-[13px] font-black text-[#3F2A20] line-clamp-1 leading-tight mt-0.5">
-            {title}
-          </h3>
-
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-[12px] md:text-[14px] font-black text-slate-900">₹{price}</span>
-            {mrp && (
-              <span className="text-[9px] md:text-[10px] text-gray-400 line-through font-semibold">₹{mrp}</span>
-            )}
-          </div>
-        </div>
-
-        {/* Add to Cart Button */}
-        <div className="mt-2.5 flex items-center justify-center w-full pt-1 border-t border-[#EADCC9]/40">
-          <CartQtyControl product={wishlistTarget} className="w-full" disabled={ctaDisabled} disabledLabel={ctaLabel} onAdd={(e) => onAddToCart(deal, e)} />
-        </div>
-
-        <CardBottomDivider />
-      </div>
-    </div>
+    <MithilaProductCard
+      product={target}
+      title={deal.title || deal.name}
+      image={deal.img}
+      brand={p?.brand}
+      price={p?.price ?? deal.price}
+      mrp={p?.mrp}
+      discount={p?.discount}
+      rating={p?.rating || p?.ratingAvg || 4.6}
+      variant="default"
+      ctaLabel={ctaLabel}
+      ctaDisabled={ctaDisabled}
+      onOpen={() => onNavigate(deal)}
+      onAddToCart={(_, e) => onAddToCart(deal, e)}
+    />
   );
 });
 

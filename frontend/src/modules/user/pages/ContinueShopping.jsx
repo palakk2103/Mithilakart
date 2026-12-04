@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, ShoppingCart, Star } from 'lucide-react';
+import { ArrowLeft, Search, ShoppingCart } from 'lucide-react';
+import MithilaProductCard from '../components/common/MithilaProductCard';
+import { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import { getProductById, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapProductForCard } from '../utils/mappers';
 import { fetchCartCount } from '../utils/cartUtils';
-import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 
 const ContinueShopping = () => {
@@ -83,38 +84,15 @@ const ContinueShopping = () => {
     navigate('/product-detail', { state: { product } });
   };
 
+  // Shared product card (same size/spacing as every other page); rails use the Home tile width.
   const renderProductCard = (product, { compact = false } = {}) => (
-    <div
-      key={product.id}
-      className={`flex-shrink-0 ${compact ? 'w-[130px]' : 'w-full'} bg-white rounded-2xl overflow-hidden shadow-[0_4px_16px_rgba(0,0,0,0.01)] border border-slate-100 flex flex-col cursor-pointer active:scale-95 transition-transform`}
-      onClick={() => handleProductClick(product)}
-    >
-      <div className="aspect-square m-1.5 rounded-xl overflow-hidden relative bg-slate-50 border border-slate-100 flex items-center justify-center">
-        <img src={product.image} alt={product.name} className="w-full h-full object-cover" loading="lazy" onError={handleImageError} />
-      </div>
-      <div className="px-2.5 pb-2.5 pt-0.5">
-        {product.brand && (
-          <p className="text-[8px] font-black text-slate-405 uppercase tracking-widest leading-none mb-1">{product.brand}</p>
-        )}
-        <h3 className="text-[11px] font-black text-slate-800 line-clamp-1 mb-1 leading-tight">{product.name}</h3>
-        {product.off && (
-          <div className="text-[9px] font-black text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded-full w-fit mb-1.5">
-            {product.off}
-          </div>
-        )}
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[13px] font-black text-slate-900">₹{product.price}</span>
-          {product.oldPrice && (
-            <span className="text-[9.5px] text-gray-400 line-through">₹{product.oldPrice}</span>
-          )}
-        </div>
-        {product.rating > 0 && (
-          <div className="flex items-center gap-1 mt-1.5 pt-1 border-t border-slate-50">
-            <Star size={8} fill="#e2a750" className="text-[#e2a750]" />
-            <span className="text-[9px] font-black text-slate-800">{product.rating}</span>
-          </div>
-        )}
-      </div>
+    <div key={product.id} className={compact ? `${RAIL_CARD_WIDTH} flex-shrink-0 flex flex-col` : 'w-full flex flex-col'}>
+      <MithilaProductCard
+        product={product}
+        title={product.name}
+        discount={product.off || product.discount}
+        onOpen={handleProductClick}
+      />
     </div>
   );
 

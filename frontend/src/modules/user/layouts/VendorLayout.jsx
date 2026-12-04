@@ -63,14 +63,19 @@ const VendorLayout = () => {
   const location = useRouterLocation();
   const navigate = useNavigate();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
-  const [cartItems, setCartItems] = useState([]);
+  // Items of each tab's cart, keyed by tab, so switching tabs shows that tab's own count at once.
+  const [cartByTab, setCartByTab] = useState({});
   const [scrolled, setScrolled] = useState(false);
   const [isFloatingCartDismissed, setIsFloatingCartDismissed] = useState(false);
   const [isYouOpen, setIsYouOpen] = useState(false);
   const [customerLoggedIn, setCustomerLoggedIn] = useState(() => isCustomerAuthenticated('customer'));
   useEffect(() => {
-    const sync = () => setCustomerLoggedIn(isCustomerAuthenticated('customer'));
+    const sync = () => {
+      const loggedIn = isCustomerAuthenticated('customer');
+      setCustomerLoggedIn(loggedIn);
+      // Nothing of the previous shopper's cart may linger on screen after a logout.
+      if (!loggedIn) setCartByTab({});
+    };
     window.addEventListener('customer-auth-changed', sync);
     window.addEventListener('storage', sync);
     return () => {
@@ -153,33 +158,53 @@ const VendorLayout = () => {
   const { shopStatus } = usePublicConfig();
   const isActiveTabClosed = shopStatus?.[cartTab]?.open === false;
   useEffect(() => {
+    // There is no guest cart: logged out means nothing to count (the sync handler above clears it).
+    if (!customerLoggedIn) return undefined;
     let active = true;
-    const updateCart = async () => {
-      try {
-        // One request for both the badge count and the items (was two per refresh,
-        // and this runs on every navigation — enough to hit the API rate limit).
-        const { cart, items } = await fetchCartItems(cartTab);
-        // Ignore a response for a tab the shopper has already left.
-        if (!active) return;
-        setCartCount(items.reduce((acc, item) => acc + (item.qty || 1), 0));
-        setCartItems((cart?.items || []).map((item) => ({
+    let retryTimer = null;
+    let lastRun = 0;
+    const updateCart = async (canRetry = true) => {
+      lastRun = Date.now();
+      // One request for both the badge count and the items.
+      const { cart, failed } = await fetchCartItems(cartTab);
+      // Ignore a response that arrives after the shopper left this tab / logged out.
+      if (!active) return;
+      if (failed) {
+        // A hiccup or a rate-limit must not flash "0" over a real cart: keep what we last
+        // knew for this tab and try once more shortly.
+        if (canRetry) {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => updateCart(false), 4000);
+        }
+        return;
+      }
+      setCartByTab((prev) => ({
+        ...prev,
+        [cartTab]: (cart?.items || []).map((item) => ({
           ...item,
           cartId: item.itemKey || item.id,
           qty: item.quantity,
-        })));
-      } catch {
-        if (!active) return;
-        setCartItems([]);
-        setCartCount(0);
-      }
+        })),
+      }));
+    };
+    const onCartUpdated = () => { updateCart(); };
+    // Another tab or device may have changed the cart while this page sat in the background.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastRun > 20000) updateCart();
     };
     updateCart();
-    window.addEventListener('cartUpdated', updateCart);
+    window.addEventListener('cartUpdated', onCartUpdated);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
     return () => {
       active = false;
-      window.removeEventListener('cartUpdated', updateCart);
+      clearTimeout(retryTimer);
+      window.removeEventListener('cartUpdated', onCartUpdated);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
     };
-  }, [cartTab]);
+  }, [cartTab, customerLoggedIn]);
+  const cartItems = (customerLoggedIn && cartByTab[cartTab]) || [];
 
   useEffect(() => {
     fetchStandardNav();
@@ -268,20 +293,8 @@ const VendorLayout = () => {
     location.pathname.includes('/order-detail') ||
     location.pathname.includes('/help-center');
 
-  const activeTabMarketplaceTab = 
-    effectiveFlow === 'mithilak' ? 'mithilak' :
-    effectiveFlow === 'freshgrocery' ? 'groceries_fresh' :
-    effectiveFlow === 'quickshop' ? 'quick_shop' : 'mithilakart';
-
-  const currentTabCartItems = cartItems.filter(item => {
-    const itemTab = item.marketplaceTab || (
-      item.commerceFlow === 'fresh_grocery' ? 'groceries_fresh' :
-      item.commerceFlow === 'quick_shop' ? 'quick_shop' :
-      item.commerceFlow === 'mithilak' ? 'mithilak' : 'mithilakart'
-    );
-    return itemTab === activeTabMarketplaceTab;
-  });
-
+  // `cartItems` is already this tab's cart (the server returns one tab's cart per request).
+  const currentTabCartItems = cartItems;
   const cartTotalItems = currentTabCartItems.reduce((acc, item) => acc + (item.qty || 1), 0);
   
   // Reset dismissed state when total items in the cart change
@@ -426,9 +439,14 @@ const VendorLayout = () => {
         >
           <div className="relative">
             <ShoppingCart size={22} strokeWidth={2.2} />
-            <span className={`absolute -top-1.5 -right-2 text-[8px] font-black px-1 py-0.5 rounded-full ${cartBadgeBg} text-white border border-[#FFF8EE]`}>
-              {cartTotalItems}
-            </span>
+            {customerLoggedIn && (
+              <span
+                data-testid="cart-count-badge"
+                className={`absolute -top-2 -right-2.5 min-w-[16px] h-4 flex items-center justify-center text-[9px] leading-none font-black px-1 rounded-full ${cartBadgeBg} text-white border-[1.5px] border-[#FFF8EE] shadow-sm`}
+              >
+                {cartTotalItems > 99 ? '99+' : cartTotalItems}
+              </span>
+            )}
           </div>
           <span className={`text-[10px] ${location.pathname === '/cart' ? 'font-black' : 'font-semibold'}`}>{t('nav.cart', { defaultValue: 'Cart' })}</span>
         </Link>

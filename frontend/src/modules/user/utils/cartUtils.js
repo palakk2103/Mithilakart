@@ -138,3 +138,11 @@ const FLOW_TO_TAB = {
 };
 
 export const getMarketplaceTab = () => FLOW_TO_TAB[getCommerceFlow()] || 'mithilakart';
+
+/** Commerce flow a tab's items are ordered under (the reverse of FLOW_TO_TAB). */
+export const TAB_TO_COMMERCE_FLOW = {
+  mithilakart: 'standard',
+  mithilak: 'mithilak',
+  quick_shop: 'quick_shop',
+  groceries_fresh: 'fresh_grocery',
+};

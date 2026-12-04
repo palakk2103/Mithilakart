@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft, ShoppingCart, Star, Heart,
+  ArrowLeft, ShoppingCart,
   Sparkles, Gem, Crown, FlaskConical, ChevronRight
 } from 'lucide-react';
 
@@ -18,6 +18,7 @@ import MatrixShampoo from '../../../assets/products/product05.jpg';
 import JewelleryImg  from '../../../assets/products/product12.jpg';
 import BeautyTab     from '../../../assets/products/product08.jpg';
 
+import MithilaProductCard from '../components/common/MithilaProductCard';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { getFlowHome } from '../services/storefrontApi';
 import { extractList, findCategoryByName, mapProductForCard, mapHomeBanners } from '../utils/mappers';
@@ -68,25 +69,9 @@ const TRENDING = {
   'Cosmetics':     [{ label:'Lip Gloss',     img: LipGloss      }, { label:'Lip Liner',    img: LipLiner      }, { label:'Mascara',      img: Mascara       }, { label:'Makeup Kit',   img: MakeupHero    }],
 };
 
-// ── Mini product card ────────────────────────────────────
+// ── Product card = the shared card (same size/spacing as every other page) ──
 const ProductCard = React.memo(({ product, onPress }) => (
-  <div onClick={() => onPress(product)} className="flex flex-col cursor-pointer group active:scale-95 transition-transform">
-    <div className="relative aspect-square rounded-xl overflow-hidden bg-gray-50 border border-gray-100">
-      <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-      <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-white/90 backdrop-blur-sm px-1.5 py-0.5 rounded shadow-sm">
-        <span className="text-[10px] font-bold text-slate-800">{product.rating}</span>
-        <Star size={8} fill="currentColor" className="text-green-600" />
-      </div>
-      <div className="absolute top-2 right-2 bg-[color:var(--mk-primary,#6FAE4A)] text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">{product.discount}</div>
-    </div>
-    <div className="pt-1.5 px-0.5">
-      <p className="text-[11px] font-medium text-slate-600 line-clamp-1">{product.name}</p>
-      <div className="flex items-center gap-1.5 mt-0.5">
-        <span className="text-[11px] text-gray-400 line-through">₹{product.oldPrice}</span>
-        <span className="text-[13px] font-black text-slate-900">₹{product.price}</span>
-      </div>
-    </div>
-  </div>
+  <MithilaProductCard product={product} title={product.name} discount={product.discount} onOpen={onPress} />
 ));
 
 // ── Auto-advancing banner carousel ──────────────────────
@@ -306,7 +291,7 @@ const BeautyLanding = () => {
         <h2 className="text-[20px] font-bold text-slate-900 mb-3" style={{ lineHeight: 1.2, letterSpacing: '-0.3px' }}>
           Recommended for You
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-5 md:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4">
           {products.map(p => (
             <ProductCard key={p.id} product={p} onPress={handleProductClick} />
           ))}

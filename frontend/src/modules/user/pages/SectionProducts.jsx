@@ -3,10 +3,8 @@ import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import useVendorStore from '../../../store/useVendorStore';
 import { SECTION_PAGES } from '../utils/sectionLinks';
-import { handleImageError, getProductImage } from '../../../shared/utils/imageUtils';
-import AddToCartButton from '../components/common/AddToCartButton';
-import WishlistHeart from '../components/common/WishlistHeart';
-import ShareButton from '../components/common/ShareButton';
+import { getProductImage } from '../../../shared/utils/imageUtils';
+import MithilaProductCard from '../components/common/MithilaProductCard';
 
 // "View All" page for a home section: lists every product the admin put in that section.
 const SectionProducts = () => {
@@ -70,45 +68,27 @@ const SectionProducts = () => {
         </h2>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4 p-3 md:p-4">
         {!items.length ? (
           <p className="text-sm text-slate-500 col-span-full text-center py-8">
             {homeLoading ? 'Loading…' : 'No products in this section yet.'}
           </p>
         ) : (
           items.map((item, idx) => (
-            <div
+            <MithilaProductCard
               key={item.id || idx}
-              data-testid="section-product-card"
-              onClick={() => openProduct(item)}
-              className="relative bg-white rounded-[24px] p-3 border border-slate-100 flex flex-col items-center justify-between cursor-pointer active:scale-[0.98] transition-all group hover:shadow-sm"
-            >
-              <WishlistHeart product={item} className="absolute top-2.5 right-2.5 z-20" />
-              <ShareButton product={item} size={11} className="absolute top-10 right-2.5 z-20 !w-7 !h-7" />
-              <div className="aspect-square bg-slate-50 border border-slate-100 rounded-xl overflow-hidden p-2 flex items-center justify-center w-full mb-3">
-                <img
-                  src={getProductImage(item.img || item.image)}
-                  alt={item.name || item.title}
-                  className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                  onError={handleImageError}
-                />
-              </div>
-              <div className="text-center w-full space-y-1">
-                <h3 className="text-[11px] md:text-[12.5px] font-black text-[#3F2A20] line-clamp-1 leading-tight">
-                  {item.name || item.title}
-                </h3>
-                <div className="flex items-baseline gap-1.5 justify-center pt-1">
-                  <span className="text-[12px] md:text-[14px] font-black text-slate-900">₹{item.price}</span>
-                  {item.mrp > item.price && <span className="text-[9px] md:text-[10px] text-gray-400 line-through font-semibold">₹{item.mrp}</span>}
-                </div>
-              </div>
-              {item.price > 0 && (
-                <div className="w-[84px] mt-2" onClick={(e) => e.stopPropagation()}>
-                  <AddToCartButton product={item} />
-                </div>
-              )}
-            </div>
+              testId="section-product-card"
+              product={item}
+              title={item.name || item.title}
+              image={getProductImage(item.img || item.image)}
+              brand={item.brand || item.product?.brand}
+              price={item.price}
+              mrp={item.mrp}
+              rating={Number(item.product?.rating || item.rating) || 0}
+              ctaDisabled={!(item.price > 0)}
+              ctaLabel="Unavailable"
+              onOpen={openProduct}
+            />
           ))
         )}
       </div>

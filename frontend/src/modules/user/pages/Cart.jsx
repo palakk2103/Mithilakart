@@ -3,7 +3,10 @@ import { ShoppingCart, ArrowLeft, Heart, Trash2, X, MapPin, Clock, Plus, Chevron
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
-import { fetchCartItems, updateCartItemQuantity, removeCartItemById, clearCartForTab, addProductToCart, dispatchCartUpdated } from '../utils/cartUtils';
+import { fetchCartItems, updateCartItemQuantity, removeCartItemById, clearCartForTab, addProductToCart, dispatchCartUpdated, TAB_TO_COMMERCE_FLOW } from '../utils/cartUtils';
+import { readMerge, writeMerge, readCoupon, writeCoupon } from '../utils/cartLocalState';
+import { downloadShoppingListPdf } from '../utils/shoppingListPdf';
+import { createCartShare, getSharedCart, revokeCartShare } from '../services/cartApi';
 import useVendorStore from '../../../store/useVendorStore';
 import { isAuthenticated as checkAuth, getUser } from '../../../shared/api/tokenStorage';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
@@ -29,7 +32,7 @@ import OpensInTimer from '../components/vendor/OpensInTimer';
 import {
   CART_TAB_LABELS, CartOptionsMenu, MergeCartsModal, CartBulkConfirmModal,
   SaveCartModal, CartCouponModal, AlertsModal, ShareCartModal,
-  CartHelpModal, ReturnPolicyModal, downloadShoppingListPdf
+  CartHelpModal, ReturnPolicyModal
 } from '../components/checkout/CartOptionsModals';
 
 // Each shopping tab keeps its own cart; the switcher below lets the shopper reach the others.
@@ -39,6 +42,9 @@ const CART_TABS = [
   { tab: 'quick_shop', flow: 'quickshop', label: 'Quick Shop' },
   { tab: 'groceries_fresh', flow: 'freshgrocery', label: 'Fresh & Groceries' },
 ];
+
+const tabOfFlow = (flow) => CART_TABS.find((c) => c.flow === flow)?.tab || 'mithilakart';
+const flowOfTab = (tab) => CART_TABS.find((c) => c.tab === tab)?.flow || 'mithilakart';
 
 const SAVED_CARTS_KEY = 'mk_saved_carts_v1';
 const PRICE_ALERTS_KEY = 'mk_price_drop_alerts_v1';
@@ -70,20 +76,34 @@ const Cart = () => {
   const accentHex = design.accent;
   const shopNowLink = isMithilakFlow ? '/mithilak' : (isFreshGroceryFlow ? '/fresh-grocery' : (isQuickShopFlow ? '/quick-shop' : '/vendor/home'));
 
+  // The cart on screen ALWAYS follows the selected tab. It must never be inferred from the lines
+  // already loaded: that is how a Quick Shop cart used to appear under the Mithilakart header.
+  const activeCartTab = tabOfFlow(theme.activeFlow);
+
   const [isAuthenticated, setIsAuthenticated] = useState(() => checkAuth('customer'));
   const [cartItems, setCartItems] = useState([]);
   const [cart, setCart] = useState(null);
   const [otherCartItemsByTab, setOtherCartItemsByTab] = useState({});
-  const [mergedTabs, setMergedTabs] = useState([]);
-  const [allowStandardMerge, setAllowStandardMerge] = useState(true);
+  const [mergedTabs, setMergedTabs] = useState(() => readMerge(activeCartTab).tabs);
+  const [allowStandardMerge, setAllowStandardMerge] = useState(() => readMerge(activeCartTab).allowStandard);
   const [storeConfig, setStoreConfig] = useState(null);
-  const [appliedCoupon, setAppliedCoupon] = useState('');
-  const [couponMessage, setCouponMessage] = useState('');
-  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [appliedCoupon, setAppliedCoupon] = useState(() => readCoupon(activeCartTab));
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null); // 'merge' | 'save_later' | 'move_all_wishlist' | 'clear' | 'coupon' | 'price_drop' | 'back_in_stock' | 'share' | 'help' | 'policy'
   const [savedCarts, setSavedCarts] = useState(() => readJsonStore(SAVED_CARTS_KEY));
   const [priceDropIds, setPriceDropIds] = useState(() => readJsonStore(PRICE_ALERTS_KEY));
+
+  // Refs: the cartUpdated listener is registered once, so it must read live values, never a stale render.
+  const cartItemsRef = useRef([]);
+  const tabRef = useRef(activeCartTab);
+  const couponRef = useRef(appliedCoupon);
+  const mergedRef = useRef(mergedTabs);
+  useEffect(() => {
+    cartItemsRef.current = cartItems;
+    tabRef.current = activeCartTab;
+    couponRef.current = appliedCoupon;
+    mergedRef.current = mergedTabs;
+  });
 
   useEffect(() => {
     if (!checkAuth('customer')) return;
@@ -96,7 +116,7 @@ const Cart = () => {
       .catch(() => {});
   }, []);
   const [stockAlertIds, setStockAlertIds] = useState(() => readJsonStore(STOCK_ALERTS_KEY));
-  const [shareToken, setShareToken] = useState(() => `${Date.now().toString(36)}`);
+  const [shareState, setShareState] = useState({ loading: false, url: '', token: '', fallback: false });
   const [loaded, setLoaded] = useState(false);
   const [busyLine, setBusyLine] = useState(null);
   const [itemToRemove, setItemToRemove] = useState(null);
@@ -105,48 +125,81 @@ const Cart = () => {
   const [showBill, setShowBill] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const { shopStatus } = usePublicConfig();
-  const activeCartTab = cart?.marketplaceTab || (isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : isMithilakFlow ? 'mithilak' : 'mithilakart');
   const closedStatus = shopStatus?.[activeCartTab];
   const isShopClosed = closedStatus?.open === false;
 
-  const sharedList = useMemo(() => {
-    const encoded = searchParams.get('shared');
-    if (!encoded) return null;
-    try {
-      const json = decodeURIComponent(escape(atob(encoded)));
-      const parsed = JSON.parse(json);
-      return Array.isArray(parsed?.items) ? parsed : null;
-    } catch { return null; }
-  }, [searchParams]);
+  /** Merge is remembered per cart, so a refresh or a trip to the shop keeps it. */
+  const applyMerge = (tabs, allowStd = true, forTab = tabRef.current) => {
+    writeMerge(forTab, tabs, allowStd);
+    if (forTab !== tabRef.current) return;
+    mergedRef.current = tabs;
+    setMergedTabs(tabs);
+    setAllowStandardMerge(allowStd);
+  };
+
+  // A shared list arrives either as a short token (?shared=Ab3dE9xYz1Qw) or, from older links, as an encoded list.
+  const sharedParam = searchParams.get('shared');
+  const [sharedList, setSharedList] = useState(null);
+  const [sharedError, setSharedError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    setSharedError('');
+    if (!sharedParam) { setSharedList(null); return undefined; }
+    if (/^[A-Za-z0-9_-]{8,32}$/.test(sharedParam)) {
+      getSharedCart(sharedParam)
+        .then((data) => {
+          if (cancelled) return;
+          const items = (data?.items || []).map((i) => ({ ...i, id: i.productId }));
+          setSharedList(items.length ? { items } : null);
+          if (!items.length) setSharedError('This shared list is empty.');
+        })
+        .catch((e) => { if (!cancelled) { setSharedList(null); setSharedError(e?.message || 'This shared cart link has expired or was turned off.'); } });
+    } else {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(sharedParam))));
+        setSharedList(Array.isArray(parsed?.items) ? parsed : null);
+        if (!Array.isArray(parsed?.items)) setSharedError('This shared cart link is not valid.');
+      } catch { setSharedList(null); setSharedError('This shared cart link is not valid.'); }
+    }
+    return () => { cancelled = true; };
+  }, [sharedParam]);
 
   const loadTabCounts = async (currentTab, currentItems) => {
-    const entries = await Promise.all(CART_TABS.map(async ({ tab }) => {
-      const { items } = tab === currentTab ? { items: currentItems } : await fetchCartItems(tab);
-      return [tab, items];
+    const results = await Promise.all(CART_TABS.map(async ({ tab }) => {
+      if (tab === currentTab) return { tab, items: currentItems, failed: false };
+      const { items, failed } = await fetchCartItems(tab);
+      return { tab, items, failed: Boolean(failed) };
     }));
+    // The shopper may have switched tabs while this was loading: drop the stale answer.
+    if (currentTab !== tabRef.current) return;
     const counts = {};
     const byTab = {};
-    entries.forEach(([tab, items]) => {
+    const failedTabs = new Set();
+    results.forEach(({ tab, items, failed }) => {
+      if (failed) { failedTabs.add(tab); return; }
       counts[tab] = items.reduce((n, i) => n + (Number(i.qty) || 1), 0);
       if (tab !== currentTab) byTab[tab] = items;
     });
-    setTabCounts(counts);
-    setOtherCartItemsByTab(byTab);
+    // A request that failed keeps what we knew before; it must not look like an emptied cart.
+    setTabCounts((prev) => ({ ...(failedTabs.size ? prev : {}), ...counts }));
+    setOtherCartItemsByTab((prev) => ({ ...(failedTabs.size ? prev : {}), ...byTab }));
+    // A merged cart that has since been emptied (elsewhere, or by checkout) drops out of the merge.
+    const stillMerged = mergedRef.current.filter((t) => failedTabs.has(t) || (byTab[t] || []).length > 0);
+    if (stillMerged.length !== mergedRef.current.length) applyMerge(stillMerged, undefined, currentTab);
   };
 
   const switchCartTab = (flow) => {
+    // Everything on screen (items, merge, coupon, counts) is reloaded for the new tab by the effect below.
     useVendorStore.getState().setActiveFlow(flow);
-    setLoaded(false);
-    loadCart();
   };
 
   const loadCartSeq = useRef(0);
   const loadCart = async (attempt = 0) => {
     const seq = ++loadCartSeq.current;
     let retryScheduled = false;
-    const expectedTab = activeCartTab;
+    const expectedTab = tabRef.current;
     // Seed from session cache immediately so returning from Bestsellers/rails never flashes empty.
-    if (attempt === 0 && cartItems.length === 0) {
+    if (attempt === 0 && cartItemsRef.current.length === 0) {
       try {
         const cached = sessionStorage.getItem(`mk_cart_cache_${expectedTab}`);
         if (cached) {
@@ -160,9 +213,10 @@ const Cart = () => {
       } catch { /* ignore */ }
     }
     try {
-      const { items, cart: fetched, failed, tab } = await fetchCartItems(expectedTab);
-      // A slower, older response must not overwrite a newer one.
-      if (seq !== loadCartSeq.current) return;
+      const coupon = couponRef.current || undefined;
+      const { items, cart: fetched, failed, tab } = await fetchCartItems(expectedTab, coupon);
+      // A slower, older response — or one for a tab the shopper has left — must not overwrite a newer one.
+      if (seq !== loadCartSeq.current || expectedTab !== tabRef.current) return;
       if (failed) {
         // Busy server / weak network: retry quietly, never show a cart that only looks empty.
         if (attempt < 2) { retryScheduled = true; setTimeout(() => loadCart(attempt + 1), 1200 * (attempt + 1)); return; }
@@ -170,12 +224,19 @@ const Cart = () => {
         return;
       }
       setLoadFailed(false);
+      if (coupon && fetched?.couponError) {
+        // The coupon stopped fitting this cart (items removed, expired…): drop it and say why.
+        couponRef.current = '';
+        setAppliedCoupon('');
+        writeCoupon(expectedTab, '');
+        toast.error(fetched.couponError);
+      }
       setCartItems(items);
       setCart(fetched);
       try {
         sessionStorage.setItem(`mk_cart_cache_${tab || expectedTab}`, JSON.stringify({ items, cart: fetched, at: Date.now() }));
       } catch { /* ignore */ }
-      loadTabCounts(tab, items);
+      loadTabCounts(tab || expectedTab, items);
     } catch (e) {
       console.error('Failed to load cart', e);
     } finally {
@@ -193,6 +254,24 @@ const Cart = () => {
     }
   };
 
+  // Selecting another cart: wipe what belongs to the previous one, restore this cart's own merge / coupon.
+  useEffect(() => {
+    const m = readMerge(activeCartTab);
+    mergedRef.current = m.tabs;
+    setMergedTabs(m.tabs);
+    setAllowStandardMerge(m.allowStandard);
+    const code = readCoupon(activeCartTab);
+    couponRef.current = code;
+    setAppliedCoupon(code);
+    setCartItems([]);
+    cartItemsRef.current = [];
+    setCart(null);
+    setOtherCartItemsByTab({});
+    setTabCounts({});
+    setLoadFailed(false);
+    setLoaded(false);
+  }, [activeCartTab]);
+
   useEffect(() => {
     if (!isAuthenticated) { setLoaded(true); return undefined; }
     loadCart();
@@ -202,7 +281,7 @@ const Cart = () => {
     window.addEventListener('cartUpdated', onCartUpdated);
     return () => window.removeEventListener('cartUpdated', onCartUpdated);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated, theme.activeFlow, routerLocation.key]);
+  }, [isAuthenticated, activeCartTab, routerLocation.key]);
 
   // Re-sync auth when returning from login / after logout in another tab
   useEffect(() => {
@@ -215,7 +294,8 @@ const Cart = () => {
     };
   }, []);
 
-  // Combined items when other carts are merged; original cartItems remain untouched until checkout.
+  // Combined items when other carts are merged. Every merged line stays tied to its own cart (mergedFromTab),
+  // so it can be edited and removed there like any other line.
   const effectiveItems = useMemo(() => {
     if (!mergedTabs.length) return cartItems;
     const extras = mergedTabs.flatMap((tKey) => {
@@ -231,12 +311,18 @@ const Cart = () => {
     return [...cartItems, ...extras];
   }, [cartItems, mergedTabs, otherCartItemsByTab, allowStandardMerge]);
 
+  const tabOfItem = (item) => item.mergedFromTab || activeCartTab;
+  const lineKey = (item) => `${tabOfItem(item)}:${item.cartId}`;
+
+  // The server prices the coupon on the real cart (it came back with the cart request); a merged
+  // view is estimated from the combined lines, carrying that same discount.
   const bill = useMemo(() => {
-    if (mergedTabs.length > 0 || couponDiscount > 0) {
-      return estimateBill(effectiveItems, storeConfig || {}, couponDiscount, activeCartTab, 0);
+    if (mergedTabs.length > 0) {
+      return estimateBill(effectiveItems, storeConfig || {}, Number(cart?.couponDiscount) || 0, activeCartTab, 0);
     }
     return billFromCart(cart, effectiveItems.length);
-  }, [mergedTabs.length, couponDiscount, effectiveItems, storeConfig, activeCartTab, cart]);
+  }, [mergedTabs.length, effectiveItems, storeConfig, activeCartTab, cart]);
+  const couponMessage = appliedCoupon && bill?.couponDiscount > 0 ? `${appliedCoupon} applied — you save ${formatPrice(bill.couponDiscount, bill.couponDiscount % 1 !== 0)}` : '';
   const limitMessage = cart?.limits?.message;
   const user = getUser('customer');
   const hasAddress = deliverTo.source === 'live' || deliverTo.source === 'saved';
@@ -244,9 +330,9 @@ const Cart = () => {
 
   const changeQuantity = async (item, delta) => {
     if (busyLine) return;
-    setBusyLine(item.cartId);
+    setBusyLine(lineKey(item));
     try {
-      await updateCartItemQuantity(item, delta);
+      await updateCartItemQuantity({ ...item, marketplaceTab: tabOfItem(item) }, delta);
       await loadCart();
     } catch (e) {
       // The server states the limit ("Limited quantity due to high demand…") — show it as-is.
@@ -266,7 +352,7 @@ const Cart = () => {
       try {
         const prodId = target.productId || target.id;
         if (!prodId) throw new Error('Product ID missing');
-        await addToWishlistApi(prodId, target.marketplaceTab || cart?.marketplaceTab);
+        await addToWishlistApi(prodId, tabOfItem(target));
         const prod = { id: prodId, name: target.name, price: target.price, image: target.image, brand: target.brand };
         if (typeof addToWishlistStore === 'function' && !(Array.isArray(wishlist) && wishlist.some((w) => String(w.id) === String(prodId)))) {
           addToWishlistStore(prod);
@@ -281,12 +367,251 @@ const Cart = () => {
     }
 
     try {
-      await removeCartItemById(target.cartId || target.itemKey || target.productId || target.id);
+      await removeCartItemById(target.cartId || target.itemKey || target.productId || target.id, tabOfItem(target));
     } catch (err) {
       toast.error(err?.message || 'Could not remove item');
     }
     await loadCart();
   };
+
+  // ── Coupon ────────────────────────────────────────────────────────────────
+  const applyCoupon = async (rawCode) => {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) { toast.error('Enter a coupon code'); return; }
+    const { cart: priced, failed, error } = await fetchCartItems(activeCartTab, code);
+    if (failed || !priced) { toast.error(error?.message || 'Could not apply this coupon. Please try again.'); return; }
+    if (priced.couponError) { toast.error(priced.couponError); return; }
+    const discount = Number(priced.couponDiscount) || 0;
+    if (discount <= 0) { toast.error('This coupon does not apply to the items in your cart'); return; }
+    couponRef.current = code;
+    setAppliedCoupon(code);
+    writeCoupon(activeCartTab, code);
+    setCart(priced); // priced by the server with the coupon in it
+    toast.success(`Coupon ${code} applied — you save ${formatPrice(discount, discount % 1 !== 0)}`);
+    setActiveModal(null);
+  };
+
+  const removeCoupon = () => {
+    couponRef.current = '';
+    setAppliedCoupon('');
+    writeCoupon(activeCartTab, '');
+    toast.success('Coupon removed');
+    loadCart();
+  };
+
+  // ── Clearing / emptying carts ─────────────────────────────────────────────
+  /** Empties these carts on the server and wipes every local trace (counts, chips, cached lines) at once. */
+  const clearTabs = async (tabs) => {
+    const results = await Promise.allSettled(tabs.map((t) => clearCartForTab(t)));
+    const cleared = tabs.filter((_, i) => results[i].status === 'fulfilled');
+    const failed = tabs.filter((_, i) => results[i].status === 'rejected');
+    cleared.forEach((t) => { try { sessionStorage.removeItem(`mk_cart_cache_${t}`); } catch { /* ignore */ } });
+    if (cleared.length) {
+      setTabCounts((prev) => ({ ...prev, ...Object.fromEntries(cleared.map((t) => [t, 0])) }));
+      setOtherCartItemsByTab((prev) => ({ ...prev, ...Object.fromEntries(cleared.filter((t) => t !== activeCartTab).map((t) => [t, []])) }));
+      if (cleared.includes(activeCartTab)) {
+        cartItemsRef.current = [];
+        setCartItems([]);
+        couponRef.current = '';
+        setAppliedCoupon('');
+        writeCoupon(activeCartTab, '');
+      }
+    }
+    return { cleared, failed };
+  };
+
+  /**
+   * A merge is a view anchored on the current cart. Once the current cart is emptied or saved the merge is
+   * over — the other carts simply go back to being independent (and keep their items).
+   */
+  const finishClear = async ({ cleared, failed }) => {
+    if (cleared.includes(activeCartTab)) applyMerge([]);
+    else if (cleared.length) applyMerge(mergedRef.current.filter((t) => !cleared.includes(t)));
+    dispatchCartUpdated();
+    await loadCart();
+    return failed;
+  };
+
+  const confirmClear = async (scope) => {
+    setActiveModal(null);
+    const tabs = scope === 'merged' ? [activeCartTab, ...mergedTabs] : [activeCartTab];
+    const result = await clearTabs(tabs);
+    const failed = await finishClear(result);
+    if (failed.length) toast.error(`Could not clear ${failed.map((t) => CART_TAB_LABELS[t] || t).join(', ')}. Please try again.`);
+    else toast.success(scope === 'merged' ? 'Your merged carts were cleared' : 'Cart cleared');
+  };
+
+  const confirmMoveAllToWishlist = async (scope) => {
+    setActiveModal(null);
+    const merged = scope === 'merged';
+    const source = merged ? effectiveItems : cartItems;
+    const moved = [];
+    const notMoved = [];
+    for (const it of source) {
+      const pid = it.productId || it.id;
+      try {
+        if (!pid) throw new Error('missing product');
+        await addToWishlistApi(pid, tabOfItem(it));
+        addToWishlistStore?.({ id: pid, name: it.name, price: it.price, image: it.image, brand: it.brand });
+        moved.push(it);
+      } catch { notMoved.push(it); }
+    }
+    if (!notMoved.length) {
+      await finishClear(await clearTabs(merged ? [activeCartTab, ...mergedTabs] : [activeCartTab]));
+      toast.success(`Moved ${moved.length} product${moved.length === 1 ? '' : 's'} to your Wishlist`);
+      return;
+    }
+    // Never lose a product whose wishlist save failed: only the moved lines leave the cart.
+    for (const it of moved) {
+      try { await removeCartItemById(it.cartId || it.itemKey || it.productId || it.id, tabOfItem(it)); } catch { /* stays in cart */ }
+    }
+    dispatchCartUpdated();
+    await loadCart();
+    toast.error(`Moved ${moved.length}; ${notMoved.length} could not be moved and stay in your cart.`);
+  };
+
+  // ── Save for later ────────────────────────────────────────────────────────
+  const persistSaved = (list) => {
+    setSavedCarts(list);
+    try { localStorage.setItem(SAVED_CARTS_KEY, JSON.stringify(list)); } catch { /* ignore */ }
+  };
+  const signatureOf = (items) => items.map((i) => `${i.tab}|${i.productId}|${i.qty}`).sort().join(',');
+
+  /** Saving moves the cart out of the cart: it is stored, then the live cart is emptied. */
+  const saveCartForLater = async (scope) => {
+    const merged = scope === 'merged';
+    const source = merged ? effectiveItems : cartItems;
+    if (!source.length) { toast.error('Current cart is empty'); return; }
+    setActiveModal(null); // the shopper lands on the (now empty) cart
+    const items = source.map((i) => ({
+      productId: i.productId || i.id, listingId: i.listingId, name: i.name, price: i.price, image: i.image,
+      qty: i.qty || 1, tab: tabOfItem(i),
+    }));
+    const sig = signatureOf(items);
+    const entry = {
+      id: `sc-${Date.now()}`,
+      title: merged
+        ? `Merged Cart (${[activeCartTab, ...mergedTabs].map((t) => CART_TAB_LABELS[t] || t).join(' + ')})`
+        : `${CART_TAB_LABELS[activeCartTab] || activeCartTab} Cart`,
+      savedAt: Date.now(),
+      baseTab: activeCartTab,
+      mergedTabs: merged ? [...mergedTabs] : [],
+      items,
+    };
+    // Saving the same cart twice keeps one entry (the newest), never a pile of identical ones.
+    persistSaved([entry, ...savedCarts.filter((s) => signatureOf(s.items || []) !== sig)]);
+    const failed = await finishClear(await clearTabs(merged ? [activeCartTab, ...mergedTabs] : [activeCartTab]));
+    if (failed.length) toast.error('Cart saved, but some items could not be removed from your cart.');
+    else toast.success('Cart saved for later. Your cart is now empty — restore it any time from Saved Carts.');
+  };
+
+  const restoreSavedCart = async (sc) => {
+    const base = sc.baseTab || sc.items?.[0]?.tab || activeCartTab;
+    let restored = 0;
+    const left = [];
+    for (const it of sc.items || []) {
+      const tab = it.tab || base;
+      try {
+        await addProductToCart(
+          { productId: it.productId, listingId: it.listingId, marketplaceTab: tab, name: it.name, price: it.price },
+          it.qty || 1,
+          TAB_TO_COMMERCE_FLOW[tab],
+        );
+        restored += 1;
+      } catch (err) {
+        if (err?.code === 'LOGIN_REQUIRED') return;
+        left.push(it);
+      }
+    }
+    // A restored cart leaves Saved Carts; lines that could not come back (out of stock…) stay there.
+    persistSaved(left.length ? savedCarts.map((s) => (s.id === sc.id ? { ...s, items: left } : s)) : savedCarts.filter((s) => s.id !== sc.id));
+    if (!restored) { toast.error('No items could be restored (out of stock)'); return; }
+    const mergeBack = (sc.mergedTabs || []).filter((t) => t !== base);
+    if (mergeBack.length) writeMerge(base, mergeBack, true);
+    toast.success(left.length ? `Restored ${restored} item(s); ${left.length} are unavailable and stay in Saved Carts` : `Restored ${restored} item(s) after stock & price check`);
+    setActiveModal(null);
+    if (base !== activeCartTab) { switchCartTab(flowOfTab(base)); return; }
+    if (mergeBack.length) applyMerge(mergeBack);
+    dispatchCartUpdated();
+    loadCart();
+  };
+
+  // ── Share ─────────────────────────────────────────────────────────────────
+  const legacyShareUrl = () => {
+    try {
+      const payload = { items: effectiveItems.map((i) => ({ id: i.productId || i.id, name: i.name, image: i.image, qty: i.qty || 1, price: i.price, tab: tabOfItem(i) })) };
+      return `${window.location.origin}/cart?shared=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))))}`;
+    } catch { return `${window.location.origin}/cart`; }
+  };
+
+  const createShareLink = async () => {
+    setShareState({ loading: true, url: '', token: '', fallback: false });
+    try {
+      const res = await createCartShare([activeCartTab, ...mergedRef.current]);
+      setShareState({ loading: false, token: res.token, url: `${window.location.origin}/cart?shared=${res.token}`, fallback: false });
+    } catch {
+      // Older server without short links: the long link still works.
+      setShareState({ loading: false, token: '', url: legacyShareUrl(), fallback: true });
+    }
+  };
+  useEffect(() => {
+    if (activeModal === 'share') createShareLink();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeModal]);
+
+  const shareSummary = () => {
+    const lines = effectiveItems.slice(0, 10).map((i, n) => `${n + 1}. ${i.name} × ${i.qty || 1} — ${formatPrice(i.price, Number(i.price) % 1 !== 0)}`);
+    if (effectiveItems.length > 10) lines.push(`…and ${effectiveItems.length - 10} more`);
+    return `🛒 My MithilaKart shopping list (${effectiveItems.length} item${effectiveItems.length === 1 ? '' : 's'})\n${lines.join('\n')}`;
+  };
+  const shareMessage = (url) => `${shareSummary()}\n\nOpen the list and add it to your cart:\n${url}`;
+
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareState.url);
+      toast.success('Share link copied');
+    } catch {
+      toast.error('Could not copy. Press and hold the link to copy it.');
+    }
+  };
+
+  const nativeShare = async () => {
+    try {
+      await navigator.share({ title: 'My MithilaKart shopping list', text: shareSummary(), url: shareState.url });
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast.error('Could not open the share sheet');
+    }
+  };
+
+  const resetShareLink = async () => {
+    if (shareState.token) { try { await revokeCartShare(shareState.token); } catch { /* the new link replaces it anyway */ } }
+    await createShareLink();
+    toast.success(shareState.token ? 'Old link turned off — new link ready' : 'New share link ready');
+  };
+
+  const addSharedItem = (si) => {
+    const tab = si.tab || activeCartTab;
+    return addProductToCart(
+      { productId: si.productId || si.id, listingId: si.listingId || undefined, marketplaceTab: tab, name: si.name, price: si.price },
+      si.qty || 1,
+      TAB_TO_COMMERCE_FLOW[tab],
+    ).then(() => tab);
+  };
+
+  const downloadList = async () => {
+    const id = toast.loading('Preparing your shopping list…');
+    try {
+      await downloadShoppingListPdf(effectiveItems, bill);
+      toast.success('Shopping list downloaded (MithilaKart_Shopping_List.pdf)', { id });
+    } catch (err) {
+      console.error('Shopping list PDF failed', err);
+      toast.error('Could not create the PDF. Please try again.', { id });
+    }
+  };
+
+  // Continue Shopping opens the category browser of the SAME tab, so what you add lands in the cart you are on.
+  // Exit Cart is the one that goes back to the tab's home.
+  const continueShoppingLink = `/categories?flow=${theme.activeFlow}`;
 
   const eta = (() => {
     const mins = cartItems.map((i) => Number(i.deliveryPromiseMinutes)).filter(Boolean);
@@ -323,7 +648,7 @@ const Cart = () => {
         {mergedTabs.length > 0 && (
           <button
             type="button"
-            onClick={() => { setMergedTabs([]); toast.success('Merged carts reverted'); }}
+            onClick={() => { applyMerge([]); toast.success('Merged carts reverted'); }}
             className="text-[11px] font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full flex items-center gap-1 active:scale-95"
           >
             <RefreshCw size={11} /> Revert Merge ({mergedTabs.length})
@@ -403,11 +728,11 @@ const Cart = () => {
           </div>
           <div className="divide-y divide-slate-100">
             {effectiveItems.map((item) => (
-              <div key={`${item.mergedFromTab || activeCartTab}-${item.cartId}`} className="cd-row">
+              <div key={lineKey(item)} className="cd-row">
                 <CartLine
                   item={item}
-                  editable={!item.mergedFromTab}
-                  busy={busyLine === item.cartId}
+                  editable
+                  busy={busyLine === lineKey(item)}
                   limitMessage={limitMessage}
                   onIncrease={() => changeQuantity(item, 1)}
                   onDecrease={() => changeQuantity(item, -1)}
@@ -417,9 +742,10 @@ const Cart = () => {
             ))}
           </div>
           <div className="flex items-center justify-between gap-3 pt-2 mt-1 border-t border-slate-100">
-            <p className="text-[14px] font-bold cd-heading min-h-[36px] flex items-center">Continue Shopping</p>
+            <Link to={continueShoppingLink} data-testid="continue-shopping-link" className="text-[14px] font-bold cd-heading min-h-[36px] flex items-center underline-offset-2 hover:underline">Continue Shopping</Link>
             <Link
-              to={shopNowLink}
+              to={continueShoppingLink}
+              data-testid="add-more-items"
               className="inline-flex items-center gap-1.5 px-4 h-10 cd-btn text-white text-[13.5px] font-bold active:scale-95 transition-transform"
               style={{ background: accentHex }}
             >
@@ -455,7 +781,7 @@ const Cart = () => {
 
     rails: (
       <DesignSection id="rails" plain>
-        <CartRails marketplaceTab={cart?.marketplaceTab} cartProductIds={cartItems.map((i) => String(i.productId || i.id))} accentHex={accentHex} />
+        <CartRails marketplaceTab={activeCartTab} cartProductIds={cartItems.map((i) => String(i.productId || i.id))} accentHex={accentHex} />
       </DesignSection>
     ),
 
@@ -481,14 +807,20 @@ const Cart = () => {
             aria-label="Cart Options"
             data-testid="cart-options-btn"
             onClick={() => setMenuOpen(true)}
-            className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-white/15 active:scale-95 transition-transform"
+            className="w-10 h-10 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 active:scale-95 transition-transform"
           >
-            <MoreVertical size={20} />
+            <MoreVertical size={24} strokeWidth={3.4} />
           </button>
         </header>
 
+        {sharedError && !sharedList && (
+          <div className="mx-3 mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start justify-between gap-2" role="alert" data-testid="shared-error">
+            <p className="text-[13px] font-semibold text-amber-900">{sharedError}</p>
+            <button type="button" aria-label="Dismiss" onClick={() => { searchParams.delete('shared'); setSearchParams(searchParams, { replace: true }); }} className="p-1 rounded-full text-amber-700"><X size={16} /></button>
+          </div>
+        )}
         {sharedList && (
-          <div className="mx-3 mt-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3">
+          <div data-testid="shared-list" className="mx-3 mt-3 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-[15px] font-extrabold text-slate-900">Shared Shopping List ({sharedList.items.length} items)</h2>
@@ -514,8 +846,8 @@ const Cart = () => {
                     type="button"
                     onClick={async () => {
                       try {
-                        await addProductToCart({ productId: si.id, marketplaceTab: si.tab || activeCartTab, name: si.name, price: si.price }, si.qty || 1);
-                        toast.success(`Added ${si.name} to your cart`);
+                        const tab = await addSharedItem(si);
+                        toast.success(`Added ${si.name} to your ${CART_TAB_LABELS[tab] || ''} cart`);
                         loadCart();
                       } catch (err) {
                         if (err?.code !== 'LOGIN_REQUIRED') toast.error(err?.message || 'Unavailable');
@@ -533,15 +865,21 @@ const Cart = () => {
               type="button"
               onClick={async () => {
                 let added = 0;
+                const addedTabs = [];
                 for (const si of sharedList.items) {
                   try {
-                    await addProductToCart({ productId: si.id, marketplaceTab: si.tab || activeCartTab, name: si.name, price: si.price }, si.qty || 1);
+                    addedTabs.push(await addSharedItem(si));
                     added += 1;
-                  } catch { /* skip out-of-stock/unavailable */ }
+                  } catch (err) {
+                    if (err?.code === 'LOGIN_REQUIRED') return;
+                    /* skip out-of-stock/unavailable */
+                  }
                 }
                 if (added > 0) {
-                  toast.success(`Added ${added} items to your cart`);
-                  loadCart();
+                  toast.success(`Added ${added} item${added === 1 ? '' : 's'} to your cart`);
+                  // Items go to the cart of the tab they sell in; open that one if this tab got none of them.
+                  if (!addedTabs.includes(activeCartTab)) switchCartTab(flowOfTab(addedTabs[0]));
+                  else loadCart();
                 } else {
                   toast.error('No available items could be added');
                 }
@@ -668,8 +1006,11 @@ const Cart = () => {
         accentHex={accentHex}
         dynamicLinks={Array.isArray(design.tokens?.cartMenuLinks) ? design.tokens.cartMenuLinks : []}
         onSelect={(key, extra) => {
-          if (key === 'wishlist') navigate('/profile/wishlist');
-          else if (key === 'merge') setActiveModal('merge');
+          if (key === 'wishlist') navigate('/profile/wishlist', { state: { from: 'cart' } });
+          else if (key === 'merge') {
+            if (!cartItems.length) toast.error('Add items to this cart first, or open the cart you want to merge into.');
+            else setActiveModal('merge');
+          }
           else if (key === 'save_later') setActiveModal('save_later');
           else if (key === 'move_all_wishlist') setActiveModal('move_all_wishlist');
           else if (key === 'clear') setActiveModal('clear');
@@ -677,10 +1018,10 @@ const Cart = () => {
           else if (key === 'price_drop') setActiveModal('price_drop');
           else if (key === 'back_in_stock') setActiveModal('back_in_stock');
           else if (key === 'share') setActiveModal('share');
-          else if (key === 'download_pdf') downloadShoppingListPdf(effectiveItems, bill);
+          else if (key === 'download_pdf') downloadList();
           else if (key === 'help') setActiveModal('help');
           else if (key === 'policy') setActiveModal('policy');
-          else if (key === 'continue_shopping') navigate(shopNowLink);
+          else if (key === 'continue_shopping') navigate(continueShoppingLink);
           else if (key === 'exit_cart') navigate(shopNowLink);
           else if (key === 'dynamic_link' && extra?.url) {
             if (/^https?:\/\//i.test(extra.url)) window.open(extra.url, '_blank', 'noopener,noreferrer');
@@ -698,8 +1039,7 @@ const Cart = () => {
         initialSelected={mergedTabs}
         accentHex={accentHex}
         onConfirmMerge={(selected, allowStd) => {
-          setMergedTabs(selected);
-          setAllowStandardMerge(allowStd);
+          applyMerge(selected, allowStd);
           if (selected.length > 0) {
             toast.success(`Merged ${selected.length} cart(s) — pricing recalculated`);
           } else {
@@ -716,34 +1056,7 @@ const Cart = () => {
         isMerged={mergedTabs.length > 0}
         accentHex={accentHex}
         onClose={() => setActiveModal(null)}
-        onConfirm={async (scope) => {
-          const isClear = activeModal === 'clear';
-          setActiveModal(null);
-          const tabsToAct = scope === 'merged' ? [activeCartTab, ...mergedTabs] : [activeCartTab];
-          if (!isClear) {
-            const targetItems = scope === 'merged' ? effectiveItems : cartItems;
-            let moved = 0;
-            for (const it of targetItems) {
-              try {
-                const pid = it.productId || it.id;
-                if (pid) {
-                  await addToWishlistApi(pid, it.marketplaceTab || activeCartTab);
-                  addToWishlistStore?.({ id: pid, name: it.name, price: it.price, image: it.image, brand: it.brand });
-                  moved += 1;
-                }
-              } catch { /* skip */ }
-            }
-            for (const tKey of tabsToAct) await clearCartForTab(tKey).catch(() => {});
-            if (scope === 'merged') setMergedTabs([]);
-            toast.success(`Moved ${moved} products to your Wishlist`);
-          } else {
-            for (const tKey of tabsToAct) await clearCartForTab(tKey).catch(() => {});
-            if (scope === 'merged') setMergedTabs([]);
-            toast.success('Cart cleared');
-          }
-          dispatchCartUpdated();
-          loadCart();
-        }}
+        onConfirm={(scope) => (activeModal === 'clear' ? confirmClear(scope) : confirmMoveAllToWishlist(scope))}
       />
 
       <SaveCartModal
@@ -752,47 +1065,11 @@ const Cart = () => {
         isMerged={mergedTabs.length > 0}
         savedCarts={savedCarts}
         accentHex={accentHex}
-        onSaveCurrent={() => {
-          if (!cartItems.length) { toast.error('Current cart is empty'); return; }
-          const entry = {
-            id: `sc-${Date.now()}`,
-            title: `${CART_TAB_LABELS[activeCartTab] || activeCartTab} Cart`,
-            savedAt: Date.now(),
-            items: cartItems.map((i) => ({ productId: i.productId || i.id, listingId: i.listingId, name: i.name, price: i.price, image: i.image, qty: i.qty || 1, tab: i.marketplaceTab || activeCartTab })),
-          };
-          const next = [entry, ...savedCarts];
-          setSavedCarts(next);
-          localStorage.setItem(SAVED_CARTS_KEY, JSON.stringify(next));
-          toast.success('Your cart has been saved successfully. You can restore it anytime from Saved Carts.');
-        }}
-        onSaveMerged={() => {
-          const entry = {
-            id: `sc-${Date.now()}`,
-            title: `Merged Cart (${[activeCartTab, ...mergedTabs].map((t) => CART_TAB_LABELS[t] || t).join(' + ')})`,
-            savedAt: Date.now(),
-            items: effectiveItems.map((i) => ({ productId: i.productId || i.id, listingId: i.listingId, name: i.name, price: i.price, image: i.image, qty: i.qty || 1, tab: i.mergedFromTab || i.marketplaceTab || activeCartTab })),
-          };
-          const next = [entry, ...savedCarts];
-          setSavedCarts(next);
-          localStorage.setItem(SAVED_CARTS_KEY, JSON.stringify(next));
-          toast.success('Your cart has been saved successfully. You can restore it anytime from Saved Carts.');
-        }}
-        onRestore={async (sc) => {
-          let restored = 0;
-          for (const it of sc.items) {
-            try {
-              await addProductToCart({ productId: it.productId, listingId: it.listingId, marketplaceTab: it.tab || activeCartTab, name: it.name, price: it.price }, it.qty || 1);
-              restored += 1;
-            } catch { /* skip out-of-stock/unavailable */ }
-          }
-          toast.success(restored ? `Restored ${restored} item(s) after stock & price check` : 'No items could be restored (out of stock)');
-          setActiveModal(null);
-          loadCart();
-        }}
+        onSaveCurrent={() => saveCartForLater('current')}
+        onSaveMerged={() => saveCartForLater('merged')}
+        onRestore={restoreSavedCart}
         onDelete={(id) => {
-          const next = savedCarts.filter((s) => s.id !== id);
-          setSavedCarts(next);
-          localStorage.setItem(SAVED_CARTS_KEY, JSON.stringify(next));
+          persistSaved(savedCarts.filter((s) => s.id !== id));
           toast.success('Saved cart deleted');
         }}
       />
@@ -804,25 +1081,8 @@ const Cart = () => {
         appliedCode={appliedCoupon}
         couponMessage={couponMessage}
         accentHex={accentHex}
-        onApply={async (code) => {
-          const { cart: c } = await fetchCartItems(activeCartTab, code);
-          if (c?.couponError) {
-            toast.error(c.couponError);
-            return;
-          }
-          const disc = Number(c?.totals?.couponDiscount || 0);
-          setAppliedCoupon(code);
-          setCouponDiscount(disc);
-          setCouponMessage(`${code} applied!`);
-          toast.success(`Coupon ${code} applied`);
-          setActiveModal(null);
-        }}
-        onRemove={() => {
-          setAppliedCoupon('');
-          setCouponDiscount(0);
-          setCouponMessage('');
-          toast.success('Coupon removed');
-        }}
+        onApply={applyCoupon}
+        onRemove={removeCoupon}
       />
 
       <AlertsModal
@@ -859,24 +1119,13 @@ const Cart = () => {
         open={activeModal === 'share'}
         onClose={() => setActiveModal(null)}
         accentHex={accentHex}
-        shareUrl={(() => {
-          try {
-            const payload = { token: shareToken, items: effectiveItems.map((i) => ({ id: i.productId || i.id, name: i.name, image: i.image, qty: i.qty || 1, price: i.price, tab: i.mergedFromTab || i.marketplaceTab || activeCartTab })) };
-            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-            return `${window.location.origin}/cart?shared=${encodeURIComponent(encoded)}`;
-          } catch { return `${window.location.origin}/cart`; }
-        })()}
-        onCopy={async () => {
-          const payload = { token: shareToken, items: effectiveItems.map((i) => ({ id: i.productId || i.id, name: i.name, image: i.image, qty: i.qty || 1, price: i.price, tab: i.mergedFromTab || i.marketplaceTab || activeCartTab })) };
-          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-          const url = `${window.location.origin}/cart?shared=${encodeURIComponent(encoded)}`;
-          await navigator.clipboard?.writeText(url).catch(() => {});
-          toast.success('Shareable cart link copied');
-        }}
-        onDisableLink={() => {
-          setShareToken(`${Date.now().toString(36)}`);
-          toast.success('Previous share link reset');
-        }}
+        loading={shareState.loading}
+        shareUrl={shareState.url}
+        shareText={shareState.url ? shareMessage(shareState.url) : ''}
+        itemCount={effectiveItems.length}
+        onCopy={copyShareLink}
+        onNativeShare={nativeShare}
+        onDisableLink={resetShareLink}
       />
 
       <CartHelpModal

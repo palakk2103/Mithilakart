@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, ArrowRight, ChevronRight, ShieldCheck, Truck, Loader2, MapPin, Clock,
@@ -16,6 +16,7 @@ import {
   fetchCartItems, getCommerceFlow, getMarketplaceTab, clearCart, dispatchCartUpdated,
   updateCartItemQuantity, removeCartItemById,
 } from '../utils/cartUtils';
+import { readCoupon, writeCoupon } from '../utils/cartLocalState';
 import { getStorefrontConfig } from '../services/storefrontApi';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { openRazorpayCheckout } from '../../../shared/services/razorpay';
@@ -84,11 +85,15 @@ const Checkout = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [loggedIn] = useState(() => isAuthenticated('customer'));
-  const [currentStep, setCurrentStep] = useState(2); // 1: Address (done), 2: Summary, 3: Payment
+  // 1: Address (done), 2: Summary, 3: Payment. The step lives in the URL (?step=payment): a refresh stays on the
+  // payment page, and the phone's Back button returns to the summary instead of leaving checkout.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentStep = searchParams.get('step') === 'payment' ? 3 : 2;
+  const setStepInUrl = (step, replace = false) => setSearchParams(step === 3 ? { step: 'payment' } : {}, { replace, state: location.state });
   const [selectedPayment, setSelectedPayment] = useState('UPI');
   const [processing, setProcessing] = useState(false);
   const [couponCode, setCouponCode] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(() => (location.state?.product ? '' : readCoupon(getMarketplaceTab())));
   const [couponMessage, setCouponMessage] = useState('');
   const [tip, setTip] = useState(0);
   const [quote, setQuote] = useState(null);
@@ -149,6 +154,7 @@ const Checkout = () => {
     if (coupon && fetched?.couponError) {
       setAppliedCoupon('');
       setCouponMessage('');
+      writeCoupon(getMarketplaceTab(), '');
       toast.error(fetched.couponError);
     }
     return fetched;
@@ -254,6 +260,7 @@ const Checkout = () => {
       const discount = Number(priced.couponDiscount) || 0;
       if (discount <= 0) throw new Error(t('checkout.invalidCoupon'));
       setAppliedCoupon(code);
+      writeCoupon(getMarketplaceTab(), code);
       setCouponCode('');
       setSheet(null);
       setCouponMessage(`Best Offer Applied! You Save ${formatPrice(discount)}`);
@@ -266,7 +273,8 @@ const Checkout = () => {
   };
 
   const handleApplyCoupon = () => applyCode(couponCode);
-  const removeCoupon = () => { setAppliedCoupon(''); setCouponMessage(''); };
+  const couponNote = appliedCoupon ? (couponMessage || (bill?.couponDiscount > 0 ? `${appliedCoupon} applied! You save ${formatPrice(bill.couponDiscount)}` : '')) : '';
+  const removeCoupon = () => { setAppliedCoupon(''); setCouponMessage(''); writeCoupon(getMarketplaceTab(), ''); };
   const saveTip = (amount) => { setTip(Math.max(0, Math.min(500, Math.round(Number(amount) || 0)))); setSheet(null); };
 
   const changeQuantity = async (item, delta) => {
@@ -342,7 +350,13 @@ const Checkout = () => {
     if (!defaultAddress) { toast.error('Add a delivery address to continue'); return; }
     if (belowMinimum) { toast.error(`Minimum order value is ${formatPrice(bill.minOrderAmount)}`); return; }
     if (isEcommerceFlow && courierServiceable === false) { toast.error(t('checkout.courierUnavailableChoose')); return; }
-    setCurrentStep(3);
+    setStepInUrl(3);
+  };
+
+  // Back from Payment goes to the order summary — never out of checkout, never to Home.
+  const backFromPayment = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else setStepInUrl(2, true);
   };
 
   const placeOrder = async () => {
@@ -423,7 +437,7 @@ const Checkout = () => {
       };
       addOrder(newOrder);
       // Buy Now bypasses the cart, so the cart's other items must survive it.
-      if (!buyNowItems) await clearCart(resolvedTab);
+      if (!buyNowItems) { await clearCart(resolvedTab); writeCoupon(resolvedTab, ''); }
       dispatchCartUpdated();
       navigate('/order-confirmation', { state: { placedOrder: newOrder, checkoutItems } });
     } catch (err) {
@@ -481,15 +495,17 @@ const Checkout = () => {
   const headerBg = design.headerClass;
   const pageBg = design.rootClass;
 
-  const renderHeader = (title, onBack) => (
+  const renderHeader = (title, onBack, { showHome = true } = {}) => (
     <header className={`sticky top-0 z-50 px-3 h-[52px] flex items-center gap-3 ${headerBg}`} style={design.headerStyle}>
       <button type="button" aria-label="Back" onClick={onBack} className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-800 active:scale-95 transition-transform flex-shrink-0">
         <ArrowLeft size={19} strokeWidth={2.5} />
       </button>
       <h1 className="flex-1 min-w-0 text-[17px] font-bold truncate text-center">{title}</h1>
-      <Link to={shopNowLink} aria-label="Home" className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
-        <Home size={20} />
-      </Link>
+      {showHome ? (
+        <Link to={shopNowLink} aria-label="Home" className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">
+          <Home size={20} />
+        </Link>
+      ) : <span aria-hidden className="w-10 h-10 flex-shrink-0" />}
     </header>
   );
 
@@ -646,9 +662,9 @@ const Checkout = () => {
               </div>
             </div>
           </div>
-          {appliedCoupon && couponMessage ? (
+          {appliedCoupon && couponNote ? (
             <div className="mt-2 flex items-center gap-2" data-testid="best-offer-applied">
-              <div className="flex-1"><AppliedStrip message={couponMessage} /></div>
+              <div className="flex-1"><AppliedStrip message={couponNote} /></div>
               <button type="button" onClick={removeCoupon} className="h-9 px-2 text-[12px] font-bold text-slate-600 underline flex-shrink-0">Remove</button>
             </div>
           ) : (
@@ -867,7 +883,9 @@ const Checkout = () => {
   return (
     <CartDesignProvider design={design}>
     <div className={`min-h-screen font-sans text-slate-800 relative ${pageBg}`} style={design.rootStyle}>
-      {renderHeader(currentStep === 3 ? 'Payment' : 'Order Summary', () => (currentStep === 3 ? setCurrentStep(2) : navigate(-1)))}
+      {currentStep === 3
+        ? renderHeader('Payment', backFromPayment, { showHome: false })
+        : renderHeader('Order Summary', () => navigate(-1))}
       <CheckoutStepper current={currentStep} accentHex={accentHex} />
 
       <main className="max-w-xl mx-auto pt-1">
@@ -951,7 +969,7 @@ const Checkout = () => {
           <div className="max-w-xl mx-auto flex items-center justify-between gap-2.5">
             {currentStep === 2 ? (
               <>
-                <Link to={shopNowLink} className="flex-1 h-12 px-2 cd-btn border-2 text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap bg-white" style={{ borderColor: accentHex, color: accentHex }}>
+                <Link to={`/categories?flow=${theme.activeFlow}`} data-testid="checkout-continue-shopping" className="flex-1 h-12 px-2 cd-btn border-2 text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap bg-white" style={{ borderColor: accentHex, color: accentHex }}>
                   <ArrowLeft size={16} /> Continue Shopping
                 </Link>
                 <button

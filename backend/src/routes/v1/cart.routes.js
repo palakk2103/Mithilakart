@@ -33,6 +33,14 @@ function createCartRoutes(cartController, middleware) {
   router.delete('/items/:id', optionalCustomerAuth, validateParams(Joi.object({ id: cartLineIdSchema })), cartController.removeItem);
   router.delete('/', optionalCustomerAuth, cartController.clearCart);
 
+  // Share a cart by short link: only the owner creates / turns off a link; anyone with it can read the list.
+  const shareToken = Joi.object({ token: Joi.string().pattern(/^[A-Za-z0-9_-]{8,32}$/).required() });
+  router.post('/share', middleware.authenticateCustomer(), validateBody(Joi.object({
+    tabs: Joi.array().items(Joi.string().valid(...MARKETPLACE_TAB_VALUES)).max(MARKETPLACE_TAB_VALUES.length).default([]),
+  })), cartController.createShare);
+  router.get('/shared/:token', validateParams(shareToken), cartController.getShare);
+  router.delete('/share/:token', middleware.authenticateCustomer(), validateParams(shareToken), cartController.revokeShare);
+
   return router;
 }
 

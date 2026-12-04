@@ -1,9 +1,13 @@
+const crypto = require('crypto');
 const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
 const { CART } = require('../../constants/commerce');
 const { normalizeMarketplaceTab, toLegacyCommerceFlow } = require('../../utils/marketplaceTab');
 
 const DEFAULT_TAB = 'mithilakart';
+const SHARE_KEY_PREFIX = 'cart:share:';
+const SHARE_TTL_SECONDS = 60 * 60 * 24 * 30; // a shared list stays open for 30 days
+const SHARE_TOKEN = /^[A-Za-z0-9_-]{8,32}$/;
 
 class CartService extends BaseService {
   constructor({ redisClient, productRepository, pricingService, marketplaceListingService = null }) {
@@ -609,6 +613,63 @@ class CartService extends BaseService {
     await this._loadState({ userId, sessionId }, tab);
     await this.redis.del(this._cartKey({ userId, sessionId, tab }));
     return this.getCart({ userId, sessionId, marketplaceTab: tab });
+  }
+
+  /**
+   * Share link: a short random token pointing at a privacy-safe list (product ids, names,
+   * images, prices, quantities — never address, payment or account data). Built from the
+   * owner's real carts so the list cannot be forged by the client.
+   */
+  async createShare({ userId, tabs = [] }) {
+    if (!userId) throw AppError.unauthorized('Please log in to share your cart');
+    const wanted = [...new Set((tabs.length ? tabs : [DEFAULT_TAB]).map((t) => this._resolveTab({ marketplaceTab: t })))];
+    const items = [];
+    for (const tab of wanted) {
+      const state = await this._loadState({ userId, sessionId: null }, tab);
+      const hydrated = await this._hydrateCartItems(state?.items || []);
+      for (const it of hydrated) {
+        if (it.packageId) continue; // customised packages are not plain products
+        items.push({
+          productId: it.productId ? String(it.productId) : null,
+          listingId: it.listingId ? String(it.listingId) : null,
+          name: it.name || it.title || 'Product',
+          image: it.image || it.imageUrl || null,
+          price: Number(it.unitPrice ?? it.price) || 0,
+          qty: Number(it.quantity) || 1,
+          tab: it.marketplaceTab || tab,
+        });
+      }
+    }
+    if (!items.length) throw AppError.validation('Your cart is empty — add items before sharing');
+
+    const token = crypto.randomBytes(9).toString('base64url'); // 12 URL-safe characters
+    await this.redis.set(
+      `${SHARE_KEY_PREFIX}${token}`,
+      JSON.stringify({ ownerId: String(userId), createdAt: new Date().toISOString(), items }),
+      'EX',
+      SHARE_TTL_SECONDS,
+    );
+    return { token, itemCount: items.length, expiresInDays: SHARE_TTL_SECONDS / 86400 };
+  }
+
+  /** Anyone holding the link may read the list. */
+  async getShare(token) {
+    const raw = SHARE_TOKEN.test(String(token || '')) ? await this.redis.get(`${SHARE_KEY_PREFIX}${token}`) : null;
+    const data = raw ? this._deserialize(raw) : null;
+    if (!data) throw AppError.notFound('This shared cart link has expired or was turned off');
+    return { items: data.items || [], createdAt: data.createdAt };
+  }
+
+  /** Only the owner can turn a link off. */
+  async revokeShare({ userId, token }) {
+    if (!userId) throw AppError.unauthorized('Please log in');
+    const key = `${SHARE_KEY_PREFIX}${token}`;
+    const raw = SHARE_TOKEN.test(String(token || '')) ? await this.redis.get(key) : null;
+    const data = raw ? this._deserialize(raw) : null;
+    if (!data) return { revoked: true };
+    if (String(data.ownerId) !== String(userId)) throw AppError.forbidden('You can only turn off your own share links');
+    await this.redis.del(key);
+    return { revoked: true };
   }
 
   async persistCartSnapshot({ userId, sessionId, cartRepository, cartItemRepository, session = null, marketplaceTab = null, commerceFlow = null }) {

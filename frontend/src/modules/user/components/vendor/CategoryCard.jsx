@@ -41,12 +41,12 @@ const CategoryCard = ({ item, onClick }) => {
       className="flex flex-col items-center cursor-pointer active:scale-95 transition-transform select-none w-20"
     >
       {/* Category Image Wrapper with soft background */}
-      <div className={`w-16 h-16 rounded-[22px] ${cardBg} overflow-hidden flex items-center justify-center p-2.5`}>
+      <div className={`w-16 h-16 rounded-[22px] ${cardBg} overflow-hidden flex items-center justify-center`}>
         <img
           src={getProductImage(item.img || item.image)}
           alt={item.name}
           onError={handleImageError}
-          className="w-full h-full object-contain mix-blend-multiply"
+          className="w-full h-full object-cover"
           loading="lazy"
         />
       </div>

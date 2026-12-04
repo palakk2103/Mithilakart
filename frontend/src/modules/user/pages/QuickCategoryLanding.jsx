@@ -8,7 +8,7 @@ import { mapProductForCard } from '../utils/mappers';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 import LandingBanner from '../components/vendor/landing/LandingBanner';
 import SurgeBanner from '../components/vendor/SurgeBanner';
-import RailCard from '../components/checkout/RailCard';
+import RailCard, { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import LazySection from '../components/vendor/home/LazySection';
 
 /**
@@ -158,7 +158,7 @@ const QuickCategoryLanding = () => {
                 {block.products.map((p) => {
                   const item = mapProductForCard(p);
                   return (
-                    <RailCard key={item.listingId || item.id} item={{ ...item, price: p.price ?? item.price, mrp: p.mrp ?? item.mrp, marketplaceTab: tab }} onOpen={openProduct} className="w-[140px]" />
+                    <RailCard key={item.listingId || item.id} item={{ ...item, price: p.price ?? item.price, mrp: p.mrp ?? item.mrp, marketplaceTab: tab }} onOpen={openProduct} className={RAIL_CARD_WIDTH} />
                   );
                 })}
               </div>

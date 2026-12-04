@@ -10,6 +10,7 @@ import useAccountStore from '../../../../store/useAccountStore';
 import { parsePrice, formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getOrderById, getOrderTracking, createReturn, getGameEligibility, cancelOrder } from '../../services/ordersApi';
 import { addCartItem } from '../../services/cartApi';
+import { dispatchCartUpdated } from '../../utils/cartUtils';
 import { getMyReturns } from '../../services/userApi';
 import { mapOrderDetail, getEntityId } from '../../utils/mappers';
 import LiveDeliveryMap from '../../../../shared/components/LiveDeliveryMap';
@@ -318,6 +319,7 @@ const OrderDetail = () => {
           await addCartItem({ productId: pId, quantity: qty, ...(order?.marketplaceTab ? { marketplaceTab: order.marketplaceTab } : {}) }).catch(() => {});
         }
       }
+      dispatchCartUpdated(); // bottom-nav cart count
       toast.success('All items added to bag!');
       navigate('/cart');
     } catch {

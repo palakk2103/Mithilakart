@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Heart, RefreshCw, Bookmark, Gift, Trash2, Tag, TrendingDown, Bell,
   Share2, Download, HelpCircle, FileText, ShoppingBag, LogOut, ChevronRight,
-  X, Check, AlertTriangle, Copy, MessageCircle, ExternalLink
+  X, Check, AlertTriangle, Copy, MessageCircle, ExternalLink, ShoppingCart
 } from 'lucide-react';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { CouponOffers, AppliedStrip } from './CheckoutExtras';
@@ -15,7 +15,27 @@ export const CART_TAB_LABELS = {
   groceries_fresh: 'Fresh & Groceries',
 };
 
-/** 3-dot Cart Options dropdown menu (matches client reference f9ec83ab.jpg + admin dynamic links). */
+/** Icon tile colours per menu row (soft tinted square, like the client's reference). */
+const MENU_TONES = {
+  wishlist: 'bg-rose-50 text-rose-500 border-rose-100',
+  merge: 'bg-sky-50 text-sky-600 border-sky-100',
+  save_later: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+  move_all_wishlist: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+  clear: 'bg-rose-50 text-rose-600 border-rose-100',
+  coupon: 'bg-orange-50 text-orange-500 border-orange-100',
+  price_drop: 'bg-blue-50 text-blue-600 border-blue-100',
+  back_in_stock: 'bg-violet-50 text-violet-600 border-violet-100',
+  share: 'bg-cyan-50 text-cyan-600 border-cyan-100',
+  download_pdf: 'bg-teal-50 text-teal-600 border-teal-100',
+  help: 'bg-blue-50 text-blue-700 border-blue-100',
+  policy: 'bg-amber-50 text-amber-600 border-amber-100',
+};
+
+const MenuIcon = ({ tone, children }) => (
+  <span className={`w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0 ${tone}`}>{children}</span>
+);
+
+/** 3-dot Cart Options menu: themed header + section bands, coloured icon tiles, pinned Continue/Exit. */
 export const CartOptionsMenu = ({
   open,
   onClose,
@@ -29,77 +49,80 @@ export const CartOptionsMenu = ({
     {
       title: 'PERSONAL COLLECTION',
       items: [
-        { key: 'wishlist', label: 'My Wishlist', sub: 'View saved items from all carts', icon: Heart, color: 'text-rose-500' },
+        { key: 'wishlist', label: 'My Wishlist', sub: 'View saved items from all carts', icon: Heart },
       ],
     },
     {
       title: 'CART MANAGEMENT',
       items: [
-        { key: 'merge', label: 'Merge Other Carts', sub: 'Combine selected carts', icon: RefreshCw, color: 'text-sky-600' },
-        { key: 'save_later', label: 'Save Cart for Later', sub: 'Keep current or merged cart for future', icon: Bookmark, color: 'text-emerald-600' },
-        { key: 'move_all_wishlist', label: 'Move All to Wishlist', sub: 'Save all items from selected cart', icon: Gift, color: 'text-indigo-600' },
-        { key: 'clear', label: 'Clear Cart', sub: 'Remove all items from selected cart', icon: Trash2, color: 'text-rose-600' },
+        { key: 'merge', label: 'Merge Other Carts', sub: 'Combine selected carts', icon: RefreshCw },
+        { key: 'save_later', label: 'Save Cart for Later', sub: 'Keep current or merged cart for future', icon: Bookmark },
+        { key: 'move_all_wishlist', label: 'Move All to Wishlist', sub: 'Save all items from selected cart', icon: Gift },
+        { key: 'clear', label: 'Clear Cart', sub: 'Remove all items from selected cart', icon: Trash2 },
       ],
     },
     {
       title: 'OFFERS & ALERTS',
       items: [
-        { key: 'coupon', label: 'Apply Coupon', sub: 'Get additional discounts', icon: Tag, color: 'text-amber-600' },
-        { key: 'price_drop', label: 'Price Drop Alerts', sub: 'Get notified when prices decrease', icon: TrendingDown, color: 'text-blue-600' },
-        { key: 'back_in_stock', label: 'Back in Stock Alerts', sub: 'Get notified when products are available', icon: Bell, color: 'text-violet-600' },
+        { key: 'coupon', label: 'Apply Coupon', sub: 'Get additional discounts', icon: Tag },
+        { key: 'price_drop', label: 'Price Drop Alerts', sub: 'Get notified when prices decrease', icon: TrendingDown },
+        { key: 'back_in_stock', label: 'Back in Stock Alerts', sub: 'Get notified when products are available', icon: Bell },
       ],
     },
     {
       title: 'SHARE & DOWNLOAD',
       items: [
-        { key: 'share', label: 'Share Cart', sub: 'Share shopping list with family and friends', icon: Share2, color: 'text-cyan-600' },
-        { key: 'download_pdf', label: 'Download Shopping List', sub: 'Download cart items as PDF', icon: Download, color: 'text-teal-600' },
+        { key: 'share', label: 'Share Cart', sub: 'Share shopping list with family and friends', icon: Share2 },
+        { key: 'download_pdf', label: 'Download Shopping List', sub: 'Download cart items as PDF', icon: Download },
       ],
     },
     {
       title: 'HELP & POLICY',
       items: [
-        { key: 'help', label: 'Help & Support', sub: 'Get assistance with your cart and orders', icon: HelpCircle, color: 'text-blue-700' },
-        { key: 'policy', label: 'Return & Cancellation Policy', sub: 'Know our return and cancellation terms', icon: FileText, color: 'text-orange-600' },
+        { key: 'help', label: 'Help & Support', sub: 'Get assistance with your cart and orders', icon: HelpCircle },
+        { key: 'policy', label: 'Return & Cancellation Policy', sub: 'Know our return and cancellation terms', icon: FileText },
       ],
     },
   ];
 
+  // Section band follows the tab theme: a light wash of the accent with a darkened accent label.
+  const bandStyle = { background: `${accentHex}22`, color: `color-mix(in srgb, ${accentHex} 55%, #000)` };
+  const row = 'w-full px-3.5 py-2.5 flex items-center gap-3 hover:bg-slate-50 active:bg-slate-100 text-left transition-colors';
+
   return (
     <div className="fixed inset-0 z-[1100] bg-black/35 flex justify-end items-start pt-14 px-3" onClick={onClose}>
       <div
-        className="w-full max-w-[320px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[84vh] flex flex-col"
+        className="w-full max-w-[330px] bg-white rounded-2xl shadow-2xl border overflow-hidden max-h-[86vh] flex flex-col"
+        style={{ borderColor: `${accentHex}55` }}
         onClick={(e) => e.stopPropagation()}
         role="menu"
         aria-label="Cart Options"
+        data-testid="cart-options-menu"
       >
         <div className="px-4 py-3 text-white flex items-center justify-between" style={{ background: accentHex }}>
-          <span className="text-[15px] font-extrabold">Cart Options</span>
+          <span className="flex items-center gap-2 text-[16px] font-extrabold tracking-tight">
+            <ShoppingCart size={19} strokeWidth={2.5} /> Cart Options
+          </span>
           <button type="button" onClick={onClose} aria-label="Close options" className="p-1 rounded-full hover:bg-white/20">
-            <X size={17} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="overflow-y-auto divide-y divide-slate-100">
+        <div className="overflow-y-auto">
           {groups.map((g) => (
             <div key={g.title}>
-              <p className="px-3.5 py-1.5 text-[10px] font-extrabold tracking-wider text-slate-600 bg-slate-50 uppercase">
+              <p className="px-3.5 py-1.5 text-[10.5px] font-extrabold tracking-wider uppercase" style={bandStyle}>
                 {g.title}
               </p>
               <div className="divide-y divide-slate-100">
-                {g.items.map(({ key, label, sub, icon: Icon, color }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => { onClose(); onSelect(key); }}
-                    className="w-full px-3.5 py-2.5 flex items-center gap-3 hover:bg-slate-50 text-left transition-colors"
-                  >
-                    <Icon size={18} className={`${color} flex-shrink-0`} />
+                {g.items.map(({ key, label, sub, icon: Icon }) => (
+                  <button key={key} type="button" role="menuitem" data-menu-key={key} onClick={() => { onClose(); onSelect(key); }} className={row}>
+                    <MenuIcon tone={MENU_TONES[key]}><Icon size={18} strokeWidth={2.2} /></MenuIcon>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-bold text-slate-900 leading-tight">{label}</p>
+                      <p className="text-[13.5px] font-bold text-slate-900 leading-tight">{label}</p>
                       <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">{sub}</p>
                     </div>
-                    <ChevronRight size={15} className="text-slate-400 flex-shrink-0" />
+                    <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />
                   </button>
                 ))}
               </div>
@@ -108,53 +131,57 @@ export const CartOptionsMenu = ({
 
           {dynamicLinks.length > 0 && (
             <div>
-              <p className="px-3.5 py-1.5 text-[10px] font-extrabold tracking-wider text-slate-600 bg-slate-50 uppercase">
+              <p className="px-3.5 py-1.5 text-[10.5px] font-extrabold tracking-wider uppercase" style={bandStyle}>
                 QUICK LINKS
               </p>
               <div className="divide-y divide-slate-100">
                 {dynamicLinks.map((lnk, idx) => (
-                  <button
-                    key={`${lnk.label}-${idx}`}
-                    type="button"
-                    onClick={() => { onClose(); onSelect('dynamic_link', lnk); }}
-                    className="w-full px-3.5 py-2.5 flex items-center gap-3 hover:bg-slate-50 text-left"
-                  >
-                    <ExternalLink size={17} style={{ color: accentHex }} className="flex-shrink-0" />
+                  <button key={`${lnk.label}-${idx}`} type="button" role="menuitem" onClick={() => { onClose(); onSelect('dynamic_link', lnk); }} className={row}>
+                    <span className="w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0" style={{ background: `${accentHex}18`, borderColor: `${accentHex}33`, color: accentHex }}>
+                      <ExternalLink size={17} />
+                    </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-bold text-slate-900 leading-tight truncate">{lnk.label}</p>
+                      <p className="text-[13.5px] font-bold text-slate-900 leading-tight truncate">{lnk.label}</p>
                       {lnk.subtitle && <p className="text-[11px] text-slate-500 truncate">{lnk.subtitle}</p>}
                     </div>
-                    <ChevronRight size={15} className="text-slate-400 flex-shrink-0" />
+                    <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="p-2 bg-slate-50/70 space-y-1.5">
+          {/* Pinned actions: a tinted box, like the reference */}
+          <div className="p-2.5 space-y-2" style={{ background: `${accentHex}14` }}>
             <button
               type="button"
+              role="menuitem"
+              data-menu-key="continue_shopping"
               onClick={() => { onClose(); onSelect('continue_shopping'); }}
-              className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-3 text-left hover:bg-slate-50"
+              className="w-full px-3 py-2.5 rounded-xl bg-white border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+              style={{ borderColor: `${accentHex}40` }}
             >
-              <ShoppingBag size={18} style={{ color: accentHex }} />
+              <MenuIcon tone="bg-emerald-50 text-emerald-600 border-emerald-100"><ShoppingBag size={18} strokeWidth={2.2} /></MenuIcon>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-bold text-slate-900 leading-tight">Continue Shopping</p>
+                <p className="text-[13.5px] font-bold text-slate-900 leading-tight">Continue Shopping</p>
                 <p className="text-[11px] text-slate-500 leading-tight">Explore more products</p>
               </div>
-              <ChevronRight size={15} className="text-slate-400" />
+              <ChevronRight size={16} className="text-slate-400" />
             </button>
             <button
               type="button"
+              role="menuitem"
+              data-menu-key="exit_cart"
               onClick={() => { onClose(); onSelect('exit_cart'); }}
-              className="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 flex items-center gap-3 text-left hover:bg-slate-50"
+              className="w-full px-3 py-2.5 rounded-xl bg-white border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+              style={{ borderColor: `${accentHex}40` }}
             >
-              <LogOut size={18} className="text-indigo-700" />
+              <MenuIcon tone="bg-indigo-50 text-indigo-700 border-indigo-100"><LogOut size={18} strokeWidth={2.2} /></MenuIcon>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-bold text-slate-900 leading-tight">Exit Cart</p>
+                <p className="text-[13.5px] font-bold text-slate-900 leading-tight">Exit Cart</p>
                 <p className="text-[11px] text-slate-500 leading-tight">Return to MithilaKart Home</p>
               </div>
-              <ChevronRight size={15} className="text-slate-400" />
+              <ChevronRight size={16} className="text-slate-400" />
             </button>
           </div>
         </div>
@@ -564,9 +591,12 @@ export const AlertsModal = ({
   );
 };
 
-/** Share Cart Modal (privacy-safe: only product IDs, names, qty, prices — no PII). */
-export const ShareCartModal = ({ open, onClose, shareUrl, onCopy, onDisableLink, accentHex }) => {
+/** Share Cart Modal (privacy-safe: only product IDs, names, qty, prices — no PII). Short link + readable message. */
+export const ShareCartModal = ({ open, onClose, shareUrl, shareText, loading = false, itemCount = 0, onCopy, onNativeShare, onDisableLink, accentHex }) => {
   if (!open) return null;
+  const ready = Boolean(shareUrl) && !loading;
+  const message = shareText || `Check out my MithilaKart shopping list: ${shareUrl}`;
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <div className="fixed inset-0 z-[1200] bg-black/55 flex items-end sm:items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="bg-white rounded-3xl w-full max-w-md p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
@@ -575,31 +605,49 @@ export const ShareCartModal = ({ open, onClose, shareUrl, onCopy, onDisableLink,
           <button type="button" onClick={onClose} className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"><X size={18} /></button>
         </div>
         <p className="text-[12.5px] text-slate-600">
-          Share your shopping list without exposing your address, payment details, or personal account info.
+          Share your {itemCount > 0 ? `${itemCount}-item ` : ''}shopping list without exposing your address, payment details, or personal account info.
         </p>
-        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
-          <input readOnly value={shareUrl} className="flex-1 bg-transparent text-[12px] text-slate-700 outline-none truncate" />
-          <button type="button" onClick={onCopy} className="px-3 h-8 rounded-lg text-white text-[11.5px] font-bold flex items-center gap-1" style={{ background: accentHex }}>
+        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2" data-testid="share-link-box">
+          <input
+            readOnly
+            aria-label="Share link"
+            value={loading ? 'Creating your link…' : shareUrl}
+            className="flex-1 min-w-0 bg-transparent text-[13px] font-semibold text-slate-800 outline-none truncate"
+          />
+          <button type="button" onClick={onCopy} disabled={!ready} className="px-3 h-8 rounded-lg text-white text-[11.5px] font-bold flex items-center gap-1 disabled:opacity-50" style={{ background: accentHex }}>
             <Copy size={13} /> Copy
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className={`grid gap-2.5 ${canNativeShare ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent(`Check out my MithilaKart shopping list: ${shareUrl}`)}`}
+            href={ready ? `https://wa.me/?text=${encodeURIComponent(message)}` : undefined}
+            aria-disabled={!ready}
             target="_blank"
             rel="noreferrer"
-            className="h-11 rounded-xl bg-emerald-600 text-white text-[13px] font-bold flex items-center justify-center gap-1.5"
+            className={`h-11 rounded-xl bg-emerald-600 text-white text-[13px] font-bold flex items-center justify-center gap-1.5 ${ready ? '' : 'opacity-50 pointer-events-none'}`}
           >
             <MessageCircle size={16} /> WhatsApp
           </a>
           <a
-            href={`sms:?body=${encodeURIComponent(`Check out my MithilaKart shopping list: ${shareUrl}`)}`}
-            className="h-11 rounded-xl border border-slate-300 text-slate-800 text-[13px] font-bold flex items-center justify-center gap-1.5"
+            href={ready ? `sms:?body=${encodeURIComponent(message)}` : undefined}
+            aria-disabled={!ready}
+            className={`h-11 rounded-xl border border-slate-300 text-slate-800 text-[13px] font-bold flex items-center justify-center gap-1.5 ${ready ? '' : 'opacity-50 pointer-events-none'}`}
           >
             <Share2 size={16} /> SMS
           </a>
+          {canNativeShare && (
+            <button
+              type="button"
+              onClick={onNativeShare}
+              disabled={!ready}
+              className="h-11 rounded-xl border-2 text-[13px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
+              style={{ borderColor: accentHex, color: accentHex }}
+            >
+              <ExternalLink size={16} /> More
+            </button>
+          )}
         </div>
-        <button type="button" onClick={onDisableLink} className="w-full text-center text-[12px] font-bold text-rose-600 hover:underline pt-1">
+        <button type="button" onClick={onDisableLink} disabled={!ready} className="w-full text-center text-[12px] font-bold text-rose-600 hover:underline pt-1 disabled:opacity-50">
           Disable / Reset Share Link
         </button>
       </div>
@@ -690,43 +738,4 @@ export const ReturnPolicyModal = ({ open, onClose, onViewFull, accentHex }) => {
       </div>
     </div>
   );
-};
-
-/** Print/PDF generator for MithilaKart_Shopping_List.pdf. */
-export const downloadShoppingListPdf = (items, bill) => {
-  const win = window.open('', '_blank', 'width=800,height=900');
-  if (!win) return;
-  const rows = items.map((it) => `
-    <tr>
-      <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${it.name}${it.mergedFromLabel ? `<br><small style="color:#64748b;">Merged from ${it.mergedFromLabel}</small>` : ''}</td>
-      <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.qty || 1}</td>
-      <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">₹${Number(it.price || 0).toFixed(2)}</td>
-      <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.stock !== undefined && Number(it.stock) <= 0 ? 'Out of Stock' : 'In Stock'}</td>
-    </tr>
-  `).join('');
-  win.document.write(`
-    <!doctype html>
-    <html>
-      <head>
-        <title>MithilaKart_Shopping_List</title>
-        <style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#f8fafc;text-align:left;padding:8px;border-bottom:2px solid #cbd5e1}</style>
-      </head>
-      <body>
-        <h1 style="margin:0;color:#15803d;">MithilaKart — Shopping List</h1>
-        <p style="color:#64748b;font-size:12px;">Generated on ${new Date().toLocaleString()}</p>
-        <table>
-          <thead><tr><th>Product</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Price</th><th style="text-align:center;">Availability</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <div style="margin-top:16px;text-align:right;font-size:14px;">
-          <p>Subtotal: <strong>₹${Number(bill?.subtotal || 0).toFixed(2)}</strong></p>
-          <p>Estimated Total: <strong>₹${Number(bill?.total || 0).toFixed(2)}</strong></p>
-        </div>
-        <p style="margin-top:20px;font-size:11px;color:#64748b;">Disclaimer: Product prices, discounts, stock availability, and applicable charges are subject to change. Displayed total is an estimate and may vary at checkout.</p>
-      </body>
-    </html>
-  `);
-  win.document.close();
-  win.focus();
-  win.print();
 };

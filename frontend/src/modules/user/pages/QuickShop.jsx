@@ -1,6 +1,7 @@
 import { openQuickCategory, openQuickListing } from '../utils/categoryLandingNav';
 import WishlistHeart from '../components/common/WishlistHeart';
 import ShareButton from '../components/common/ShareButton';
+import { DISCOUNT_BADGE_COMPACT } from '../components/common/discountBadge';
 import SeasonalHero from '../../../shared/components/SeasonalHero';
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -524,7 +525,7 @@ const QuickShop = () => {
                 className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
               >
                 {discount && (
-                  <div className="absolute top-1.5 left-1.5 bg-[#FF5C00] text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm shadow-2xs leading-none z-10">
+                  <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
                     {tName(discount)}
                   </div>
                 )}
@@ -669,7 +670,7 @@ const QuickShop = () => {
                     className="bg-white rounded-2xl border border-[#EADCC9]/30 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform shadow-xs"
                   >
                     {discount && (
-                      <div className="absolute top-1.5 left-1.5 bg-[#E25822] text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow-2xs leading-none">
+                      <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
                         {tName(discount)}
                       </div>
                     )}
@@ -766,7 +767,7 @@ const QuickShop = () => {
                     className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
                   >
                     {discount && (
-                      <div className="absolute top-1.5 left-1.5 bg-[#E25822] text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm shadow-2xs leading-none z-10">
+                      <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
                         {tName(discount)}
                       </div>
                     )}
@@ -1025,7 +1026,7 @@ const QuickShop = () => {
                   className="bg-white rounded-2xl border border-[#FFD9C7]/30 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform shadow-xs"
                 >
                   {discount && (
-                    <div className="absolute top-1.5 left-1.5 bg-[#FF5C00] text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow-2xs leading-none z-10">
+                    <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
                       {tName(discount)}
                     </div>
                   )}
@@ -1155,7 +1156,7 @@ const QuickShop = () => {
                   className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
                 >
                   {discount && (
-                    <div className="absolute top-1.5 left-1.5 bg-[#FF5C00] text-white text-[8px] font-black px-1.5 py-0.5 rounded-sm shadow-2xs leading-none z-10">
+                    <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
                       {tName(discount)}
                     </div>
                   )}

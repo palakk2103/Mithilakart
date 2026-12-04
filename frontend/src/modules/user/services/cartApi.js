@@ -43,3 +43,8 @@ export const removeCartItem = (itemId, marketplaceTab) =>
 
 export const clearCart = (marketplaceTab) =>
   customerApi.delete('/cart', { params: marketplaceTab ? { marketplaceTab } : undefined });
+
+/** Short share link: the server stores the list and hands back a token (never a giant URL). */
+export const createCartShare = (tabs = []) => customerApi.post('/cart/share', { tabs });
+export const getSharedCart = (token) => customerApi.get(`/cart/shared/${encodeURIComponent(token)}`);
+export const revokeCartShare = (token) => customerApi.delete(`/cart/share/${encodeURIComponent(token)}`);

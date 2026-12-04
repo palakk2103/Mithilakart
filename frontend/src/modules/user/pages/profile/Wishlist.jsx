@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Heart, ShoppingCart, Share2, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import LoginGate from '../../../../shared/components/LoginGate';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
@@ -10,7 +10,7 @@ import { getCartRecommendationRail } from '../../services/cartApi';
 import { extractList, mapWishlistItem } from '../../utils/mappers';
 import { fetchCartCount } from '../../utils/cartUtils';
 import RailCard from '../../components/checkout/RailCard';
-import CartRails, { MoveToCart } from '../../components/checkout/CartRails';
+import CartRails, { MoveToCart, DestinationCartPopup } from '../../components/checkout/CartRails';
 import SafePayments from '../../components/checkout/SafePayments';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../../shared/hooks/useIncremental';
@@ -31,6 +31,8 @@ const FILTERS = [
  */
 const WishlistPage = () => {
   const navigate = useNavigate();
+  // "My Wishlist" in the cart's menu promises saved items from ALL carts, so it opens on the All chip.
+  const openedFromCart = useLocation().state?.from === 'cart';
   const theme = useTabTheme();
   const tab = FLOW_TO_TAB[theme.activeFlow] || 'mithilakart';
   const wishlist = useAccountStore((s) => s.wishlist);
@@ -40,6 +42,7 @@ const WishlistPage = () => {
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [filter, setFilter] = useState('all');
   const [cartCount, setCartCount] = useState(0);
+  const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart" product went to, when not this tab's
 
   useEffect(() => {
     let cancelled = false;
@@ -81,8 +84,8 @@ const WishlistPage = () => {
   useEffect(() => {
     if (pickedDefault.current || status !== 'ready') return;
     pickedDefault.current = true;
-    if (counts[tab]) setFilter(tab);
-  }, [status, counts, tab]);
+    if (counts[tab] && !openedFromCart) setFilter(tab);
+  }, [status, counts, tab, openedFromCart]);
 
   const shown = filter === 'all' ? items : items.filter((i) => i.marketplaceTab === filter);
   const { visible, hasMore, more } = useIncremental(shown, 20, filter);
@@ -148,14 +151,14 @@ const WishlistPage = () => {
         {status === 'error' && !items.length && <p className="text-center py-16 text-[14px] font-semibold text-slate-600">We could not load your wishlist. Please check your connection and try again.</p>}
 
         {items.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3" data-testid="wishlist-grid">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 md:gap-4" data-testid="wishlist-grid">
             {visible.map((item) => (
               <RailCard key={item.productId} item={item.unavailable ? { ...item, stock: 0 } : item} onOpen={open} currentTab={tab} className="w-full"
                 // Adding from the wishlist moves the item: into the cart, out of the wishlist.
-                action={<MoveToCart item={item} accentHex={theme.primaryHex} />}>
+                action={<MoveToCart item={item} currentTab={tab} accentHex={theme.primaryHex} onDifferentCartAdded={setDestPopupTab} />}>
                 <button type="button" aria-label={`Remove ${item.name} from wishlist`} onClick={() => remove(item)}
-                  className="absolute right-3 top-12 z-10 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center text-rose-600 active:scale-90">
-                  <Trash2 size={16} />
+                  className="absolute bottom-1 right-1 md:bottom-2 md:right-2 z-10 w-6 h-6 md:w-7 md:h-7 rounded-full bg-white/90 shadow-sm flex items-center justify-center text-rose-600 active:scale-90">
+                  <Trash2 size={12} />
                 </button>
               </RailCard>
             ))}
@@ -182,6 +185,7 @@ const WishlistPage = () => {
         )}
         {status === 'ready' && <SafePayments />}
       </main>
+      <DestinationCartPopup tab={destPopupTab} accentHex={theme.primaryHex} onClose={() => setDestPopupTab(null)} />
     </div>
   );
 };

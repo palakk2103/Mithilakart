@@ -1,14 +1,11 @@
-import CartQtyControl from '../common/CartQtyControl';
+import MithilaProductCard from '../common/MithilaProductCard';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { Heart, Star, ShoppingBag, Tag, X, SlidersHorizontal, Layers, Check } from 'lucide-react';
-import ShareButton from '../common/ShareButton';
-import useWishlistToggle from '../../hooks/useWishlistToggle';
+import { ShoppingBag, Tag, X, SlidersHorizontal, Layers, Check } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ScrollRow from './home/ScrollRow';
 import { getCategories, getCategoryProducts } from '../../services/catalogApi';
 import { findCategoryByName, extractList, mapProductForCard } from '../../utils/mappers';
 import { addProductToCart } from '../../utils/cartUtils';
-import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import { getCurrentMarketplaceTab } from '../../../../shared/utils/marketplaceHelpers';
 import { allCategoryProducts } from '../../../../data/categoryData';
 import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUtils';
@@ -34,131 +31,19 @@ import EarbudsDeal from '../../../../assets/products/product03.jpg';
 import JewelleryImg from '../../../../assets/products/product12.jpg';
 import ToysImg from '../../../../assets/products/product14.jpg';
 
-const CornerFlower = () => (
-  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-[10px] h-[10px] md:w-[14px] md:h-[14px] opacity-85 select-none pointer-events-none">
-    <path d="M12 2C13 4.5 13 4.5 12 7C11 4.5 11 4.5 12 2Z" fill="#65B842" />
-    <path d="M12 22C13 19.5 13 19.5 12 17C11 19.5 11 19.5 12 22Z" fill="#65B842" />
-    <path d="M2 12C4.5 13 4.5 13 7 12C4.5 11 4.5 11 2 12Z" fill="#65B842" />
-    <path d="M22 12C19.5 13 19.5 13 17 12C19.5 11 19.5 11 22 12Z" fill="#65B842" />
-    <circle cx="12" cy="8.5" r="2.2" fill="#E67E22" />
-    <circle cx="12" cy="15.5" r="2.2" fill="#E67E22" />
-    <circle cx="8.5" cy="12" r="2.2" fill="#E67E22" />
-    <circle cx="15.5" cy="12" r="2.2" fill="#E67E22" />
-    <circle cx="12" cy="12" r="2.4" fill="#D35400" />
-    <circle cx="12" cy="12" r="0.8" fill="#FFF" />
-  </svg>
-);
-
-const CardBottomDivider = () => (
-  <div className="w-full flex items-center justify-center my-0.5 md:my-1 select-none pointer-events-none">
-    <svg viewBox="0 0 120 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-[65px] md:w-[85px] h-auto">
-      <path d="M45 12 C35 14, 20 15, 10 12" stroke="#65B842" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      <path d="M35 13 C34 11, 31 11, 30 12.5" fill="#65B842" />
-      <circle cx="32" cy="14.5" r="1.2" fill="#D35400" />
-      <path d="M75 12 C85 14, 100 15, 110 12" stroke="#65B842" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-      <path d="M85 13 C86 11, 89 11, 90 12.5" fill="#65B842" />
-      <circle cx="88" cy="14.5" r="1.2" fill="#D35400" />
-      <circle cx="60" cy="12" r="3.5" fill="#E67E22" />
-      <circle cx="60" cy="5.5" r="2.2" fill="#D35400" />
-      <circle cx="60" cy="18.5" r="2.2" fill="#D35400" />
-      <circle cx="53.5" cy="12" r="2.2" fill="#D35400" />
-      <circle cx="66.5" cy="12" r="2.2" fill="#D35400" />
-    </svg>
-  </div>
-);
-
-const ProductCard = React.memo(({ product, onProductClick, onAddToCart }) => {
-  const { t } = useTranslation();
-  const { isWishlisted: checkWishlisted, toggle: toggleWishlist } = useWishlistToggle();
-  const isWishlisted = checkWishlisted(product);
-  const { primaryText } = useTabTheme();
-
-  return (
-    <div
-      className="flex flex-col cursor-pointer group w-full relative bg-[#FFFDF9] border border-[#EADCC9]/70 rounded-[18px] md:rounded-[24px] p-2 md:p-3 shadow-[0_2px_8px_rgba(61,35,20,0.015)] hover:shadow-[0_6px_18px_rgba(61,35,20,0.04)] hover:border-[#3E5A44]/35 transition-all duration-300 transform select-none justify-between"
-      onClick={() => onProductClick(product)}
-    >
-      {/* Inner Decorative Dashed Border */}
-      <div className="absolute inset-0.5 md:inset-1 pointer-events-none border border-dashed border-[#D35400]/20 rounded-[15px] md:rounded-[20px]" />
-
-      {/* Corner Ornaments */}
-      <div className="absolute top-0.5 left-0.5 md:top-1 md:left-1 z-10"><CornerFlower /></div>
-      <div className="absolute top-0.5 right-0.5 md:top-1 md:right-1 z-10"><CornerFlower /></div>
-      <div className="absolute bottom-0.5 left-0.5 md:bottom-1 md:left-1 z-10"><CornerFlower /></div>
-      <div className="absolute bottom-0.5 right-0.5 md:bottom-1 md:right-1 z-10"><CornerFlower /></div>
-
-      {/* Product Image Section */}
-      <div className="relative aspect-square rounded-[14px] md:rounded-[18px] overflow-hidden bg-white/50 border border-[#EADCC9]/40 p-1">
-        <img
-          src={product.image || product.img}
-          alt={product.name}
-          onError={handleImageError}
-          className="w-full h-full object-cover rounded-[11px] md:rounded-[15px] group-hover:scale-[1.04] transition-transform duration-500"
-          loading="lazy"
-        />
-
-        <ShareButton product={product} size={11} className="absolute top-9 right-1.5 md:top-11 md:right-2 z-10 !w-6 !h-6 md:!w-7 md:!h-7" />
-        {/* Wishlist Heart Button */}
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product);
-          }}
-          className="absolute top-1.5 right-1.5 md:top-2 md:right-2 w-6 h-6 md:w-7 md:h-7 rounded-full bg-white/90 backdrop-blur-xs shadow-sm flex items-center justify-center text-slate-700 hover:text-red-500 z-10 transition-all duration-200 active:scale-85"
-        >
-          <Heart 
-            size={11} 
-            className={`transition-colors ${isWishlisted ? 'fill-red-500 stroke-red-500 text-red-500' : 'stroke-[#3F2A20] fill-none'}`} 
-          />
-        </button>
-
-        {/* Discount Badge */}
-        {product.off && (
-          <div className="absolute top-1.5 left-1.5 bg-[#3E5A44] text-white text-[10px] font-black px-1.5 py-0.5 rounded shadow-2xs leading-none z-10">
-            {product.off}
-          </div>
-        )}
-
-        {/* Rating Badge */}
-        {product.rating > 0 && (
-          <div className="absolute bottom-1 left-1 md:bottom-2 md:left-2 flex items-center gap-0.5 bg-white/95 backdrop-blur-xs px-1 py-0.5 rounded-[4px] shadow-xs border border-[#EADCC9]/30">
-            <span className="text-[11px] md:text-[12px] font-black text-slate-800">{product.rating}</span>
-            <Star size={10} fill="currentColor" className="text-amber-500 stroke-none" />
-          </div>
-        )}
-      </div>
-
-      {/* Details Section */}
-      <div className="pt-2 pb-0.5 px-0.5 relative z-10 flex flex-col justify-between flex-1">
-        <div>
-          <span className="text-slate-400 text-[11px] font-bold block uppercase tracking-wider">{product.brand || 'Mithilakart'}</span>
-          <h3 className="text-[14.5px] md:text-[15.5px] font-black text-[#3F2A20] line-clamp-1 leading-tight mt-0.5">
-            {product.name}
-          </h3>
-
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-[16px] md:text-[17.5px] font-black text-slate-900">₹{product.price}</span>
-            {product.oldPrice && (
-              <span className="text-[12px] md:text-[13px] text-gray-400 line-through font-semibold">₹{product.oldPrice}</span>
-            )}
-          </div>
-        </div>
-
-        {/* Add to Cart Button */}
-        <div className="mt-2.5 flex items-center justify-between gap-1 pt-1 border-t border-[#EADCC9]/40">
-          <CartQtyControl
-            product={product}
-            disabled={Boolean(product.isDemo)}
-            disabledLabel={product.isDemo ? 'Sample' : undefined}
-            onAdd={(e) => onAddToCart(product, e)}
-          />
-        </div>
-
-        <CardBottomDivider />
-      </div>
-    </div>
-  );
-});
+// Category grid tile = the shared product card (same size/spacing as every other page).
+const ProductCard = React.memo(({ product, onProductClick, onAddToCart }) => (
+  <MithilaProductCard
+    product={product}
+    title={product.name}
+    brand={product.brand || 'Mithilakart'}
+    discount={product.off || product.discount}
+    ctaDisabled={Boolean(product.isDemo)}
+    ctaLabel={product.isDemo ? 'Sample' : undefined}
+    onOpen={onProductClick}
+    onAddToCart={onAddToCart}
+  />
+));
 
 const BATCH_SIZE = 36;
 

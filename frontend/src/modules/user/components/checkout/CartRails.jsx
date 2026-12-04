@@ -5,7 +5,7 @@ import { getCartRecommendations } from '../../services/cartApi';
 import { getRecentlyViewed } from '../../utils/recentlyViewed';
 import toast from 'react-hot-toast';
 import RailCard from './RailCard';
-import { addProductToCart } from '../../utils/cartUtils';
+import { addProductToCart, TAB_TO_COMMERCE_FLOW } from '../../utils/cartUtils';
 import useVendorStore from '../../../../store/useVendorStore';
 
 const TAB_LABEL = {
@@ -30,7 +30,7 @@ export const MoveToCart = ({ item, currentTab, accentHex, onDifferentCartAdded }
     setBusy(true);
     const destTab = item.marketplaceTab || currentTab || 'mithilakart';
     try {
-      await addProductToCart({ ...item, marketplaceTab: destTab });
+      await addProductToCart({ ...item, marketplaceTab: destTab }, 1, TAB_TO_COMMERCE_FLOW[destTab]);
       if (currentTab && destTab !== currentTab && typeof onDifferentCartAdded === 'function') {
         onDifferentCartAdded(destTab);
       } else {
@@ -46,6 +46,57 @@ export const MoveToCart = ({ item, currentTab, accentHex, onDifferentCartAdded }
     <button type="button" onClick={move} disabled={busy} data-testid="move-to-cart" className="w-full h-8 rounded-lg text-white text-[12px] font-bold disabled:opacity-70" style={{ background: accentHex }}>
       {busy ? 'Adding…' : 'Move to cart'}
     </button>
+  );
+};
+
+/**
+ * "Successfully Added!" popup for a product that went to a DIFFERENT cart than the one on screen.
+ * "View Cart" selects that cart's tab first and then opens /cart, so the cart shown is always the one
+ * the product was added to (never another tab's items under this tab's header).
+ */
+export const DestinationCartPopup = ({ tab, accentHex, onClose }) => {
+  const navigate = useNavigate();
+  if (!tab) return null;
+  const destLabel = TAB_LABEL[tab] || 'Mithilakart';
+  return (
+    <div className="fixed inset-0 z-[1200] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" data-testid="destination-cart-popup" onClick={onClose}>
+      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-white font-black" style={{ background: accentHex }}>
+          <ShoppingBag size={22} />
+        </div>
+        <div>
+          <h3 className="text-[17px] font-extrabold text-slate-900">Successfully Added!</h3>
+          <p className="text-[13px] text-slate-600 mt-1">
+            Your product has been added to your <span className="font-bold text-slate-900">{destLabel}</span> Cart.
+          </p>
+          <p className="inline-block mt-2.5 px-3 py-1 rounded-full bg-slate-100 text-[11.5px] font-bold text-slate-700">
+            Destination Cart: {destLabel}
+          </p>
+        </div>
+        <div className="flex gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 h-11 rounded-xl border border-slate-300 text-[13px] font-bold text-slate-700 bg-white active:scale-95"
+          >
+            Continue Shopping
+          </button>
+          <button
+            type="button"
+            data-testid="destination-view-cart"
+            onClick={() => {
+              onClose();
+              useVendorStore.getState().setActiveFlow(TAB_TO_FLOW[tab] || 'mithilakart');
+              navigate('/cart');
+            }}
+            className="flex-1 h-11 rounded-xl text-white text-[13px] font-bold active:scale-95"
+            style={{ background: accentHex }}
+          >
+            View Cart
+          </button>
+        </div>
+      </div>
+    </div>
   );
 };
 
@@ -158,7 +209,6 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) =
 
   const shown = only ? rails.filter((r) => only.includes(r.key)) : rails;
   if (!shown.length) return null;
-  const destLabel = destPopupTab ? (TAB_LABEL[destPopupTab] || 'Mithilakart') : '';
   return (
     <div className="flex flex-col" style={{ gap: 'var(--cd-gap, 14px)' }} data-testid="cart-rails">
       {shown.map((r) => (
@@ -176,46 +226,7 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) =
         />
       ))}
 
-      {destPopupTab && (
-        <div className="fixed inset-0 z-[1200] bg-black/55 flex items-center justify-center p-4" role="dialog" aria-modal="true" onClick={() => setDestPopupTab(null)}>
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-white font-black" style={{ background: accentHex }}>
-              <ShoppingBag size={22} />
-            </div>
-            <div>
-              <h3 className="text-[17px] font-extrabold text-slate-900">Successfully Added!</h3>
-              <p className="text-[13px] text-slate-600 mt-1">
-                Your product has been added to your <span className="font-bold text-slate-900">{destLabel}</span> Cart.
-              </p>
-              <p className="inline-block mt-2.5 px-3 py-1 rounded-full bg-slate-100 text-[11.5px] font-bold text-slate-700">
-                Destination Cart: {destLabel}
-              </p>
-            </div>
-            <div className="flex gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setDestPopupTab(null)}
-                className="flex-1 h-11 rounded-xl border border-slate-300 text-[13px] font-bold text-slate-700 bg-white active:scale-95"
-              >
-                Continue Shopping
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const targetFlow = TAB_TO_FLOW[destPopupTab] || 'mithilakart';
-                  setDestPopupTab(null);
-                  useVendorStore.getState().setActiveFlow(targetFlow);
-                  window.dispatchEvent(new Event('cartUpdated'));
-                }}
-                className="flex-1 h-11 rounded-xl text-white text-[13px] font-bold active:scale-95"
-                style={{ background: accentHex }}
-              >
-                View Cart
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DestinationCartPopup tab={destPopupTab} accentHex={accentHex} onClose={() => setDestPopupTab(null)} />
     </div>
   );
 };

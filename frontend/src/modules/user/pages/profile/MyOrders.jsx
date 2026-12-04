@@ -13,6 +13,7 @@ import useAccountStore from '../../../../store/useAccountStore';
 import SearchInput from '../../../../shared/components/SearchInput';
 import { getOrders } from '../../services/ordersApi';
 import { addCartItem } from '../../services/cartApi';
+import { dispatchCartUpdated } from '../../utils/cartUtils';
 import { createProductReview } from '../../services/catalogApi';
 import { uploadReviewMedia } from '../../../../shared/services/uploadService';
 import { extractList, mapOrderForList } from '../../utils/mappers';
@@ -382,6 +383,7 @@ const MyOrdersPage = () => {
                           await addCartItem({ productId: pId, quantity: item.quantity || 1, ...(order?.marketplaceTab ? { marketplaceTab: order.marketplaceTab } : {}) }).catch(() => {});
                         }
                       }
+                      dispatchCartUpdated(); // bottom-nav cart count
                       toast.success(t('auto.itemsAddedToBag'));
                       navigate('/cart');
                     } catch {
