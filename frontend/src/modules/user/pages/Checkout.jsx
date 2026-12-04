@@ -345,6 +345,21 @@ const Checkout = () => {
     }
   };
 
+  // The Payment step is in the URL, so a refresh or a shared link can land straight on it. It must
+  // still honour the checks "Proceed to Payment" makes: shop open and the minimum order value.
+  // (The server enforces both again when the order is placed.)
+  useEffect(() => {
+    if (currentStep !== 3 || loading || !bill) return;
+    if (isShopClosed) {
+      toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.');
+      setStepInUrl(2, true);
+    } else if (belowMinimum) {
+      toast.error(`Minimum order value is ${formatPrice(bill.minOrderAmount)}`);
+      setStepInUrl(2, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentStep, loading, bill, belowMinimum, isShopClosed]);
+
   const goToPayment = () => {
     if (isShopClosed) { toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'); return; }
     if (!defaultAddress) { toast.error('Add a delivery address to continue'); return; }

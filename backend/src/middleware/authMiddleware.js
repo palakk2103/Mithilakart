@@ -46,12 +46,10 @@ function createAuthMiddleware({ tokenService, sellerRepository, deliveryPartnerR
 
         return next();
       } catch (error) {
-        if (optional) {
-          req.auth = { verified: false, token, portal };
-          req.user = null;
-          return next();
-        }
-
+        // "Optional" means a request may carry NO token (a guest). A token that IS sent but has
+        // expired or been revoked is different: quietly treating it as a guest turned a logged-in
+        // shopper into an empty cart (access tokens last 15 minutes). Answer 401 instead, so the
+        // app refreshes the token and repeats the request.
         return next(error);
       }
     };

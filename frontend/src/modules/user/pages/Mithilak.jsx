@@ -21,6 +21,7 @@ const BrandsSpotlight = lazyWithRetry(() => import('../components/vendor/home/Br
 const BestQuality = lazyWithRetry(() => import('../components/vendor/home/BestQuality'));
 const CategoryProductsSection = lazyWithRetry(() => import('../components/vendor/CategoryProductsSection'));
 const PurohitSection = lazyWithRetry(() => import('../components/purohit/PurohitSection'));
+const PackageIntroSlider = lazyWithRetry(() => import('../components/vendor/PackageIntroSlider'));
 
 import bannerIllustration from '../../../assets/banner_illustration.png';
 import { handleImageError } from '../../../shared/utils/imageUtils';
@@ -563,7 +564,8 @@ const Mithilak = () => {
       {isYouBuy && (
         <>
           <SeasonalHero className="mx-4 mt-4" />
-          {/* P36: packages live inside their own category's landing page, not on the tab home. */}
+          {/* Packages: full cards live inside each package's own category page; the landing page
+              introduces them as a slider (below the banner). */}
 
           <div className="px-4 py-5">
             {/* Hero Promotional Banner */}
@@ -612,6 +614,11 @@ const Mithilak = () => {
                 </div>
               </div>
             )}
+
+            {/* Customisable packages: introduction slider */}
+            <Suspense fallback={null}>
+              <PackageIntroSlider marketplaceTab="mithilak" className="mb-6 w-full max-w-[1600px] mx-auto" />
+            </Suspense>
 
             {/* Shop by Categories: In-page navigation on click */}
             {mithilaCategories.length > 0 && (

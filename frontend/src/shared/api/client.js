@@ -127,7 +127,14 @@ export function createApiClient({ portal, baseURL = API_BASE, onUnauthorized } =
 
         if (canRetry) {
           try {
-            const newAccessToken = await refreshPortalTokens(portal, baseURL);
+            // Several requests often expire together. If another one has already renewed the token
+            // since this request was sent, just repeat it with the current token — renewing again
+            // would be a wasted call (and an extra token rotation).
+            const sentToken = String(config.headers?.Authorization || '').replace(/^Bearer\s+/i, '');
+            const currentToken = getTokens(portal).accessToken;
+            const newAccessToken = (currentToken && sentToken && currentToken !== sentToken)
+              ? currentToken
+              : await refreshPortalTokens(portal, baseURL);
             config._authRetried = true;
             config.headers = {
               ...config.headers,
