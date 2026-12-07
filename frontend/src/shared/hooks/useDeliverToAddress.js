@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { isAuthenticated } from '../api/tokenStorage';
 import { getAddresses } from '../../modules/user/services/userApi';
 import useAccountStore from '../../store/useAccountStore';
 import { formatLocationLabel } from '../services/locationService';
+import { useLocation as useLiveLocation } from '../context/LocationContext';
 
 const mapApiAddress = (addr) => ({
   id: addr.id,
@@ -89,4 +90,23 @@ export const getDisplayAddress = ({
     longitude: null,
     source: 'none',
   };
+};
+
+/**
+ * The one answer to "where are we delivering?" for any screen: the saved address the customer
+ * picked, or their live GPS location — whichever they chose (same rule as the header's
+ * "Deliver to"). Screens must use this instead of reading the live location directly.
+ * `lat/lng` feed the nearby-store/product lookups, so products follow the chosen address too.
+ */
+export const useDeliveryTarget = () => {
+  const { location: liveLocation } = useLiveLocation();
+  const { savedAddresses, selectedAddressId, deliveryMode } = useAccountStore();
+  return useMemo(() => {
+    const display = getDisplayAddress({ savedAddresses, selectedAddressId, liveLocation, deliveryMode });
+    const saved = findSelectedAddress(savedAddresses, selectedAddressId);
+    const num = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+    const lat = num(display.latitude) ?? num(liveLocation?.latitude) ?? num(saved?.latitude);
+    const lng = num(display.longitude) ?? num(liveLocation?.longitude) ?? num(saved?.longitude);
+    return { label: display.label, source: display.source, hasTarget: display.source !== 'none', lat, lng };
+  }, [savedAddresses, selectedAddressId, deliveryMode, liveLocation]);
 };

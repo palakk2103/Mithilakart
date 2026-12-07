@@ -194,7 +194,12 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, theme
       setMoreOpen(false);
     };
     const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
-    const onScroll = (e) => { if (!inside(menuRef.current, e.target)) setMoreOpen(false); };
+    // Close only when the page itself or the tab strip moves (the menu is pinned under the More tab).
+    // Other scrollers on the page (the auto-sliding banner...) fire scroll events too and must not close it.
+    const onScroll = (e) => {
+      const t = e.target;
+      if (t === document || t === document.documentElement || t === rowRef.current) setMoreOpen(false);
+    };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     window.addEventListener('scroll', onScroll, true);
@@ -216,9 +221,28 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, theme
     setMoreOpen((p) => !p);
   };
 
-  if (!chips.length) return null;
   const shownCount = pageCounts ? pageCounts.first + pageCounts.second : chips.length;
   const hidden = chips.slice(shownCount);
+  // Which tab is selected (the "More" tab when the selected one is tucked inside it).
+  const activeIdx = isChipActive ? chips.findIndex((c) => isChipActive(c)) : -1;
+  const activeKey = activeIdx < 0 ? '' : activeIdx < shownCount ? String(chips[activeIdx].id) : 'more';
+  const centredOnce = useRef(false);
+
+  // On a fresh load / refresh / arriving from another page the strip starts at the left, which hid the
+  // selected tab (say Mithila Fashion) off-screen. Bring the selected tab into view — sideways only.
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row || !activeKey) return;
+    const el = row.querySelector('[data-selected="true"]');
+    if (!el) return;
+    const r = row.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    const target = Math.max(0, row.scrollLeft + (e.left - r.left) - (row.clientWidth - e.width) / 2);
+    row.scrollTo({ left: target, behavior: centredOnce.current ? 'smooth' : 'auto' });
+    centredOnce.current = true;
+  }, [activeKey, shownCount]);
+
+  if (!chips.length) return null;
 
   return (
     <>
@@ -235,7 +259,8 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, theme
                 chip={chip}
                 palette={palette}
                 accent={themeVar}
-                active={Boolean(isChipActive && isChipActive(chip))}
+                active={!moreOpen && Boolean(isChipActive && isChipActive(chip))}
+                data-selected={isChipActive && isChipActive(chip) ? 'true' : undefined}
                 onClick={(e) => {
                   e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
                   onSelect(chip);
@@ -248,7 +273,9 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, theme
                 palette={palette}
                 accent={themeVar}
                 chip={{ id: 'more', label: t('common.more') }}
-                active={Boolean(isChipActive && hidden.some((c) => isChipActive(c)))}
+                // Looks selected while its menu is open, and when the selected category lives inside it.
+                active={moreOpen || Boolean(isChipActive && hidden.some((c) => isChipActive(c)))}
+                data-selected={isChipActive && hidden.some((c) => isChipActive(c)) ? 'true' : undefined}
                 icon={<MoreHorizontal size={22} />}
                 onClick={toggleMore}
                 aria-haspopup="true"
@@ -615,11 +642,6 @@ const Mithilak = () => {
               </div>
             )}
 
-            {/* Customisable packages: introduction slider */}
-            <Suspense fallback={null}>
-              <PackageIntroSlider marketplaceTab="mithilak" className="mb-6 w-full max-w-[1600px] mx-auto" />
-            </Suspense>
-
             {/* Shop by Categories: In-page navigation on click */}
             {mithilaCategories.length > 0 && (
               <div className="py-2 w-full max-w-[1600px] mx-auto mb-3 md:mb-6">
@@ -675,6 +697,11 @@ const Mithilak = () => {
                 </ScrollRow>
               </div>
             )}
+
+            {/* Customisable packages: introduction slider (below Shop by Categories) */}
+            <Suspense fallback={null}>
+              <PackageIntroSlider marketplaceTab="mithilak" className="mb-6 w-full max-w-[1600px] mx-auto" />
+            </Suspense>
 
             {/* Purohit & Ritual Services */}
             <LazySection height="240px">

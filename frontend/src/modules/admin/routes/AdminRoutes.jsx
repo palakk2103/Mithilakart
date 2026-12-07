@@ -19,6 +19,7 @@ import YouPopupManager from '../catalog/YouPopupManager';
 import PackageManager from '../catalog/PackageManager';
 import TabThemes from '../pages/content/TabThemes';
 import CartDesign from '../pages/content/CartDesign';
+import ShoppingListPdf from '../pages/content/ShoppingListPdf';
 import HelpCenterManager from '../catalog/HelpCenterManager';
 import PurohitServicesManager from '../catalog/PurohitServicesManager';
 
@@ -111,6 +112,7 @@ const AdminRoutes = () => {
         <Route path="storefront/packages" element={<PackageManager />} />
         <Route path="storefront/themes" element={<TabThemes />} />
         <Route path="storefront/cart-design" element={<CartDesign />} />
+        <Route path="storefront/shopping-list-pdf" element={<ShoppingListPdf />} />
         <Route path="storefront/help-center" element={<HelpCenterManager />} />
         <Route path="storefront/purohit-services" element={<PurohitServicesManager />} />
         <Route path="storefront/sections/:section" element={<HomeSectionsManager />} />

@@ -12,8 +12,6 @@ const PAGE_H = 842;
 const SCALE = 2; // canvas pixels per point (sharp on retina, ~150 dpi)
 const MARGIN = 40;
 const FONT = '"Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif';
-const COL = { qty: 335, priceRight: 440, stock: 455 };
-const PRODUCT_W = COL.qty - MARGIN - 28;
 
 const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -48,7 +46,55 @@ const newPage = () => {
   return { canvas, ctx };
 };
 
-const drawTableHeader = (ctx, y) => {
+const FALLBACK_SETTINGS = {
+  title: 'Mithilakart — Shopping List',
+  headerLines: [],
+  footerLines: [{ text: 'Mithilakart', size: 'sm', bold: false, align: 'center', color: '' }],
+  disclaimer: { enabled: true, text: 'Disclaimer: Product prices, discounts, stock availability, and applicable charges are subject to change. Displayed total is an estimate and may vary at checkout.' },
+  show: { sourceCart: true, generatedAt: true, itemCount: true, availability: true, totals: true, pageNumbers: true },
+  tabs: {},
+};
+
+const LINE_SIZE = { sm: 9, md: 11, lg: 15 };
+const LINE_COLOR = '#334155';
+
+/** Admin settings (common + this cart's override) -> what to print. Missing settings = the standard PDF. */
+export const resolvePdfSettings = (settings, tab) => {
+  const s = settings && typeof settings === 'object' ? settings : FALLBACK_SETTINGS;
+  const o = (tab && s.tabs?.[tab]) || {};
+  return {
+    title: typeof s.title === 'string' ? s.title : FALLBACK_SETTINGS.title,
+    headerLines: o.headerLines || s.headerLines || [],
+    footerLines: o.footerLines || s.footerLines || [],
+    disclaimer: o.disclaimer || s.disclaimer || FALLBACK_SETTINGS.disclaimer,
+    show: { ...FALLBACK_SETTINGS.show, ...(s.show || {}) },
+  };
+};
+
+/** Wraps one admin line to the page width and returns what to draw. */
+const layoutLines = (ctx, lines) => lines.flatMap((l) => {
+  const size = LINE_SIZE[l.size] || LINE_SIZE.md;
+  ctx.font = `${l.bold ? 'bold ' : ''}${size}px ${FONT}`;
+  return wrap(ctx, l.text, PAGE_W - MARGIN * 2, 4).map((text) => ({ text, size, bold: !!l.bold, align: l.align || 'left', color: l.color || LINE_COLOR }));
+});
+
+const lineHeight = (size) => Math.round(size * 1.4);
+
+/** Draws laid-out lines from y downwards; returns the y after them. */
+const drawLines = (ctx, laid, y) => {
+  let cy = y;
+  laid.forEach((l) => {
+    cy += lineHeight(l.size);
+    ctx.fillStyle = l.color;
+    ctx.font = `${l.bold ? 'bold ' : ''}${l.size}px ${FONT}`;
+    ctx.textAlign = l.align;
+    const x = l.align === 'center' ? PAGE_W / 2 : l.align === 'right' ? PAGE_W - MARGIN : MARGIN;
+    ctx.fillText(l.text, x, cy - 3);
+  });
+  return cy;
+};
+
+const drawTableHeader = (ctx, y, cols, showStock) => {
   ctx.fillStyle = '#f1f5f9';
   ctx.fillRect(MARGIN, y, PAGE_W - MARGIN * 2, 22);
   ctx.fillStyle = '#334155';
@@ -56,45 +102,75 @@ const drawTableHeader = (ctx, y) => {
   ctx.textAlign = 'left';
   ctx.fillText('Product', MARGIN + 6, y + 15);
   ctx.textAlign = 'center';
-  ctx.fillText('Qty', COL.qty, y + 15);
+  ctx.fillText('Qty', cols.qty, y + 15);
   ctx.textAlign = 'right';
-  ctx.fillText('Price', COL.priceRight, y + 15);
-  ctx.textAlign = 'left';
-  ctx.fillText('Availability', COL.stock, y + 15);
+  ctx.fillText('Price', cols.priceRight, y + 15);
+  if (showStock) {
+    ctx.textAlign = 'left';
+    ctx.fillText('Availability', cols.stock, y + 15);
+  }
   return y + 22;
 };
 
-/** Lays the list out on as many A4 canvases as it needs. */
-export const renderShoppingListPages = ({ items = [], bill = null, generatedAt = new Date() }) => {
-  const pages = [];
-  let page = newPage();
-  pages.push(page);
-  let { ctx } = page;
-  let y = MARGIN;
+/**
+ * Lays the list out on as many A4 canvases as it needs.
+ * Rows, prices and totals come from the cart; `cartLabel` names the cart it is from
+ * ("Quick Shop Cart", "Merged Cart (…)"); the title, header/footer lines and disclaimer
+ * come from the admin's settings (`settings`, with `tab` picking a per-cart override).
+ */
+export const renderShoppingListPages = ({ items = [], bill = null, generatedAt = new Date(), settings = null, tab = null, cartLabel = '' }) => {
+  const cfg = resolvePdfSettings(settings, tab);
+  const showStock = cfg.show.availability;
+  const cols = showStock
+    ? { qty: 335, priceRight: 440, stock: 455 }
+    : { qty: 400, priceRight: PAGE_W - MARGIN - 6, stock: 0 };
+  const productW = cols.qty - MARGIN - 28;
 
-  ctx.fillStyle = '#15803d';
-  ctx.font = `bold 20px ${FONT}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('MithilaKart — Shopping List', MARGIN, y + 18);
-  ctx.fillStyle = '#64748b';
-  ctx.font = `10px ${FONT}`;
-  ctx.fillText(`Generated on ${generatedAt.toLocaleString('en-IN')}  ·  ${items.length} item${items.length === 1 ? '' : 's'}`, MARGIN, y + 36);
-  y += 54;
-  y = drawTableHeader(ctx, y);
+  const pages = [];
+  const startPage = () => { const p = newPage(); pages.push(p); return p; };
+  let page = startPage();
+  let { ctx } = page;
+
+  // Footer block (admin lines + page number) is the same height on every page, so reserve it up front.
+  const footerLaid = layoutLines(ctx, cfg.footerLines);
+  const footerH = footerLaid.reduce((h, l) => h + lineHeight(l.size), 0) + (cfg.show.pageNumbers ? 16 : 0);
+  const bottom = PAGE_H - 24 - footerH - 14; // lowest y the body may reach
+
+  let y = MARGIN;
+  if (cfg.title) {
+    ctx.fillStyle = '#15803d';
+    ctx.font = `bold 20px ${FONT}`;
+    ctx.textAlign = 'left';
+    wrap(ctx, cfg.title, PAGE_W - MARGIN * 2, 2).forEach((ln) => { ctx.fillText(ln, MARGIN, y + 18); y += 26; });
+  }
+  y = drawLines(ctx, layoutLines(ctx, cfg.headerLines), y + 2);
+
+  const meta = [];
+  if (cfg.show.sourceCart && cartLabel) meta.push(cartLabel);
+  if (cfg.show.generatedAt) meta.push(`Generated on ${generatedAt.toLocaleString('en-IN')}`);
+  if (cfg.show.itemCount) meta.push(`${items.length} item${items.length === 1 ? '' : 's'}`);
+  if (meta.length) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = `10px ${FONT}`;
+    ctx.textAlign = 'left';
+    wrap(ctx, meta.join('  ·  '), PAGE_W - MARGIN * 2, 2).forEach((ln) => { ctx.fillText(ln, MARGIN, y + 16); y += 14; });
+    y += 4;
+  }
+  y += 10;
+  y = drawTableHeader(ctx, y, cols, showStock);
 
   const breakPage = () => {
-    page = newPage();
-    pages.push(page);
+    page = startPage();
     ({ ctx } = page);
-    y = drawTableHeader(ctx, MARGIN);
+    y = drawTableHeader(ctx, MARGIN, cols, showStock);
   };
 
   items.forEach((it) => {
     ctx.font = `bold 11px ${FONT}`;
-    const nameLines = wrap(ctx, it.name, PRODUCT_W);
+    const nameLines = wrap(ctx, it.name, productW);
     const sub = it.mergedFromLabel ? `Merged from ${it.mergedFromLabel}` : '';
     const rowH = 12 + nameLines.length * 14 + (sub ? 12 : 0);
-    if (y + rowH > PAGE_H - 70) breakPage();
+    if (y + rowH > bottom) breakPage();
 
     ctx.fillStyle = '#0f172a';
     ctx.font = `bold 11px ${FONT}`;
@@ -108,14 +184,16 @@ export const renderShoppingListPages = ({ items = [], bill = null, generatedAt =
     ctx.fillStyle = '#0f172a';
     ctx.font = `11px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(String(it.qty || it.quantity || 1), COL.qty, y + 17);
+    ctx.fillText(String(it.qty || it.quantity || 1), cols.qty, y + 17);
     ctx.textAlign = 'right';
-    ctx.fillText(rupees(it.price), COL.priceRight, y + 17);
-    const out = it.stock !== undefined && it.stock !== null && Number(it.stock) <= 0;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = out ? '#be123c' : '#15803d';
-    ctx.font = `bold 10px ${FONT}`;
-    ctx.fillText(out ? 'Out of Stock' : 'In Stock', COL.stock, y + 17);
+    ctx.fillText(rupees(it.price), cols.priceRight, y + 17);
+    if (showStock) {
+      const out = it.stock !== undefined && it.stock !== null && Number(it.stock) <= 0;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = out ? '#be123c' : '#15803d';
+      ctx.font = `bold 10px ${FONT}`;
+      ctx.fillText(out ? 'Out of Stock' : 'In Stock', cols.stock, y + 17);
+    }
 
     y += rowH;
     ctx.strokeStyle = '#e2e8f0';
@@ -127,34 +205,40 @@ export const renderShoppingListPages = ({ items = [], bill = null, generatedAt =
   });
 
   // Totals + disclaimer must stay together.
+  const disclaimerText = cfg.disclaimer?.enabled !== false ? String(cfg.disclaimer?.text || '').trim() : '';
   ctx.font = `10px ${FONT}`;
-  const disclaimer = wrap(
-    ctx,
-    'Disclaimer: Product prices, discounts, stock availability, and applicable charges are subject to change. Displayed total is an estimate and may vary at checkout.',
-    PAGE_W - MARGIN * 2,
-    4,
-  );
-  if (y + 70 + disclaimer.length * 12 > PAGE_H - 50) breakPage();
-  y += 22;
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#334155';
-  ctx.font = `11px ${FONT}`;
-  ctx.fillText(`Subtotal:  ${rupees(bill?.subtotal)}`, PAGE_W - MARGIN, y);
-  y += 18;
-  ctx.fillStyle = '#0f172a';
-  ctx.font = `bold 13px ${FONT}`;
-  ctx.fillText(`Estimated Total:  ${rupees(bill?.total)}`, PAGE_W - MARGIN, y);
-  y += 28;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#64748b';
-  ctx.font = `9px ${FONT}`;
-  disclaimer.forEach((ln, i) => ctx.fillText(ln, MARGIN, y + i * 12));
+  const disclaimer = disclaimerText ? wrap(ctx, disclaimerText, PAGE_W - MARGIN * 2, 6) : [];
+  const needed = (cfg.show.totals ? 52 : 0) + (disclaimer.length ? 10 + disclaimer.length * 12 : 0);
+  if (needed && y + needed > bottom) breakPage();
+  if (cfg.show.totals) {
+    y += 22;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#334155';
+    ctx.font = `11px ${FONT}`;
+    ctx.fillText(`Subtotal:  ${rupees(bill?.subtotal)}`, PAGE_W - MARGIN, y);
+    y += 18;
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `bold 13px ${FONT}`;
+    ctx.fillText(`Estimated Total:  ${rupees(bill?.total)}`, PAGE_W - MARGIN, y);
+    y += 10;
+  }
+  if (disclaimer.length) {
+    y += 18;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#64748b';
+    ctx.font = `10px ${FONT}`;
+    disclaimer.forEach((ln, i) => ctx.fillText(ln, MARGIN, y + i * 12));
+  }
 
   pages.forEach(({ ctx: c }, i) => {
-    c.fillStyle = '#94a3b8';
-    c.font = `9px ${FONT}`;
-    c.textAlign = 'center';
-    c.fillText(`MithilaKart  ·  Page ${i + 1} of ${pages.length}`, PAGE_W / 2, PAGE_H - 24);
+    let fy = PAGE_H - 24 - footerH;
+    fy = drawLines(c, footerLaid, fy);
+    if (cfg.show.pageNumbers) {
+      c.fillStyle = '#94a3b8';
+      c.font = `9px ${FONT}`;
+      c.textAlign = 'center';
+      c.fillText(`Page ${i + 1} of ${pages.length}`, PAGE_W / 2, fy + 12);
+    }
   });
   return pages.map((p) => p.canvas);
 };
@@ -214,11 +298,12 @@ export const buildShoppingListPdf = async (opts) => {
   return buildPdfFromJpegPages(pages);
 };
 
-export const SHOPPING_LIST_FILENAME = 'MithilaKart_Shopping_List.pdf';
+export const SHOPPING_LIST_FILENAME = 'Mithilakart_Shopping_List.pdf';
 
 /** Builds the PDF and saves it to the device (a real download, no print pop-up). */
-export const downloadShoppingListPdf = async (items, bill) => {
-  const blob = await buildShoppingListPdf({ items, bill });
+/** `options`: { settings (admin), tab, cartLabel }. */
+export const downloadShoppingListPdf = async (items, bill, options = {}) => {
+  const blob = await buildShoppingListPdf({ items, bill, ...options });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

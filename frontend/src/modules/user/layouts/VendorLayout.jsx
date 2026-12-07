@@ -87,6 +87,20 @@ const VendorLayout = () => {
   const [navHeight, setNavHeight] = useState(56);
   const youBtnRef = useRef(null);
   const bottomNavRef = useRef(null);
+  // The bottom nav's real height differs per device (gesture-bar inset, font scale, APK webview),
+  // so anything floating above it follows the measured height instead of a fixed number.
+  const navObserverRef = useRef(null);
+  const setBottomNav = useCallback((el) => {
+    bottomNavRef.current = el;
+    navObserverRef.current?.disconnect();
+    navObserverRef.current = null;
+    if (!el) return;
+    setNavHeight(el.offsetHeight);
+    if (typeof ResizeObserver === 'undefined') return;
+    navObserverRef.current = new ResizeObserver(() => setNavHeight(el.offsetHeight));
+    // border-box: the safe-area padding is part of the height we care about.
+    navObserverRef.current.observe(el, { box: 'border-box' });
+  }, []);
   const closeYou = useCallback(() => setIsYouOpen(false), []);
   useEffect(() => {
     let alive = true;
@@ -117,7 +131,7 @@ const VendorLayout = () => {
     if (location.pathname.includes('/quick-shop')) return 'quickshop';
     if (location.pathname.includes('/fresh-grocery')) return 'freshgrocery';
     if (location.pathname.includes('/mithilak')) return 'mithilak';
-    if (location.pathname === '/home' || location.pathname === '/') return 'mithilakart';
+    if (location.pathname === '/home' || location.pathname === '/' || location.pathname.startsWith('/c/')) return 'mithilakart';
     return activeFlow || 'mithilakart';
   }, [location.pathname, activeFlow]);
 
@@ -406,7 +420,7 @@ const VendorLayout = () => {
 
       {/* Mobile-First Bottom Navbar (Fixed) */}
       {!hideFooter && (
-        <nav ref={bottomNavRef} className="md:hidden fixed bottom-0 left-0 right-0 border-t px-6 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex justify-between items-center z-[60] bg-[#FFF8EE] border-[#EADCC9]/55 text-[#3F2A20] shadow-[0_-2px_10px_rgba(63,42,32,0.05)]">
+        <nav ref={setBottomNav} className="md:hidden fixed bottom-0 left-0 right-0 border-t px-6 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex justify-between items-center z-[60] bg-[#FFF8EE] border-[#EADCC9]/55 text-[#3F2A20] shadow-[0_-2px_10px_rgba(63,42,32,0.05)]">
         <Link 
           to={effectiveFlow === 'mithilak' ? "/mithilak" : effectiveFlow === 'freshgrocery' ? "/fresh-grocery" : effectiveFlow === 'quickshop' ? "/quick-shop" : "/home"} 
           className={`flex flex-col items-center transition-transform active:scale-90 ${
@@ -439,7 +453,7 @@ const VendorLayout = () => {
         >
           <div className="relative">
             <ShoppingCart size={22} strokeWidth={2.2} />
-            {customerLoggedIn && (
+            {customerLoggedIn && cartTotalItems > 0 && (
               <span
                 data-testid="cart-count-badge"
                 className={`absolute -top-2 -right-2.5 min-w-[16px] h-4 flex items-center justify-center text-[9px] leading-none font-black px-1 rounded-full ${cartBadgeBg} text-white border-[1.5px] border-[#FFF8EE] shadow-sm`}
@@ -478,7 +492,8 @@ const VendorLayout = () => {
       {!isCartOrCheckoutPage && !isActiveTabClosed && !isYouOpen && cartTotalItems > 0 && !isFloatingCartDismissed && (
         <div 
           onClick={() => navigate('/vendor/cart')}
-          className={`fixed bottom-[76px] left-4 right-4 md:bottom-8 md:right-8 md:left-auto md:w-[380px] md:px-6 md:py-4 md:rounded-2xl z-[1000] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.15)] text-white cursor-pointer active:scale-[0.98] transition-all duration-300 animate-in slide-in-from-bottom-6 hover:brightness-110 ${cartPillBg}`}
+          style={{ '--nav-h': `${hideFooter ? 0 : navHeight}px` }}
+          className={`fixed bottom-[calc(var(--nav-h)+12px)] left-4 right-4 md:bottom-8 md:right-8 md:left-auto md:w-[380px] md:px-6 md:py-4 md:rounded-2xl z-[1000] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.15)] text-white cursor-pointer active:scale-[0.98] transition-all duration-300 animate-in slide-in-from-bottom-6 hover:brightness-110 ${cartPillBg}`}
           data-testid="floating-cart"
         >
           <div className="flex items-center gap-3">

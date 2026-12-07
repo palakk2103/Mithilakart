@@ -59,7 +59,7 @@ const HeaderTabs = ({ variant = 'default' }) => {
     if (currentPath.includes('/quick-shop')) return 'quickshop';
     if (currentPath.includes('/fresh-grocery')) return 'freshgrocery';
     if (currentPath.includes('/mithilak')) return 'mithilak';
-    if (currentPath === '/home' || currentPath === '/') return 'mithilakart';
+    if (currentPath === '/home' || currentPath === '/' || currentPath.startsWith('/c/')) return 'mithilakart';
     return activeFlow || 'mithilakart';
   }, [currentPath, activeFlow]);
 

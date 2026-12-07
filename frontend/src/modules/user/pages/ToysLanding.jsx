@@ -7,7 +7,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 
 import BannerCarousel from '../components/vendor/BannerCarousel';
-import { fetchCartCount, addProductToCart } from '../utils/cartUtils';
+import { addProductToCart } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { getFlowHome } from '../services/storefrontApi';
 import { extractList, findCategoryByName, mapProductForCard, mapHomeBanners } from '../utils/mappers';
@@ -26,19 +27,10 @@ const DEFAULT_BANNERS = [
 const ToysLanding = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useCartCount();
   const [products, setProducts] = useState([]);
   const [banners, setBanners] = useState(DEFAULT_BANNERS);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const updateCart = async () => {
-      setCartCount(await fetchCartCount());
-    };
-    updateCart();
-    window.addEventListener('cartUpdated', updateCart);
-    return () => window.removeEventListener('cartUpdated', updateCart);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;

@@ -5,7 +5,7 @@ import MithilaProductCard from '../components/common/MithilaProductCard';
 import { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import { getProductById, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapProductForCard } from '../utils/mappers';
-import { fetchCartCount } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 import { useTranslation } from 'react-i18next';
 
 const ContinueShopping = () => {
@@ -18,11 +18,7 @@ const ContinueShopping = () => {
   const [similarProducts, setSimilarProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [cartCount, setCartCount] = useState(0);
-
-  useEffect(() => {
-    fetchCartCount().then(setCartCount).catch(() => {});
-  }, []);
+  const cartCount = useCartCount();
 
   useEffect(() => {
     let cancelled = false;
@@ -116,7 +112,7 @@ const ContinueShopping = () => {
           >
             <ShoppingCart size={20} className="text-white" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-[#e2a750] text-slate-900 text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-[color:var(--mk-primary,#6FAE4A)]">
+              <span className="absolute -top-0.5 -right-0.5 bg-[#e2a750] text-slate-900 text-[8px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border border-[color:var(--mk-primary,#6FAE4A)]">
                 {cartCount}
               </span>
             )}

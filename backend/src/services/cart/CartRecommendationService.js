@@ -257,6 +257,19 @@ class CartRecommendationService extends BaseService {
     const productOf = new Map(products.map((p) => [String(p._id), p]));
     const listingOf = new Map();
     listings.forEach((l) => { if (!listingOf.has(String(l.productId))) listingOf.set(String(l.productId), l); });
+    // Across tabs (the wishlist) a product is also offered under every other tab it is sold in, each with that
+    // tab's own listing and price (listings are sorted cheapest first, so the first one seen per tab is kept).
+    const byTab = new Map();
+    if (anyTab) {
+      listings.forEach((l) => {
+        const pid = String(l.productId);
+        const m = byTab.get(pid) || {};
+        if (!m[l.marketplaceTab]) {
+          m[l.marketplaceTab] = { listingId: String(l._id), price: l.price, mrp: l.mrp, maxOrderQuantity: l.maxOrderQuantity || null };
+        }
+        byTab.set(pid, m);
+      });
+    }
 
     return ids
       .filter((id) => productOf.has(id) && listingOf.has(id))
@@ -276,8 +289,10 @@ class CartRecommendationService extends BaseService {
           image: typeof image === 'string' ? image : null,
           price: l.price,
           mrp: l.mrp,
+          rating: Number(p.rating) > 0 ? Number(p.rating) : 0,
           stock: Number(p.stock) || 0,
           maxOrderQuantity: l.maxOrderQuantity || null,
+          ...(anyTab ? { listingsByTab: byTab.get(id) || {} } : {}),
         };
       });
   }

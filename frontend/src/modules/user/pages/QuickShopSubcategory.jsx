@@ -1,27 +1,27 @@
 import CartQtyControl from '../components/common/CartQtyControl';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Search, Share2, ChevronDown, Heart, Check, X, Sparkles, Clock, Star, Zap } from 'lucide-react';
+import { ArrowLeft, Search, ChevronDown, Heart, Check, X, Sparkles, Clock, Star, Zap } from 'lucide-react';
 import useWishlistToggle from '../hooks/useWishlistToggle';
 import ShareButton from '../components/common/ShareButton';
 import { formatPrice, parsePrice } from '../../../shared/utils/priceFormatter';
 import closedShutter from '../../../assets/closed_shutter.png';
 import { getCategories, getCategoryProducts, getNearbyProducts } from '../services/catalogApi';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
-import { formatLocationLabel } from '../../../shared/services/locationService';
+import { useDeliveryTarget } from '../../../shared/hooks/useDeliverToAddress';
 import { extractList, mapProductForCard } from '../utils/mappers';
-import { getImageUrl } from '../../../shared/utils/imageUtils';
+import { getImageUrl, DEFAULT_PRODUCT_IMAGE } from '../../../shared/utils/imageUtils';
 import { addProductToCart } from '../utils/cartUtils';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import useInfiniteProducts from '../../../shared/hooks/useInfiniteProducts';
-import useAccountStore from '../../../store/useAccountStore';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import OpensInTimer from '../components/vendor/OpensInTimer';
 import PackagePromo from '../components/vendor/PackagePromo';
 
-const FALLBACK_IMAGE = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150"><rect width="150" height="150" fill="%23fdfbf7" rx="12"/><text x="75" y="80" font-size="12" font-family="sans-serif" font-weight="bold" fill="%23d3a075" text-anchor="middle">Mithilakart</text></svg>`;
+// Same "no image" tile the Categories screen uses, so both screens show identical icons.
+const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
 
 const handleImageError = (e) => {
   e.target.onerror = null;
@@ -166,7 +166,6 @@ const QuickShopSubcategory = () => {
   const primaryBg = isFreshGroceryFlow ? 'bg-[color:var(--fg-primary,#D9A21B)]' : isMithilakFlow ? 'bg-[color:var(--ml-primary,#207C8A)]' : 'bg-[color:var(--qs-primary,#F26522)]';
   const primaryBgHover = isFreshGroceryFlow ? 'hover:bg-[#FFF8EE] bg-white' : isMithilakFlow ? 'hover:bg-[#F5F9FA] bg-white' : 'hover:bg-orange-50 bg-white';
   const primaryBorder = isFreshGroceryFlow ? 'border-[color:var(--fg-primary,#D9A21B)]' : isMithilakFlow ? 'border-[color:var(--ml-primary,#207C8A)]' : 'border-[color:var(--qs-primary,#F26522)]';
-  const primaryBorderLight = isFreshGroceryFlow ? 'border-[color:var(--fg-primary,#D9A21B)]/30' : isMithilakFlow ? 'border-[color:var(--ml-primary,#207C8A)]/30' : 'border-[color:var(--qs-primary,#F26522)]/30';
   const primaryLightBg = isFreshGroceryFlow ? 'bg-[#FFF8EE]' : isMithilakFlow ? 'bg-[#F5F9FA]' : 'bg-orange-50';
   const primarySidebarAccent = isFreshGroceryFlow ? 'bg-[color:var(--fg-primary,#D9A21B)]' : isMithilakFlow ? 'bg-[color:var(--ml-primary,#207C8A)]' : 'bg-[color:var(--qs-primary,#F26522)]';
   
@@ -184,13 +183,13 @@ const QuickShopSubcategory = () => {
   const [listTotal, setListTotal] = useState(null);
   const sidebarIdOfRef = useRef(new Map());
 
-  const { location: liveLocation, setPromptOpen } = useLiveLocation();
-  const { savedAddresses, selectedAddressId } = useAccountStore();
-  const selectedAddr = savedAddresses?.find((a) => a.id === selectedAddressId) || savedAddresses?.[0];
-  const effectiveLat = liveLocation?.latitude ?? selectedAddr?.latitude ?? 28.5385859;
-  const effectiveLng = liveLocation?.longitude ?? selectedAddr?.longitude ?? 77.1182734;
+  const { setPromptOpen } = useLiveLocation();
+  // Where we deliver = the address the customer chose (saved or live), same as the header.
+  const delivery = useDeliveryTarget();
+  const deliverLabel = delivery.hasTarget ? delivery.label : 'Rangpuri-Mahipalpur, New Delhi';
+  const effectiveLat = delivery.lat ?? 28.5385859;
+  const effectiveLng = delivery.lng ?? 77.1182734;
 
-  const deliverLabel = formatLocationLabel(liveLocation || { address: selectedAddr?.address || 'Rangpuri-Mahipalpur, New Delhi' });
 
   const marketplaceTab = isFreshGroceryFlow ? 'groceries_fresh' : isMithilakFlow ? 'mithilak' : 'quick_shop';
   const commerceFlow = isFreshGroceryFlow ? 'fresh_grocery' : isMithilakFlow ? 'mithilak' : 'quick_shop';
@@ -419,7 +418,7 @@ const QuickShopSubcategory = () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestedId, requestedName, marketplaceTab, liveLocation?.latitude, liveLocation?.longitude]);
+  }, [requestedId, requestedName, marketplaceTab, effectiveLat, effectiveLng]);
 
   const { isWishlisted: checkWishlisted, toggle: toggleFavorite } = useWishlistToggle();
 
@@ -620,47 +619,47 @@ const QuickShopSubcategory = () => {
         }}
       />
 
-      {/* Header Bar */}
-      <div className={`flex-shrink-0 z-50 border-b border-gray-100 px-4 py-2 flex items-center justify-between shadow-3xs transition-colors duration-300 ${
-        isFreshGroceryFlow ? 'bg-[color:var(--fg-primary,#D9A21B)] text-white' : isMithilakFlow ? 'bg-[color:var(--ml-primary,#207C8A)] text-white' : 'bg-[color:var(--qs-primary,#F26522)] text-white'
-      }`}>
-        <div className="flex items-center gap-3">
-          <button 
+      {/* Header Bar: back, category + delivery line, (Mithilak), search */}
+      <div className={`flex-shrink-0 z-50 ${isFreshGroceryFlow ? 'bg-[color:var(--fg-primary,#D9A21B)]' : isMithilakFlow ? 'bg-[color:var(--ml-primary,#207C8A)]' : 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[#FF8C00]'} px-4 py-2 flex items-center justify-between shadow-sm transition-colors`}>
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <button
             onClick={() => navigate(-1)}
-            className="p-1 active:scale-95 transition-transform text-white"
+            className="p-1 active:scale-95 transition-transform text-white flex-shrink-0"
           >
             <ArrowLeft size={22} strokeWidth={2.5} />
           </button>
-          <div className="flex flex-col">
+          <div className="flex flex-col items-start min-w-0 flex-1">
             <h1 className="text-[16px] font-bold leading-tight text-white">
               {categoryName}
             </h1>
             <button
               type="button"
               onClick={() => setPromptOpen(true)}
-              className="text-[10px] font-bold flex items-center gap-0.5 text-white/95"
+              className="text-[10px] font-bold flex items-center gap-0.5 text-white/95 max-w-full min-w-0 whitespace-nowrap"
             >
-              {t('x.deliveringTo')} : <span className="font-medium truncate max-w-[150px] text-white/80">{tName(deliverLabel)}</span>
-              <ChevronDown size={10} />
+              {/* One line always: the label stays whole, the address shortens (…) to whatever width is left. */}
+              <span className="flex-shrink-0">{t('x.deliveringTo')} :</span>
+              <span className="font-medium truncate min-w-0 text-white/80">{tName(deliverLabel)}</span>
+              <ChevronDown size={10} className="flex-shrink-0" />
             </button>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-shrink-0 ml-2">
           {isMithilakFlow && (
             <button
               type="button"
               onClick={() => navigate('/mithilak')}
-              className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+              className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all"
             >
               ← Mithilak
             </button>
           )}
-          <button className="p-2 rounded-full text-white hover:bg-white/10">
+          <button
+            onClick={() => navigate(`/search?tab=${isFreshGroceryFlow ? 'groceries_fresh' : isMithilakFlow ? 'mithilak' : 'quick_shop'}`)}
+            className="p-2 rounded-full text-white hover:bg-white/10"
+          >
             <Search size={20} strokeWidth={2.2} />
-          </button>
-          <button className="p-2 rounded-full text-white hover:bg-white/10">
-            <Share2 size={20} strokeWidth={2.2} />
           </button>
         </div>
       </div>
@@ -857,8 +856,8 @@ const QuickShopSubcategory = () => {
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         
         {/* Left Subcategories Sidebar - Scrolls Separately */}
-        {/* Same look as the Categories screen sidebar (P22): wide column, big image, readable label. */}
-        <div ref={sidebarListRef} data-testid="listing-sidebar" className="w-[100px] md:w-[170px] flex-shrink-0 bg-slate-50 border-r border-slate-200/80 overflow-y-auto overscroll-contain no-scrollbar h-full pb-24">
+        {/* Identical to the Categories screen sidebar: same column, circle, label and active bar. */}
+        <div ref={sidebarListRef} data-testid="listing-sidebar" className="w-[100px] md:w-[190px] lg:w-[220px] flex-shrink-0 bg-slate-50 border-r border-slate-200/80 overflow-y-auto overscroll-contain no-scrollbar h-full pb-24">
           {subCategories.map((sub) => {
             const isActive = isSidebarActive(sub);
             return (
@@ -874,9 +873,7 @@ const QuickShopSubcategory = () => {
                 {isActive && (
                   <div className={`absolute left-0 top-0 bottom-0 w-[4px] ${primarySidebarAccent} rounded-r`} />
                 )}
-                <div className={`w-12 h-12 rounded-full overflow-hidden flex items-center justify-center border p-0.5 shadow-sm ${
-                  isActive ? `${primaryBorderLight} ${primaryLightBg}` : 'border-slate-200/50 bg-white'
-                }`}>
+                <div className="w-11 h-11 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center border border-slate-200/50 p-0.5 shadow-sm">
                   <img src={sub.icon} alt={sub.name} className="w-full h-full object-cover rounded-full" onError={handleImageError} loading="lazy" decoding="async" />
                 </div>
                 <span className={`text-[13px] text-center leading-[1.25] break-words w-full ${
@@ -917,14 +914,14 @@ const QuickShopSubcategory = () => {
           {notDeliverable && (
             <div className="mx-3 mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
               <p className="text-sm font-bold text-amber-900">
-                {liveLocation?.latitude == null
+                {!delivery.hasTarget
                   ? t('auto.turnOnLocationToSee')
                   : t('auto.quickCommerceIsNotAvailable')}
               </p>
               <p className="text-xs text-amber-800 mt-1">
                 {t('auto.tryADifferentAddressOr')}
               </p>
-              {liveLocation?.latitude == null && (
+              {!delivery.hasTarget && (
                 <button
                   type="button"
                   onClick={() => setPromptOpen(true)}

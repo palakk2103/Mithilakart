@@ -29,7 +29,7 @@ export const getCurrentMarketplaceTab = () => {
   if (path.includes('/quick-shop')) return 'quick_shop';
   if (path.includes('/fresh-grocery')) return 'groceries_fresh';
   if (path.includes('/mithilak')) return 'mithilak';
-  if (path === '/home' || path === '/') return 'mithilakart';
+  if (path === '/home' || path === '/' || path.startsWith('/c/')) return 'mithilakart';
 
   if (localStorage.getItem('isQuickShopFlow') === 'true') return 'quick_shop';
   if (localStorage.getItem('isFreshGroceryFlow') === 'true') return 'groceries_fresh';

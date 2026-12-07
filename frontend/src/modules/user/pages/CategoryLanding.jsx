@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getCategoryLanding, getHome, getBanners } from '../services/storefrontApi';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapMithilaCategoryCards, mapNavChips, mapProductForCard } from '../utils/mappers';
-import { openMithilaCategory, openMithilaListing, resolveChipCategory } from '../utils/categoryLandingNav';
+import { openMithilaCategory, openMithilaListing, openCategoryExplorer, resolveChipCategory } from '../utils/categoryLandingNav';
 import { addProductToCart } from '../utils/cartUtils';
 import { MithilaDealCard, MithilaHeaderChips } from './Mithilak';
 import LandingBanner from '../components/vendor/landing/LandingBanner';
@@ -117,9 +117,16 @@ const CategoryLanding = () => {
   const [reloadKey, setReloadKey] = useState(0);
 
   const fallbackToListing = useCallback((name) => {
+    const catName = name || location.state?.category;
+    // Mithilakart has its own listing (the categories explorer); sending it to the Mithilak listing switched the
+    // customer into the Mithilak tab.
+    if (!isMithilakRoute) {
+      openCategoryExplorer(navigate, { flow: 'mithilakart', id: categoryId, name: catName }, { replace: true });
+      return;
+    }
     // No landing configured: the listing stands in for it, so it carries the packages (P36).
-    openMithilaListing(navigate, { id: categoryId, name: name || location.state?.category }, { replace: true, state: { showPackages: true } });
-  }, [navigate, categoryId, location.state]);
+    openMithilaListing(navigate, { id: categoryId, name: catName }, { replace: true, state: { showPackages: true } });
+  }, [navigate, categoryId, location.state, isMithilakRoute]);
 
   // Flow flags: keep tab theme synced with MithilaKart or Mithilak.
   useEffect(() => {
@@ -275,6 +282,10 @@ const CategoryLanding = () => {
 
   const handleSectionCta = (block) => {
     if (block.ctaLink) return go(block.ctaLink);
+    if (!isMithilakRoute) {
+      openCategoryExplorer(navigate, { flow: 'mithilakart', id: categoryId, name: landing?.category?.name });
+      return;
+    }
     openMithilaListing(navigate, { id: categoryId, name: landing?.category?.name });
   };
 

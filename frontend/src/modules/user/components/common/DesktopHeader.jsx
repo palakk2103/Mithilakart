@@ -300,9 +300,11 @@ const DesktopHeader = React.forwardRef(({
           >
             <div className="relative">
               <ShoppingCart size={17} className="text-slate-900 group-hover:scale-110 transition-transform" strokeWidth={2.4} />
-              <span className={`absolute -top-2 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full ${cartBadgeBg} text-white text-[8.5px] font-black flex items-center justify-center shadow-xs border border-white`}>
-                {cartTotalItems}
-              </span>
+              {cartTotalItems > 0 && (
+                <span data-testid="cart-count-badge" className={`absolute -top-2 -right-2.5 min-w-[16px] h-[16px] px-1 rounded-full ${cartBadgeBg} text-white text-[8.5px] font-black flex items-center justify-center shadow-xs border border-white`}>
+                  {cartTotalItems}
+                </span>
+              )}
             </div>
             <div className="hidden lg:flex flex-col text-left leading-tight">
               <span className="text-[8.5px] uppercase font-bold text-slate-500 leading-none">

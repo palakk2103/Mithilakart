@@ -3,7 +3,7 @@ import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import MithilaProductCard from '../components/common/MithilaProductCard';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { findCategoryByName, extractList, mapProductForCard } from '../utils/mappers';
-import { fetchCartCount } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 import SEO from '../../../shared/components/SEO';
 import { getCurrentMarketplaceTab } from '../../../shared/utils/marketplaceHelpers';
 import { 
@@ -57,24 +57,10 @@ const CategoryProducts = () => {
   const [activeSort, setActiveSort] = useState('Popularity');
   const [showSortModal, setShowSortModal] = useState(false);
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useCartCount(marketplaceTab);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const updateCartCount = async () => {
-      const totalCount = await fetchCartCount();
-      setCartCount(totalCount);
-    };
-
-    updateCartCount();
-    window.addEventListener('cartUpdated', updateCartCount);
-    
-    return () => {
-      window.removeEventListener('cartUpdated', updateCartCount);
-    };
-  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);

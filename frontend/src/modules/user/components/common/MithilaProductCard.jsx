@@ -119,6 +119,7 @@ const MithilaProductCard = React.memo(({
   ctaLabel,
   ctaDisabled = false,
   action = null,      // replaces the Add / qty control (e.g. "Move to cart")
+  hideHeart = false,  // wishlist page: the heart is replaced by its own delete button
   imageOverlay = null,// extra nodes placed inside the image box (e.g. a remove button)
   note = null,        // small line under the price (e.g. "From Quick Shop")
   outOfStock = false,
@@ -170,7 +171,7 @@ const MithilaProductCard = React.memo(({
 
         <ShareButton product={target} size={11} className="absolute top-9 right-1.5 md:top-11 md:right-2 z-10 !w-6 !h-6 md:!w-7 md:!h-7" />
 
-        <button
+        {!hideHeart && <button
           type="button"
           aria-pressed={wishlisted}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
@@ -186,7 +187,7 @@ const MithilaProductCard = React.memo(({
             size={11}
             className={`transition-colors ${wishlisted ? 'fill-red-500 stroke-red-500 text-red-500' : 'stroke-[#3F2A20] fill-none'}`}
           />
-        </button>
+        </button>}
 
         {cardDiscount && (
           <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE} text-[9px] md:text-[10.5px] font-black uppercase tracking-wide px-1.5 py-[3px] md:px-2 md:py-1 rounded-md leading-none z-10`}>

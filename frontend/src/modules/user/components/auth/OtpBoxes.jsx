@@ -4,7 +4,7 @@ const LENGTH = 6;
 
 /**
  * Six one-digit boxes (AUTH-2). Typing moves forward, Backspace moves back,
- * pasting or SMS autofill ("one-time-code") fills every box at once.
+ * pasting fills every box at once. SMS autofill is deliberately off (autoComplete="off").
  */
 const OtpBoxes = ({ value = '', onChange, onComplete, disabled = false, autoFocus = true, accent = '#2E7D32', invalid = false }) => {
   const refs = useRef([]);
@@ -60,7 +60,8 @@ const OtpBoxes = ({ value = '', onChange, onComplete, disabled = false, autoFocu
           ref={(el) => { refs.current[index] = el; }}
           type="text"
           inputMode="numeric"
-          autoComplete={index === 0 ? 'one-time-code' : 'off'}
+          // Not "one-time-code": the OTP must be typed by the customer, never filled in from the phone's SMS.
+          autoComplete="off"
           maxLength={index === 0 ? LENGTH : 1}
           value={digit}
           disabled={disabled}

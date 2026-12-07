@@ -42,6 +42,7 @@ export const CartOptionsMenu = ({
   accentHex,
   dynamicLinks = [],
   onSelect,
+  disabledKeys = {},
 }) => {
   if (!open) return null;
 
@@ -115,16 +116,28 @@ export const CartOptionsMenu = ({
                 {g.title}
               </p>
               <div className="divide-y divide-slate-100">
-                {g.items.map(({ key, label, sub, icon: Icon }) => (
-                  <button key={key} type="button" role="menuitem" data-menu-key={key} onClick={() => { onClose(); onSelect(key); }} className={row}>
-                    <MenuIcon tone={MENU_TONES[key]}><Icon size={18} strokeWidth={2.2} /></MenuIcon>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13.5px] font-bold text-slate-900 leading-tight">{label}</p>
-                      <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">{sub}</p>
-                    </div>
-                    <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />
-                  </button>
-                ))}
+                {g.items.map(({ key, label, sub, icon: Icon }) => {
+                  const disabledMsg = disabledKeys[key];
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="menuitem"
+                      data-menu-key={key}
+                      disabled={Boolean(disabledMsg)}
+                      aria-disabled={Boolean(disabledMsg)}
+                      onClick={() => { if (disabledMsg) return; onClose(); onSelect(key); }}
+                      className={`${row} ${disabledMsg ? 'opacity-45 cursor-not-allowed hover:bg-transparent active:bg-transparent' : ''}`}
+                    >
+                      <MenuIcon tone={MENU_TONES[key]}><Icon size={18} strokeWidth={2.2} /></MenuIcon>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13.5px] font-bold text-slate-900 leading-tight">{label}</p>
+                        <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">{disabledMsg || sub}</p>
+                      </div>
+                      <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ))}

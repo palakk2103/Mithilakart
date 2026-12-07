@@ -26,7 +26,8 @@ import ProductNotFound from '../components/common/ProductNotFound';
 import useWishlistToggle from '../hooks/useWishlistToggle';
 import { customerApi } from '../../../shared/api/client';
 import { toast } from 'react-hot-toast';
-import { addProductToCart, fetchCartCount } from '../utils/cartUtils';
+import { addProductToCart } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import LazySection from '../components/vendor/home/LazySection';
@@ -110,7 +111,7 @@ const ProductDetail = () => {
   const [activeDetailTab, setActiveDetailTab] = useState('Specifications');
   const [activePaymentTab, setActivePaymentTab] = useState('COD');
   const [touchStart, setTouchStart] = useState(0);
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useCartCount();
   const [searchQuery, setSearchQuery] = useState('');
 
   // Premium interactive states
@@ -416,14 +417,6 @@ const ProductDetail = () => {
     if (!product) return;
     window.scrollTo(0, 0);
     setIsWishlisted(wishlist.some(item => item.id === product.id));
-
-    const updateCount = async () => {
-      const total = await fetchCartCount();
-      setCartCount(total);
-    };
-    updateCount();
-    window.addEventListener('cartUpdated', updateCount);
-    return () => window.removeEventListener('cartUpdated', updateCount);
   }, [product, wishlist]);
 
   const toggleWishlist = useCallback(async () => {
@@ -742,7 +735,7 @@ const ProductDetail = () => {
           >
             <ShoppingCart size={20} className="text-current" />
             {cartCount > 0 && (
-              <span className={`absolute top-0 right-0 ${primaryBg} text-white text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-xs`}>
+              <span className={`absolute top-0 right-0 ${primaryBg} text-white text-[8px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border border-white shadow-xs`}>
                 {cartCount}
               </span>
             )}

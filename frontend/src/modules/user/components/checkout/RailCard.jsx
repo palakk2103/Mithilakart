@@ -15,7 +15,7 @@ export const RAIL_CARD_WIDTH = 'w-[165px] sm:w-[195px] md:w-[220px]';
  * `children` are placed inside the image (e.g. the wishlist remove button).
  * `action` replaces the Add / qty control (e.g. "Move to cart").
  */
-const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, children, action = null }) => {
+const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, children, action = null, hideHeart = false }) => {
   const out = item.stock !== undefined && item.stock !== null && Number(item.stock) <= 0;
   const otherTab = currentTab && item.marketplaceTab && item.marketplaceTab !== currentTab ? TAB_LABEL[item.marketplaceTab] : null;
   // `w-full` (grids) must not be capped; fixed widths (rails) must not shrink in a flex row.
@@ -30,6 +30,7 @@ const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, child
         outOfStock={out}
         action={action}
         imageOverlay={children}
+        hideHeart={hideHeart}
         onOpen={onOpen}
       />
     </div>

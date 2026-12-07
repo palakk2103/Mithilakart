@@ -8,25 +8,12 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { MapPin, ChevronDown, Search, Camera, Mic, ScanLine, Star, Home as HomeIcon, LayoutGrid, ShoppingCart, User, ChevronRight, Zap } from 'lucide-react';
 import CategoryCard from '../components/vendor/CategoryCard';
 import useVendorStore from '../../../store/useVendorStore';
-import useAccountStore from '../../../store/useAccountStore';
 import { getCategories, getNearbyProducts, getDeals, getProducts } from '../services/catalogApi';
 import { mapCategorySections, extractList, mapProductForCard } from '../utils/mappers';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
+import { useDeliveryTarget } from '../../../shared/hooks/useDeliverToAddress';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 import toast from 'react-hot-toast';
-
-const formatLocationLabel = (loc) => {
-  if (!loc) return 'your area';
-  if (typeof loc === 'string') return loc;
-  const parts = [loc.area || loc.locality || loc.landmark, loc.city, loc.state, loc.pincode].filter(Boolean);
-  if (loc.formattedAddress) return loc.formattedAddress;
-  if (loc.address) return loc.address;
-  if (parts.length) return parts.join(', ');
-  if (loc.latitude != null && loc.longitude != null) {
-    return `${Number(loc.latitude).toFixed(3)}, ${Number(loc.longitude).toFixed(3)}`;
-  }
-  return 'your area';
-};
 
 const parseQuickShopPrice = (value) => {
   const n = parseInt(String(value ?? '').replace(/,/g, ''), 10);
@@ -241,11 +228,11 @@ const QuickShop = () => {
   const isFreshGrocery = pathname.includes('/fresh-grocery');
   const marketplaceTab = isFreshGrocery ? 'groceries_fresh' : 'quick_shop';
 
-  const { location: liveLocation, setPromptOpen } = useLiveLocation();
-  const { savedAddresses, selectedAddressId } = useAccountStore();
-  const selectedAddr = savedAddresses?.find((a) => a.id === selectedAddressId) || savedAddresses?.[0];
-  const effectiveLat = liveLocation?.latitude ?? selectedAddr?.latitude ?? 28.5385859;
-  const effectiveLng = liveLocation?.longitude ?? selectedAddr?.longitude ?? 77.1182734;
+  const { setPromptOpen } = useLiveLocation();
+  // Where we deliver = the address the customer chose (saved or live), same as the header.
+  const delivery = useDeliveryTarget();
+  const effectiveLat = delivery.lat ?? 28.5385859;
+  const effectiveLng = delivery.lng ?? 77.1182734;
 
   const roundedLat = effectiveLat ? Number(Number(effectiveLat).toFixed(2)) : 28.54;
   const roundedLng = effectiveLng ? Number(Number(effectiveLng).toFixed(2)) : 77.12;
@@ -723,12 +710,12 @@ const QuickShop = () => {
           >
             <div className="flex flex-col gap-2 flex-1 pr-2 min-w-0">
               <span className="text-[12.5px] font-extrabold text-[#3F2A20] leading-snug">
-                {liveLocation?.latitude != null && !notDeliverable
-                  ? `Delivering to ${formatLocationLabel(liveLocation)} — Local fresh stores & fast delivery active`
+                {delivery.hasTarget && !notDeliverable
+                  ? `Delivering to ${delivery.label} — Local fresh stores & fast delivery active`
                   : t('auto.shareYourLocationToAccess')}
               </span>
               <button type="button" onClick={(e) => { e.stopPropagation(); setPromptOpen(true); }} className="bg-[color:var(--fg-primary,#D9A21B)] text-white text-[11.5px] font-black px-4 py-2 rounded-xl w-fit active:scale-95 transition-transform shadow-xs">
-                {liveLocation?.latitude != null && !notDeliverable ? 'Change Location' : t('auto.shareLocation')}
+                {delivery.hasTarget && !notDeliverable ? 'Change Location' : t('auto.shareLocation')}
               </button>
             </div>
             <ChevronDown size={20} className="text-slate-550 flex-shrink-0" />
@@ -1085,8 +1072,8 @@ const QuickShop = () => {
         >
           <div className="flex flex-col gap-2 flex-1 pr-2 min-w-0">
             <span className="text-[12.5px] font-extrabold text-slate-800 leading-snug">
-              {liveLocation?.latitude != null && !notDeliverable
-                ? `Delivering to ${formatLocationLabel(liveLocation)} — Nearby Quick Shop stores & express slots active`
+              {delivery.hasTarget && !notDeliverable
+                ? `Delivering to ${delivery.label} — Nearby Quick Shop stores & express slots active`
                 : t('auto.shareYourLocationToAccess2')}
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -1095,14 +1082,14 @@ const QuickShop = () => {
                 onClick={(e) => { e.stopPropagation(); setPromptOpen(true); }}
                 className="bg-[color:var(--qs-primary,#F26522)] text-white text-[11.5px] font-black px-4 py-2 rounded-xl w-fit active:scale-95 transition-transform shadow-xs"
               >
-                {liveLocation?.latitude != null && !notDeliverable ? 'Change Location' : t('auto.shareLocation')}
+                {delivery.hasTarget && !notDeliverable ? 'Change Location' : t('auto.shareLocation')}
               </button>
-              {liveLocation?.latitude != null && !notDeliverable && (
+              {delivery.hasTarget && !notDeliverable && (
                 <button
                   type="button"
                   onClick={async (e) => {
                     e.stopPropagation();
-                    const text = `Quick Shop delivery active at ${formatLocationLabel(liveLocation)} (${window.location.origin}/quick-shop)`;
+                    const text = `Quick Shop delivery active at ${delivery.label} (${window.location.origin}/quick-shop)`;
                     try {
                       if (navigator.share) await navigator.share({ title: 'MithilaKart Quick Shop', text });
                       else { await navigator.clipboard.writeText(text); toast.success('Delivery location link copied'); }

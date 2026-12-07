@@ -21,10 +21,11 @@ class AdminPlatformSettingsService extends BaseService {
     const defaultCommission = await this.commissionRuleRepository.findDefault();
     const { DEFAULT_CART_RAILS, DEFAULT_CHECKOUT_CONTENT } = require('../../constants/checkoutContent');
     const { DEFAULT_CART_DESIGN } = require('../../constants/cartDesign');
+    const { DEFAULT_SHOPPING_LIST_PDF } = require('../../constants/shoppingListPdf');
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -66,6 +67,7 @@ class AdminPlatformSettingsService extends BaseService {
     if (updates.cartRails !== undefined) this._validateCartRails(updates.cartRails);
     if (updates.checkoutContent !== undefined) this._validateCheckoutContent(updates.checkoutContent);
     if (updates.cartDesign !== undefined) this._validateCartDesign(updates.cartDesign);
+    if (updates.shoppingListPdf !== undefined) this._validateShoppingListPdf(updates.shoppingListPdf);
     if (updates.handlingFeeTiers !== undefined) {
       const tiers = updates.handlingFeeTiers;
       if (!Array.isArray(tiers) || tiers.length > 10) throw AppError.validation('handlingFeeTiers must be a list of at most 10 tiers');
@@ -126,6 +128,55 @@ class AdminPlatformSettingsService extends BaseService {
           });
           if (st.title !== undefined && (typeof st.title !== 'string' || st.title.length > 60 || /[<>]/.test(st.title))) throw AppError.validation(`${where}.style.title must be up to 60 characters without < or >`);
         });
+      });
+    }
+  }
+
+  /** Shopping-list PDF text: lines are plain text of bounded length, colours #hex, switches booleans. */
+  _validateShoppingListPdf(d) {
+    const C = require('../../constants/shoppingListPdf');
+    const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+    const bad = (m) => { throw AppError.validation(m); };
+    if (!d || typeof d !== 'object' || Array.isArray(d)) bad('shoppingListPdf must be an object');
+    const text = (v, max, where) => {
+      if (typeof v !== 'string' || v.length > max || /[<>]/.test(v)) bad(`${where} must be text up to ${max} characters without < or >`);
+    };
+    const lines = (list, where) => {
+      if (!Array.isArray(list) || list.length > C.MAX_LINES) bad(`${where} must be a list of at most ${C.MAX_LINES} lines`);
+      list.forEach((l, i) => {
+        const at = `${where}[${i}]`;
+        if (!l || typeof l !== 'object') bad(`${at} must be an object`);
+        text(l.text, C.MAX_LINE_LENGTH, `${at}.text`);
+        if (l.size !== undefined && !C.SIZES.includes(l.size)) bad(`${at}.size must be one of ${C.SIZES.join(', ')}`);
+        if (l.align !== undefined && !C.ALIGNS.includes(l.align)) bad(`${at}.align must be one of ${C.ALIGNS.join(', ')}`);
+        if (l.bold !== undefined && typeof l.bold !== 'boolean') bad(`${at}.bold must be true or false`);
+        if (l.color !== undefined && l.color !== '' && !(typeof l.color === 'string' && COLOR_RE.test(l.color))) bad(`${at}.color must be a colour like #15803d`);
+      });
+    };
+    const disclaimer = (x, where) => {
+      if (!x || typeof x !== 'object') bad(`${where} must be an object`);
+      if (x.enabled !== undefined && typeof x.enabled !== 'boolean') bad(`${where}.enabled must be true or false`);
+      text(x.text ?? '', C.MAX_DISCLAIMER_LENGTH, `${where}.text`);
+    };
+    if (d.title !== undefined) text(d.title, C.MAX_TITLE_LENGTH, 'shoppingListPdf.title');
+    if (d.headerLines !== undefined) lines(d.headerLines, 'shoppingListPdf.headerLines');
+    if (d.footerLines !== undefined) lines(d.footerLines, 'shoppingListPdf.footerLines');
+    if (d.disclaimer !== undefined) disclaimer(d.disclaimer, 'shoppingListPdf.disclaimer');
+    if (d.show !== undefined) {
+      if (!d.show || typeof d.show !== 'object' || Array.isArray(d.show)) bad('shoppingListPdf.show must be an object');
+      Object.entries(d.show).forEach(([k, v]) => {
+        if (!C.SHOW_FLAGS.includes(k)) bad(`shoppingListPdf.show has an unknown switch: ${k}`);
+        if (typeof v !== 'boolean') bad(`shoppingListPdf.show.${k} must be true or false`);
+      });
+    }
+    if (d.tabs !== undefined) {
+      if (!d.tabs || typeof d.tabs !== 'object' || Array.isArray(d.tabs)) bad('shoppingListPdf.tabs must be an object');
+      Object.entries(d.tabs).forEach(([tab, o]) => {
+        if (!C.TABS.includes(tab)) bad(`shoppingListPdf.tabs has an unknown tab: ${tab}`);
+        if (!o || typeof o !== 'object' || Array.isArray(o)) bad(`shoppingListPdf.tabs.${tab} must be an object`);
+        if (o.headerLines !== undefined) lines(o.headerLines, `shoppingListPdf.tabs.${tab}.headerLines`);
+        if (o.footerLines !== undefined) lines(o.footerLines, `shoppingListPdf.tabs.${tab}.footerLines`);
+        if (o.disclaimer !== undefined) disclaimer(o.disclaimer, `shoppingListPdf.tabs.${tab}.disclaimer`);
       });
     }
   }

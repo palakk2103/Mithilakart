@@ -115,7 +115,7 @@ export const getCommerceFlow = () => {
   if (path.includes('/quick-shop')) return 'quick_shop';
   if (path.includes('/fresh-grocery')) return 'fresh_grocery';
   if (path.includes('/mithilak')) return 'mithilak';
-  if (path === '/home' || path === '/') return 'standard';
+  if (path === '/home' || path === '/' || path.startsWith('/c/')) return 'standard';
 
   // Off-flow pages (/cart, /checkout...): the vendor store is the source of truth the header,
   // badge and theme use, so the cart must be read from the same tab (localStorage flags can be stale).

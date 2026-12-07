@@ -4,11 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import SearchInput from '../../../shared/components/SearchInput';
 import { getOffers } from '../services/userApi';
 import { mapOffers } from '../utils/mappers';
-import { fetchCartCount } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 
 const AllOffers = () => {
   const navigate = useNavigate();
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useCartCount();
   const [isSearchVisible, setIsSearchVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [offers, setOffers] = useState([]);
@@ -37,17 +37,6 @@ const AllOffers = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
-
-  useEffect(() => {
-    const updateCartCount = async () => {
-      const totalCount = await fetchCartCount();
-      setCartCount(totalCount);
-    };
-
-    updateCartCount();
-    window.addEventListener('cartUpdated', updateCartCount);
-    return () => window.removeEventListener('cartUpdated', updateCartCount);
   }, []);
 
   const filteredOffers = offers.filter((offer) =>
@@ -106,7 +95,7 @@ const AllOffers = () => {
             >
               <ShoppingCart size={20} className="text-white" />
               {cartCount > 0 && (
-                <span className="absolute top-0 right-0 bg-[#e2a750] text-slate-900 text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-[color:var(--mk-dark,#3E5A44)]">
+                <span className="absolute top-0 right-0 bg-[#e2a750] text-slate-900 text-[8px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border border-[color:var(--mk-dark,#3E5A44)]">
                   {cartCount}
                 </span>
               )}

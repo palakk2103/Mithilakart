@@ -124,7 +124,7 @@ const Cart = () => {
   const [tabCounts, setTabCounts] = useState({});
   const [showBill, setShowBill] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const { shopStatus } = usePublicConfig();
+  const { shopStatus, shoppingListPdf } = usePublicConfig();
   const closedStatus = shopStatus?.[activeCartTab];
   const isShopClosed = closedStatus?.open === false;
 
@@ -145,18 +145,25 @@ const Cart = () => {
     let cancelled = false;
     setSharedError('');
     if (!sharedParam) { setSharedList(null); return undefined; }
+    // The link says which cart it was shared from: open that tab (its theme and its cart) right away.
+    const landOn = (tab) => {
+      if (CART_TABS.some((c) => c.tab === tab) && tab !== tabRef.current) switchCartTab(flowOfTab(tab));
+    };
+    landOn(searchParams.get('tab'));
     if (/^[A-Za-z0-9_-]{8,32}$/.test(sharedParam)) {
       getSharedCart(sharedParam)
         .then((data) => {
           if (cancelled) return;
           const items = (data?.items || []).map((i) => ({ ...i, id: i.productId }));
-          setSharedList(items.length ? { items } : null);
+          landOn(data?.sourceTab);
+          setSharedList(items.length ? { items, sourceTab: data?.sourceTab || null } : null);
           if (!items.length) setSharedError('This shared list is empty.');
         })
         .catch((e) => { if (!cancelled) { setSharedList(null); setSharedError(e?.message || 'This shared cart link has expired or was turned off.'); } });
     } else {
       try {
         const parsed = JSON.parse(decodeURIComponent(escape(atob(sharedParam))));
+        if (Array.isArray(parsed?.items)) landOn(parsed.items[0]?.tab);
         setSharedList(Array.isArray(parsed?.items) ? parsed : null);
         if (!Array.isArray(parsed?.items)) setSharedError('This shared cart link is not valid.');
       } catch { setSharedList(null); setSharedError('This shared cart link is not valid.'); }
@@ -540,7 +547,7 @@ const Cart = () => {
   const legacyShareUrl = () => {
     try {
       const payload = { items: effectiveItems.map((i) => ({ id: i.productId || i.id, name: i.name, image: i.image, qty: i.qty || 1, price: i.price, tab: tabOfItem(i) })) };
-      return `${window.location.origin}/cart?shared=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))))}`;
+      return `${window.location.origin}/cart?shared=${encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(payload)))))}&tab=${activeCartTab}`;
     } catch { return `${window.location.origin}/cart`; }
   };
 
@@ -548,7 +555,7 @@ const Cart = () => {
     setShareState({ loading: true, url: '', token: '', fallback: false });
     try {
       const res = await createCartShare([activeCartTab, ...mergedRef.current]);
-      setShareState({ loading: false, token: res.token, url: `${window.location.origin}/cart?shared=${res.token}`, fallback: false });
+      setShareState({ loading: false, token: res.token, url: `${window.location.origin}/cart?shared=${res.token}&tab=${activeCartTab}`, fallback: false });
     } catch {
       // Older server without short links: the long link still works.
       setShareState({ loading: false, token: '', url: legacyShareUrl(), fallback: true });
@@ -599,10 +606,15 @@ const Cart = () => {
   };
 
   const downloadList = async () => {
+    if (!effectiveItems.length) { toast.error('Add items to your cart to download the shopping list'); return; }
     const id = toast.loading('Preparing your shopping list…');
     try {
-      await downloadShoppingListPdf(effectiveItems, bill);
-      toast.success('Shopping list downloaded (MithilaKart_Shopping_List.pdf)', { id });
+      // Which cart the list is from: this tab's cart, or the merged set.
+      const cartLabel = mergedTabs.length
+        ? `Merged Cart (${[activeCartTab, ...mergedTabs].map((t) => CART_TAB_LABELS[t] || t).join(' + ')})`
+        : `${CART_TAB_LABELS[activeCartTab] || activeCartTab} Cart`;
+      await downloadShoppingListPdf(effectiveItems, bill, { settings: shoppingListPdf, tab: activeCartTab, cartLabel });
+      toast.success('Shopping list downloaded (Mithilakart_Shopping_List.pdf)', { id });
     } catch (err) {
       console.error('Shopping list PDF failed', err);
       toast.error('Could not create the PDF. Please try again.', { id });
@@ -824,6 +836,9 @@ const Cart = () => {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-[15px] font-extrabold text-slate-900">Shared Shopping List ({sharedList.items.length} items)</h2>
+                <p className="text-[12px] font-bold" style={{ color: accentHex }} data-testid="shared-from">
+                  Shared from {CART_TAB_LABELS[sharedList.sourceTab || sharedList.items[0]?.tab || activeCartTab] || 'Mithilakart'} · add to your {CART_TAB_LABELS[sharedList.sourceTab || sharedList.items[0]?.tab || activeCartTab] || ''} cart
+                </p>
                 <p className="text-[12px] text-slate-500">Review items and add them to your own cart. Prices &amp; stock are revalidated on add.</p>
               </div>
               <button
@@ -1005,8 +1020,15 @@ const Cart = () => {
         onClose={() => setMenuOpen(false)}
         accentHex={accentHex}
         dynamicLinks={Array.isArray(design.tokens?.cartMenuLinks) ? design.tokens.cartMenuLinks : []}
+        disabledKeys={effectiveItems.length ? {} : { share: 'Add items to your cart to share it', download_pdf: 'Add items to your cart to download it' }}
         onSelect={(key, extra) => {
-          if (key === 'wishlist') navigate('/profile/wishlist', { state: { from: 'cart' } });
+          if (key === 'wishlist') {
+            // Scroll down to the My Wishlist section on this page; only "View All" there opens the wishlist page.
+            // No section (empty wishlist / still loading) -> fall back to the wishlist page.
+            const section = document.querySelector('[data-rail="wishlist"]');
+            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            else navigate('/profile/wishlist', { state: { from: 'cart' } });
+          }
           else if (key === 'merge') {
             if (!cartItems.length) toast.error('Add items to this cart first, or open the cart you want to merge into.');
             else setActiveModal('merge');
@@ -1017,7 +1039,7 @@ const Cart = () => {
           else if (key === 'coupon') setActiveModal('coupon');
           else if (key === 'price_drop') setActiveModal('price_drop');
           else if (key === 'back_in_stock') setActiveModal('back_in_stock');
-          else if (key === 'share') setActiveModal('share');
+          else if (key === 'share') { if (effectiveItems.length) setActiveModal('share'); else toast.error('Your cart is empty — add items to share it.'); }
           else if (key === 'download_pdf') downloadList();
           else if (key === 'help') setActiveModal('help');
           else if (key === 'policy') setActiveModal('policy');

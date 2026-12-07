@@ -64,6 +64,8 @@ describe('CartService share links', () => {
 
     const shared = await service.getShare(token);
     expect(shared.items).toHaveLength(1);
+    // the link remembers which tab's cart it was shared from
+    expect(shared.sourceTab).toBe('quick_shop');
     await expect(service.getShare('does-not-exist-xx')).rejects.toThrow(/expired|turned off/i);
     await expect(service.getShare('../etc/passwd')).rejects.toThrow(/expired|turned off/i);
   });

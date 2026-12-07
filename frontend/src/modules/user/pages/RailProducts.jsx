@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, PackageOpen, ShoppingCart } from 'lucide-react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import useVendorStore from '../../../store/useVendorStore';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import LoginGate from '../../../shared/components/LoginGate';
 import { getCartRecommendationRail } from '../services/cartApi';
 import { fetchCartItems } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 import { getRecentlyViewed } from '../utils/recentlyViewed';
 import RailCard from '../components/checkout/RailCard';
 import InfiniteScrollSentinel from '../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../shared/hooks/useIncremental';
 
 const TABS = ['mithilakart', 'mithilak', 'quick_shop', 'groceries_fresh'];
+const TAB_TO_FLOW = { mithilakart: 'mithilakart', mithilak: 'mithilak', quick_shop: 'quickshop', groceries_fresh: 'freshgrocery' };
 const FLOW_TO_TAB = { mithilakart: 'mithilakart', quickshop: 'quick_shop', mithilak: 'mithilak', freshgrocery: 'groceries_fresh' };
 
 /** "View All" of one cart rail — Bestsellers, Price Drops, My Wishlist… — as its own page. */
@@ -21,6 +24,7 @@ const RailProductsPage = () => {
   const theme = useTabTheme();
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : FLOW_TO_TAB[theme.activeFlow] || 'mithilakart';
   const sub = params.get('sub') || undefined;
+  const cartCount = useCartCount(tab);
 
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -56,7 +60,14 @@ const RailProductsPage = () => {
           <ArrowLeft size={19} strokeWidth={2.5} />
         </button>
         <h1 className="flex-1 min-w-0 text-[17px] font-bold truncate">{data?.title || 'Products'}</h1>
-        <button type="button" aria-label="Cart" onClick={() => navigate('/cart')} className="w-10 h-10 rounded-full flex items-center justify-center"><ShoppingCart size={21} /></button>
+        <button type="button" aria-label="Cart" data-testid="rail-cart-btn" onClick={() => { useVendorStore.getState().setActiveFlow(TAB_TO_FLOW[tab]); navigate('/cart'); }} className="relative w-10 h-10 rounded-full flex items-center justify-center">
+          <ShoppingCart size={21} />
+          {cartCount > 0 && (
+            <span data-testid="cart-count-badge" className="absolute top-0 right-0 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[9.5px] font-black flex items-center justify-center border border-white shadow-sm">
+              {cartCount > 99 ? '99+' : cartCount}
+            </span>
+          )}
+        </button>
       </header>
 
       {data?.tabs?.length > 1 && (

@@ -645,11 +645,11 @@ class CartService extends BaseService {
     const token = crypto.randomBytes(9).toString('base64url'); // 12 URL-safe characters
     await this.redis.set(
       `${SHARE_KEY_PREFIX}${token}`,
-      JSON.stringify({ ownerId: String(userId), createdAt: new Date().toISOString(), items }),
+      JSON.stringify({ ownerId: String(userId), createdAt: new Date().toISOString(), sourceTab: wanted[0], items }),
       'EX',
       SHARE_TTL_SECONDS,
     );
-    return { token, itemCount: items.length, expiresInDays: SHARE_TTL_SECONDS / 86400 };
+    return { token, sourceTab: wanted[0], itemCount: items.length, expiresInDays: SHARE_TTL_SECONDS / 86400 };
   }
 
   /** Anyone holding the link may read the list. */
@@ -657,7 +657,9 @@ class CartService extends BaseService {
     const raw = SHARE_TOKEN.test(String(token || '')) ? await this.redis.get(`${SHARE_KEY_PREFIX}${token}`) : null;
     const data = raw ? this._deserialize(raw) : null;
     if (!data) throw AppError.notFound('This shared cart link has expired or was turned off');
-    return { items: data.items || [], createdAt: data.createdAt };
+    // sourceTab: the cart (tab) the list was shared from; older links fall back to their first item's tab.
+    const items = data.items || [];
+    return { items, createdAt: data.createdAt, sourceTab: data.sourceTab || items[0]?.tab || null };
   }
 
   /** Only the owner can turn a link off. */

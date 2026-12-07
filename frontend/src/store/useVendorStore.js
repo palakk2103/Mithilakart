@@ -24,7 +24,7 @@ export const getInitialFlow = () => {
   if (path.includes('/quick-shop')) return 'quickshop';
   if (path.includes('/fresh-grocery')) return 'freshgrocery';
   if (path.includes('/mithilak')) return 'mithilak';
-  if (path === '/home' || path === '/') return 'mithilakart';
+  if (path === '/home' || path === '/' || path.startsWith('/c/')) return 'mithilakart';
 
   if (localStorage.getItem('isQuickShopFlow') === 'true') return 'quickshop';
   if (localStorage.getItem('isFreshGroceryFlow') === 'true') return 'freshgrocery';
@@ -58,6 +58,7 @@ const useVendorStore = create((set, get) => ({
   setSaleBannerVisible: (visible) => set({ isSaleBannerVisible: visible }),
 
   homeSections: { ...emptyHomeSections },
+  homeSectionsFlow: null, // which flow's home the sections above belong to
   homeBanners: [],
   // Banners kept per commerce flow. The layout always loads the standard flow while a tab
   // (e.g. Mithilak) loads its own; a single shared list let whichever response landed last win.
@@ -73,19 +74,27 @@ const useVendorStore = create((set, get) => ({
 
   setHomeBanners: (banners) => set({ homeBanners: banners }),
 
-  fetchHomeSections: async (commerceFlow) => {
-    set({ homeLoading: true, homeError: null });
+  // `navOnly`: refresh just the menus/chips/banners-by-flow, never the product sections on screen.
+  // The layout loads the standard flow for the nav while a tab page (Mithilak, Quick Shop...) shows its own sections.
+  fetchHomeSections: async (commerceFlow, { navOnly = false } = {}) => {
+    const sectionsFlow = commerceFlow || 'standard';
+    // Sections of another flow must never stay on screen (their products belong to another cart), so
+    // switching flow starts from empty instead of showing — and merging into — the previous flow's sections.
+    set({
+      homeLoading: true,
+      homeError: null,
+      ...(!navOnly && get().homeSectionsFlow !== sectionsFlow ? { homeSections: { ...emptyHomeSections } } : {}),
+    });
     try {
       const data = commerceFlow
         ? await getHome(commerceFlow)
         : await getHome();
 
-      const mapped = mapStorefrontSections(data, get().homeSections);
+      const mapped = mapStorefrontSections(data, emptyHomeSections);
       const isStandardFlow = !commerceFlow || commerceFlow === 'standard';
       const flowKey = data?.commerceFlow || commerceFlow || 'standard';
       set((state) => ({
-        homeSections: mapped,
-        homeBanners: data?.banners || [],
+        ...(navOnly ? {} : { homeSections: mapped, homeBanners: data?.banners || [], homeSectionsFlow: sectionsFlow }),
         bannersByFlow: { ...state.bannersByFlow, [flowKey]: data?.banners || [] },
         ...(isStandardFlow
           ? {
@@ -103,13 +112,18 @@ const useVendorStore = create((set, get) => ({
   },
 
   fetchFlowHome: async (flow) => {
-    set({ homeLoading: true, homeError: null });
+    set({
+      homeLoading: true,
+      homeError: null,
+      ...(get().homeSectionsFlow !== flow ? { homeSections: { ...emptyHomeSections } } : {}),
+    });
     try {
       const data = await getFlowHome(flow);
-      const mapped = mapStorefrontSections(data, get().homeSections);
+      const mapped = mapStorefrontSections(data, emptyHomeSections);
       const flowKey = data?.commerceFlow || flow;
       set((state) => ({
         homeSections: mapped,
+        homeSectionsFlow: flow,
         homeBanners: data?.banners || [],
         bannersByFlow: { ...state.bannersByFlow, [flowKey]: data?.banners || [] },
         homeLoading: false,
@@ -121,7 +135,13 @@ const useVendorStore = create((set, get) => ({
     }
   },
 
-  fetchStandardNav: async () => get().fetchHomeSections('standard'),
+  // Called by the layout on every page. On a Mithilak / Quick Shop / Fresh page it must only refresh the nav:
+  // writing the standard sections there put Mithilakart products on those pages.
+  fetchStandardNav: async () => {
+    const path = typeof window !== 'undefined' ? window.location.pathname : '';
+    const onOtherFlow = ['/mithilak', '/quick-shop', '/fresh-grocery'].some((p) => path.includes(p));
+    return get().fetchHomeSections('standard', { navOnly: onOtherFlow });
+  },
 
   refreshForLanguage: async (_lang) => {
     const flow = get().activeFlow;

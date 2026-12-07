@@ -14,6 +14,7 @@ const { publicCashback } = require('../pricing/cashback');
 const { publicShopStatus, assertShopOpen } = require('./shopHours');
 const { DEFAULT_CHECKOUT_CONTENT } = require('../../constants/checkoutContent');
 const { normalizeCartDesign } = require('../../constants/cartDesign');
+const { normalizeShoppingListPdf } = require('../../constants/shoppingListPdf');
 
 /** Admin values over the defaults, one level deep, so a partial save keeps the rest. */
 function mergeCheckoutContent(saved) {
@@ -118,6 +119,7 @@ class PlatformConfigService extends BaseService {
       walletCheckoutEnabled: config.walletCheckoutEnabled === true,
       checkoutContent: mergeCheckoutContent(config.checkoutContent),
       cartDesign: normalizeCartDesign(config.cartDesign),
+      shoppingListPdf: normalizeShoppingListPdf(config.shoppingListPdf),
     };
   }
 

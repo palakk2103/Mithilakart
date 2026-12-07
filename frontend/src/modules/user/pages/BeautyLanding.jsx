@@ -22,7 +22,8 @@ import MithilaProductCard from '../components/common/MithilaProductCard';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { getFlowHome } from '../services/storefrontApi';
 import { extractList, findCategoryByName, mapProductForCard, mapHomeBanners } from '../utils/mappers';
-import { fetchCartCount, addProductToCart, dispatchCartUpdated } from '../utils/cartUtils';
+import { addProductToCart, dispatchCartUpdated } from '../utils/cartUtils';
+import useCartCount from '../../../shared/hooks/useCartCount';
 
 // Banner Assets
 import ImageBanner1 from '../../../assets/TopBanner/ImageBanner1.jpg';
@@ -124,16 +125,9 @@ const HeroBanner = ({ banners }) => {
 const BeautyLanding = () => {
   const navigate  = useNavigate();
   const [active, setActive]     = useState('Beauty');
-  const [cartCount, setCartCount] = useState(0);
+  const cartCount = useCartCount();
   const [products, setProducts] = useState([]);
   const [banners, setBanners] = useState(HOME_BANNERS);
-
-  useEffect(() => {
-    const update = async () => setCartCount(await fetchCartCount());
-    update();
-    window.addEventListener('cartUpdated', update);
-    return () => window.removeEventListener('cartUpdated', update);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;

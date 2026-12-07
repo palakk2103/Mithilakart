@@ -49,10 +49,17 @@ const norm = (v) => String(v || '').trim().toLowerCase();
 
 /** A header chip links to a category by id when admin set one, otherwise by matching its label. */
 export const resolveChipCategory = (chip, categories = []) => {
-  if (chip?.categoryId) return { id: String(chip.categoryId), name: chip.rawLabel || chip.label };
   const label = norm(chip?.rawLabel || chip?.label);
-  const match = label && categories.find((c) => norm(c.name) === label);
-  return match ? { id: String(match.id), name: match.name } : null;
+  const byLabel = label && categories.find((c) => norm(c.name) === label);
+  if (chip?.categoryId) {
+    const id = String(chip.categoryId);
+    // A chip can carry a stale/removed category id (the landing would 404). When the live
+    // category list does not contain it but a category with the same label exists, use that.
+    const known = categories.some((c) => String(c.id) === id);
+    if (!known && byLabel) return { id: String(byLabel.id), name: byLabel.name };
+    return { id, name: chip.rawLabel || chip.label };
+  }
+  return byLabel ? { id: String(byLabel.id), name: byLabel.name } : null;
 };
 
 /**
@@ -60,6 +67,6 @@ export const resolveChipCategory = (chip, categories = []) => {
  * with the given category pre-selected. `flow` is the tab: mithilakart | quickshop |
  * freshgrocery | mithilak.
  */
-export const openCategoryExplorer = (navigate, { flow, id, name }) => {
-  navigate(`/categories?flow=${flow}`, { state: { flow, categoryId: id ? String(id) : null, category: name } });
+export const openCategoryExplorer = (navigate, { flow, id, name }, options = {}) => {
+  navigate(`/categories?flow=${flow}`, { ...options, state: { flow, categoryId: id ? String(id) : null, category: name } });
 };
