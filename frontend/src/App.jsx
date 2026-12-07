@@ -18,6 +18,7 @@ import InstallAppPrompt from './shared/components/InstallAppPrompt';
 import ScrollToTop from './shared/components/ScrollToTop';
 import LoginRequiredBridge from './shared/components/LoginRequiredBridge';
 import SeasonalEffects from './shared/components/SeasonalEffects';
+import StatusBarTheme from './shared/components/StatusBarTheme';
 import PageLoader from './shared/components/PageLoader';
 import lazyWithRetry from './shared/utils/lazyWithRetry';
 
@@ -64,6 +65,7 @@ function App() {
           <ScrollToTop />
           <LoginRequiredBridge />
           <SeasonalEffects />
+          <StatusBarTheme />
           {showSplash && (
             <SplashScreen
               onComplete={() => {

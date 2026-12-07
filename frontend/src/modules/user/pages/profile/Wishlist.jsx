@@ -16,6 +16,7 @@ import CartRails, { MoveToCart, DestinationCartPopup } from '../../components/ch
 import SafePayments from '../../components/checkout/SafePayments';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../../shared/hooks/useIncremental';
+import { useStatusBarColor } from '../../../../shared/hooks/useStatusBarColor';
 
 const FLOW_TO_TAB = { mithilakart: 'mithilakart', quickshop: 'quick_shop', mithilak: 'mithilak', freshgrocery: 'groceries_fresh' };
 const TAB_TO_FLOW = { mithilakart: 'mithilakart', quick_shop: 'quickshop', mithilak: 'mithilak', groceries_fresh: 'freshgrocery' };
@@ -84,6 +85,19 @@ const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart"
     : undefined;
 
   const cartCount = cartCounts[viewTab] || 0;
+  // The phone's status bar wears the same colour as the header of the chip being viewed.
+  useStatusBarColor(viewHex);
+
+  // Selecting a chip brings it to the middle of the strip, so its whole name is readable.
+  const chipStrip = useRef(null);
+  useEffect(() => {
+    const strip = chipStrip.current;
+    const chip = strip?.querySelector('[aria-selected="true"]');
+    if (!strip || !chip) return;
+    const s = strip.getBoundingClientRect();
+    const c = chip.getBoundingClientRect();
+    strip.scrollTo({ left: strip.scrollLeft + (c.left - s.left) - (s.width - c.width) / 2, behavior: 'smooth' });
+  }, [filter, status]);
   useEffect(() => {
     if (filter === 'all') return undefined;
     let alive = true;
@@ -164,7 +178,7 @@ const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart"
 
       <main className="max-w-6xl mx-auto px-3 pt-3 flex flex-col gap-4">
         {items.length > 0 && (
-          <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter wishlist">
+          <div ref={chipStrip} className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter wishlist">
             {/* Every tab always has its chip (with its own cart), whichever tab you came from. */}
             {FILTERS.map((f) => {
               const on = filter === f.key;
