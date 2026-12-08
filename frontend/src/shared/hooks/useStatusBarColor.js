@@ -6,8 +6,10 @@ import { useEffect } from 'react';
 const FALLBACK = '#3E5A44';
 let base = null;
 let override = null;
+let pending = false;
 
-const apply = () => {
+const write = () => {
+  pending = false;
   if (typeof document === 'undefined') return;
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) {
@@ -19,17 +21,26 @@ const apply = () => {
   if (meta.getAttribute('content') !== hex) meta.setAttribute('content', hex);
 };
 
+// Several updates in one go (a page leaving while the next one starts, a chip changing) must reach the
+// phone as ONE colour change: Android wrappers only honour the first of a quick burst, which left the
+// bar on the in-between colour instead of the final one.
+const schedule = () => {
+  if (pending) return;
+  pending = true;
+  Promise.resolve().then(write);
+};
+
 /** Colour for the current section (null = back to the default). */
-export const setBaseStatusBarColor = (hex) => { base = hex || null; apply(); };
+export const setBaseStatusBarColor = (hex) => { base = hex || null; schedule(); };
 
 /** A page that wears a different section's colour than the one it was opened from. */
 export const useStatusBarColor = (hex) => {
+  // Changing colour only swaps the value; nothing resets in between.
   useEffect(() => {
-    if (!hex) return undefined;
+    if (!hex) return;
     override = hex;
-    apply();
-    return () => {
-      if (override === hex) { override = null; apply(); }
-    };
+    schedule();
   }, [hex]);
+  // Leaving the page hands the bar back to the section colour.
+  useEffect(() => () => { override = null; schedule(); }, []);
 };
