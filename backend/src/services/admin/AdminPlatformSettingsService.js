@@ -146,6 +146,13 @@ class AdminPlatformSettingsService extends BaseService {
       list.forEach((l, i) => {
         const at = `${where}[${i}]`;
         if (!l || typeof l !== 'object') bad(`${at} must be an object`);
+        if (l.type !== undefined && l.type !== 'text' && l.type !== 'image') bad(`${at}.type must be text or image`);
+        if (l.type === 'image') {
+          if (typeof l.url !== 'string' || l.url.length > C.MAX_IMAGE_URL_LENGTH || !C.IMAGE_URL_RE.test(l.url.trim())) bad(`${at}.url must be an uploaded image (/uploads/…) or an https:// image link`);
+          if (l.size !== undefined && !C.IMAGE_SIZES.includes(l.size)) bad(`${at}.size must be one of ${C.IMAGE_SIZES.join(', ')}`);
+          if (l.align !== undefined && !C.ALIGNS.includes(l.align)) bad(`${at}.align must be one of ${C.ALIGNS.join(', ')}`);
+          return;
+        }
         text(l.text, C.MAX_LINE_LENGTH, `${at}.text`);
         if (l.size !== undefined && !C.SIZES.includes(l.size)) bad(`${at}.size must be one of ${C.SIZES.join(', ')}`);
         if (l.align !== undefined && !C.ALIGNS.includes(l.align)) bad(`${at}.align must be one of ${C.ALIGNS.join(', ')}`);

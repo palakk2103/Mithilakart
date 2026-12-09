@@ -25,6 +25,7 @@ const PackageIntroSlider = lazyWithRetry(() => import('../components/vendor/Pack
 
 import bannerIllustration from '../../../assets/banner_illustration.png';
 import { handleImageError } from '../../../shared/utils/imageUtils';
+import FitLabel from '../../../shared/components/FitLabel';
 import ScrollRow from '../components/vendor/home/ScrollRow';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
@@ -77,16 +78,16 @@ const makeTabPalette = (accent) => ({
   idleLine: `color-mix(in srgb, ${accent} 55%, white)`,
 });
 const ML = 'var(--ml-primary,#207C8A)';
-const TAB_EDGE_W = 16;              // width of each slanted side
+const TAB_EDGE_W = 22;              // width of each slanted side
 const TAB_W = 116;                  // every tab is the same width
-const TAB_PAD_X = 8;                // inner left/right space of each tab
+const TAB_PAD_X = 18;               // equal inner space on the left and right of the icon + label
 const TAB_OVERLAP = 8;              // neighbouring tabs overlap at their feet
 
 // One slanted folder side (left). Right side is the same SVG mirrored.
 const FolderEdge = ({ h, fill, stroke, mirror }) => {
   const W = TAB_EDGE_W;
   const b = h - 0.5;
-  const curve = `M0,${b} C5,${b} 6,${h - 3} 7,${h - 10} L11,12 Q13,0.5 ${W},0.5`;
+  const curve = `M0,${b} C5,${b} 6,${h - 3} 7,${h - 10} L10,22 C11.5,11 14.5,0.5 ${W},0.5`;
   return (
     <svg
       width={W}
@@ -130,8 +131,8 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, pa
         {!active && <span className="absolute left-0 right-0 bottom-0 h-px" style={{ backgroundColor: p.line }} />}
       </span>
 
-      <span className="relative h-full w-full flex items-center gap-1.5" style={{ paddingLeft: TAB_PAD_X, paddingRight: TAB_PAD_X }}>
-        <span className="w-[30px] h-[30px] rounded-[9px] overflow-hidden flex items-center justify-center flex-shrink-0 [&_svg]:w-[18px] [&_svg]:h-[18px]" style={{ color: accent }}>
+      <span className="relative h-full w-full flex items-center justify-center gap-1.5" style={{ paddingLeft: TAB_PAD_X, paddingRight: TAB_PAD_X }}>
+        <span className={`${chip.imageUrl && !icon ? 'w-[30px]' : 'w-[18px]'} h-[30px] rounded-[9px] overflow-hidden flex items-center justify-center flex-shrink-0 [&_svg]:w-[18px] [&_svg]:h-[18px]`} style={{ color: accent }}>
           {icon ? (
             icon
           ) : chip.imageUrl ? (
@@ -142,12 +143,12 @@ const MithilaChip = ({ chip, onClick, active = false, icon = null, buttonRef, pa
             <ShoppingBag size={18} />
           )}
         </span>
-        <span
-          className={`text-[11.5px] leading-[1.15] tracking-tight text-left flex-1 min-w-0 whitespace-normal break-words line-clamp-2 ${active ? 'font-extrabold text-[color:var(--ml-primary,#207C8A)]' : 'font-semibold text-[#3F2A20]'
+        <FitLabel
+          className={`text-[11.5px] leading-[1.15] tracking-tight text-left flex-initial min-w-0 whitespace-normal break-words line-clamp-2 ${active ? 'font-extrabold text-[color:var(--ml-primary,#207C8A)]' : 'font-semibold text-[#3F2A20]'
             }`}
         >
           {label}
-        </span>
+        </FitLabel>
       </span>
     </button>
   );

@@ -8,11 +8,17 @@
  * Shape of the `shoppingListPdf` platform setting:
  *   title, headerLines[], footerLines[], disclaimer{ enabled, text }, show{ … }
  *   tabs – per cart override of headerLines / footerLines / disclaimer (absent = use the common one)
- * A line is { text, size: sm|md|lg, bold, align: left|center|right, color: '#hex' | '' }.
+ * A line is either text   { type:'text', text, size: sm|md|lg, bold, align: left|center|right, color: '#hex' | '' }
+ * or an image             { type:'image', url, size: banner|lg|md|sm, align: left|center|right }.
+ * An image keeps its own proportions (banner = full page width; the others are a share of it).
  */
 const TABS = ['mithilakart', 'quick_shop', 'mithilak', 'groceries_fresh'];
 const SIZES = ['sm', 'md', 'lg'];
 const ALIGNS = ['left', 'center', 'right'];
+const IMAGE_SIZES = ['banner', 'lg', 'md', 'sm'];
+const MAX_IMAGE_URL_LENGTH = 500;
+// Uploaded files live under /uploads/…; an https:// link to an image is allowed too.
+const IMAGE_URL_RE = /^(\/uploads\/[^\s<>"'\\]+|https?:\/\/[^\s<>"'\\]+)$/i;
 const MAX_LINES = 8;
 const MAX_LINE_LENGTH = 200;
 const MAX_TITLE_LENGTH = 80;
@@ -26,7 +32,7 @@ const DEFAULT_DISCLAIMER_TEXT = 'Disclaimer: Product prices, discounts, stock av
 const DEFAULT_SHOPPING_LIST_PDF = {
   title: 'Mithilakart — Shopping List',
   headerLines: [],
-  footerLines: [{ text: 'Mithilakart', size: 'sm', bold: false, align: 'center', color: '' }],
+  footerLines: [{ type: 'text', text: 'Mithilakart', size: 'sm', bold: false, align: 'center', color: '' }],
   disclaimer: { enabled: true, text: DEFAULT_DISCLAIMER_TEXT },
   show: { sourceCart: true, generatedAt: true, itemCount: true, availability: true, totals: true, pageNumbers: true },
   tabs: {},
@@ -34,10 +40,23 @@ const DEFAULT_SHOPPING_LIST_PDF = {
 
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+const isImageLine = (l) => l?.type === 'image';
+
 function normalizeLine(l) {
+  if (isImageLine(l)) {
+    const url = typeof l.url === 'string' ? l.url.trim() : '';
+    if (!url || url.length > MAX_IMAGE_URL_LENGTH || !IMAGE_URL_RE.test(url)) return null;
+    return {
+      type: 'image',
+      url,
+      size: IMAGE_SIZES.includes(l.size) ? l.size : 'banner',
+      align: ALIGNS.includes(l.align) ? l.align : 'center',
+    };
+  }
   const text = clean(l?.text, MAX_LINE_LENGTH);
   if (!text) return null;
   return {
+    type: 'text',
     text,
     size: SIZES.includes(l.size) ? l.size : 'md',
     bold: l.bold === true,
@@ -90,6 +109,9 @@ module.exports = {
   TABS,
   SIZES,
   ALIGNS,
+  IMAGE_SIZES,
+  MAX_IMAGE_URL_LENGTH,
+  IMAGE_URL_RE,
   MAX_LINES,
   MAX_LINE_LENGTH,
   MAX_TITLE_LENGTH,

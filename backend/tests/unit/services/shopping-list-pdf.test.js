@@ -24,8 +24,8 @@ describe('normalizeShoppingListPdf', () => {
       footerLines: [{ text: 'Helpline: 1800' }],
     });
     expect(d.headerLines).toEqual([
-      { text: '100% Safe Payments', size: 'lg', bold: true, align: 'center', color: '#15803d' },
-      { text: 'bHi/b', size: 'md', bold: false, align: 'left', color: '' },
+      { type: 'text', text: '100% Safe Payments', size: 'lg', bold: true, align: 'center', color: '#15803d' },
+      { type: 'text', text: 'bHi/b', size: 'md', bold: false, align: 'left', color: '' },
     ]);
     expect(d.footerLines).toHaveLength(1);
   });
@@ -43,6 +43,50 @@ describe('normalizeShoppingListPdf', () => {
     expect(Object.keys(d.tabs)).toEqual(['quick_shop']);
     expect(d.tabs.quick_shop.footerLines[0].text).toBe('Quick Shop delivers in 10 min');
     expect(d.tabs.quick_shop.headerLines).toBeUndefined();
+  });
+});
+
+describe('image lines (logo / banner)', () => {
+  it('keeps an uploaded image with its size and alignment, defaulting to a centred banner', () => {
+    const d = normalizeShoppingListPdf({
+      headerLines: [
+        { type: 'image', url: '/uploads/cms/banner.png', size: 'lg', align: 'left' },
+        { type: 'image', url: 'https://cdn.example.com/logo.jpg' },
+        { type: 'image', url: '/uploads/cms/x.png', size: 'huge', align: 'diagonal' },
+      ],
+      footerLines: [{ type: 'image', url: '/uploads/cms/footer.webp', size: 'sm', align: 'right' }, { text: 'Thanks' }],
+    });
+    expect(d.headerLines).toEqual([
+      { type: 'image', url: '/uploads/cms/banner.png', size: 'lg', align: 'left' },
+      { type: 'image', url: 'https://cdn.example.com/logo.jpg', size: 'banner', align: 'center' },
+      { type: 'image', url: '/uploads/cms/x.png', size: 'banner', align: 'center' },
+    ]);
+    expect(d.footerLines.map((l) => l.type)).toEqual(['image', 'text']);
+  });
+
+  it('drops images with a missing or unsafe address', () => {
+    const d = normalizeShoppingListPdf({
+      headerLines: [
+        { type: 'image', url: '' },
+        { type: 'image', url: 'javascript:alert(1)' },
+        { type: 'image', url: 'data:image/png;base64,AAAA' },
+        { type: 'image', url: '/uploads/a b.png' },
+        { type: 'image', url: '/other/path.png' },
+        { type: 'image' },
+      ],
+    });
+    expect(d.headerLines).toEqual([]);
+  });
+
+  it('is validated for the admin save', () => {
+    const svc = new AdminPlatformSettingsService({}, {}, null);
+    const run = (headerLines) => () => svc._validateCheckoutSettings({ shoppingListPdf: { headerLines } });
+    expect(run([{ type: 'image', url: '/uploads/cms/a.png', size: 'banner', align: 'center' }])).not.toThrow();
+    expect(run([{ type: 'image', url: 'https://x.com/a.png' }])).not.toThrow();
+    expect(run([{ type: 'image', url: 'javascript:alert(1)' }])).toThrow();
+    expect(run([{ type: 'image', url: '' }])).toThrow();
+    expect(run([{ type: 'image', url: '/uploads/a.png', size: 'giant' }])).toThrow();
+    expect(run([{ type: 'video', text: 'x' }])).toThrow();
   });
 });
 

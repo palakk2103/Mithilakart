@@ -40,6 +40,7 @@ import ScrollRow from '../components/vendor/home/ScrollRow';
 import AddToCartButton from '../components/common/AddToCartButton';
 import { useTranslation } from 'react-i18next';
 import SurgeBanner from '../components/vendor/SurgeBanner';
+import { scrollToExplore } from '../utils/scrollToExplore';
 import { tName } from '../../../shared/utils/translateName';
 
 
@@ -574,7 +575,7 @@ const QuickShop = () => {
                 type="button"
                 onClick={() => {
                   const id = window.innerWidth >= 768 ? 'fresh-explore-all-categories-desktop' : 'fresh-explore-all-categories-mobile';
-                  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+                  scrollToExplore(id);
                 }}
                 className="bg-[#6FAE4A] text-white text-[12px] font-black px-6 py-2.5 rounded-full shadow-md active:scale-95 transition-transform hover:brightness-105 cursor-pointer"
               >
@@ -916,8 +917,7 @@ const QuickShop = () => {
               type="button"
               onClick={() => {
                 const id = window.innerWidth >= 768 ? 'quick-explore-all-categories-desktop' : 'quick-explore-all-categories-mobile';
-                const el = document.getElementById(id) || document.getElementById('quick-categories-grid');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
+                scrollToExplore(document.getElementById(id) || document.getElementById('quick-categories-grid'));
               }}
               className="bg-[color:var(--qs-primary,#F26522)] text-white text-[12px] font-black px-6 py-2.5 rounded-full shadow-md active:scale-95 transition-transform hover:brightness-105 cursor-pointer"
             >

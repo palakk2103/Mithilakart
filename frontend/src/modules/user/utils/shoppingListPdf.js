@@ -7,6 +7,8 @@
  * No library: the PDF only needs one JPEG per A4 page.
  */
 
+import { getImageUrl } from '../../../shared/utils/imageUtils';
+
 const PAGE_W = 595; // A4 in points
 const PAGE_H = 842;
 const SCALE = 2; // canvas pixels per point (sharp on retina, ~150 dpi)
@@ -71,19 +73,120 @@ export const resolvePdfSettings = (settings, tab) => {
   };
 };
 
-/** Wraps one admin line to the page width and returns what to draw. */
-const layoutLines = (ctx, lines) => lines.flatMap((l) => {
-  const size = LINE_SIZE[l.size] || LINE_SIZE.md;
-  ctx.font = `${l.bold ? 'bold ' : ''}${size}px ${FONT}`;
-  return wrap(ctx, l.text, PAGE_W - MARGIN * 2, 4).map((text) => ({ text, size, bold: !!l.bold, align: l.align || 'left', color: l.color || LINE_COLOR }));
-});
+const pictureCache = new Map(); // address -> Promise<{ source, width, height } | null>
+
+const decodePicture = async (blob) => {
+  let source = null;
+  if (typeof createImageBitmap === 'function') {
+    try { source = await createImageBitmap(blob); } catch { source = null; }
+  }
+  if (!source) {
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+      source = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = objectUrl;
+      });
+    } catch { source = null; } finally { URL.revokeObjectURL(objectUrl); }
+  }
+  const width = source?.naturalWidth || source?.width || 0;
+  const height = source?.naturalHeight || source?.height || 0;
+  return width > 0 && height > 0 ? { source, width, height } : null;
+};
+
+/**
+ * Loads one admin picture. It is fetched and decoded here (not drawn from a cross-origin <img>),
+ * so the canvas stays clean and can still be saved as a JPEG. Returns null if it cannot be loaded.
+ */
+const loadPicture = (url) => {
+  if (!pictureCache.has(url)) {
+    const job = (async () => {
+      try {
+        const res = await fetch(getImageUrl(url), { credentials: 'omit' });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        if (blob.type && !blob.type.startsWith('image/')) return null;
+        return await decodePicture(blob);
+      } catch { return null; }
+    })().then((pic) => { if (!pic) pictureCache.delete(url); return pic; });
+    pictureCache.set(url, job);
+  }
+  return pictureCache.get(url);
+};
+
+/** Loads every picture the (resolved) header/footer uses. `failed` lists the ones that would be left out. */
+export const loadPdfImages = async (settings, tab) => {
+  const cfg = resolvePdfSettings(settings, tab);
+  const urls = [...new Set([...cfg.headerLines, ...cfg.footerLines].filter(isImageLine).map((l) => l.url))];
+  const images = new Map();
+  const failed = [];
+  await Promise.all(urls.map(async (u) => {
+    const pic = await loadPicture(u);
+    if (pic) images.set(u, pic); else failed.push(u);
+  }));
+  return { images, failed };
+};
+
+const CONTENT_W = PAGE_W - MARGIN * 2;
+// An image line keeps its own proportions: `banner` spans the page content, the others are a share of it.
+const IMAGE_WIDTH = { banner: 1, lg: 0.7, md: 0.45, sm: 0.25 };
+const IMAGE_MAX_H = 200; // a very tall image is scaled down (never cropped) to fit this
+const IMAGE_GAP = 8;
+const HEADER_MAX_H = 380; // header / footer blocks may not eat the page
+const FOOTER_MAX_H = 300;
 
 const lineHeight = (size) => Math.round(size * 1.4);
+
+export const isImageLine = (l) => l?.type === 'image';
+
+const blockHeight = (p) => (p.kind === 'image' ? p.h + IMAGE_GAP : lineHeight(p.size));
+const totalHeight = (laid) => laid.reduce((sum, p) => sum + blockHeight(p), 0);
+
+/**
+ * Wraps the admin lines to the page width and returns what to draw. `images` maps an image
+ * address to its loaded picture; a line whose picture could not be loaded is skipped.
+ * Lines past `maxH` (total height) are left out so the list always keeps room on the page.
+ */
+const layoutLines = (ctx, lines, images = null, maxH = Infinity) => {
+  const laid = [];
+  let used = 0;
+  for (const l of lines) {
+    let part;
+    if (isImageLine(l)) {
+      const pic = images?.get(l.url);
+      if (!pic) continue;
+      const scale = Math.min((CONTENT_W * (IMAGE_WIDTH[l.size] || 1)) / pic.width, IMAGE_MAX_H / pic.height);
+      const w = pic.width * scale;
+      const h = pic.height * scale;
+      const align = l.align || 'center';
+      const x = align === 'left' ? MARGIN : align === 'right' ? PAGE_W - MARGIN - w : (PAGE_W - w) / 2;
+      part = [{ kind: 'image', pic, x, w, h }];
+    } else {
+      const size = LINE_SIZE[l.size] || LINE_SIZE.md;
+      ctx.font = `${l.bold ? 'bold ' : ''}${size}px ${FONT}`;
+      part = wrap(ctx, l.text, CONTENT_W, 4).map((text) => ({ kind: 'text', text, size, bold: !!l.bold, align: l.align || 'left', color: l.color || LINE_COLOR }));
+    }
+    const h = totalHeight(part);
+    if (used + h > maxH) break;
+    used += h;
+    laid.push(...part);
+  }
+  return laid;
+};
 
 /** Draws laid-out lines from y downwards; returns the y after them. */
 const drawLines = (ctx, laid, y) => {
   let cy = y;
   laid.forEach((l) => {
+    if (l.kind === 'image') {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(l.pic.source, l.x, cy, l.w, l.h);
+      cy += l.h + IMAGE_GAP;
+      return;
+    }
     cy += lineHeight(l.size);
     ctx.fillStyle = l.color;
     ctx.font = `${l.bold ? 'bold ' : ''}${l.size}px ${FONT}`;
@@ -118,7 +221,7 @@ const drawTableHeader = (ctx, y, cols, showStock) => {
  * ("Quick Shop Cart", "Merged Cart (…)"); the title, header/footer lines and disclaimer
  * come from the admin's settings (`settings`, with `tab` picking a per-cart override).
  */
-export const renderShoppingListPages = ({ items = [], bill = null, generatedAt = new Date(), settings = null, tab = null, cartLabel = '' }) => {
+export const renderShoppingListPages = ({ items = [], bill = null, generatedAt = new Date(), settings = null, tab = null, cartLabel = '', images = null }) => {
   const cfg = resolvePdfSettings(settings, tab);
   const showStock = cfg.show.availability;
   const cols = showStock
@@ -132,18 +235,25 @@ export const renderShoppingListPages = ({ items = [], bill = null, generatedAt =
   let { ctx } = page;
 
   // Footer block (admin lines + page number) is the same height on every page, so reserve it up front.
-  const footerLaid = layoutLines(ctx, cfg.footerLines);
-  const footerH = footerLaid.reduce((h, l) => h + lineHeight(l.size), 0) + (cfg.show.pageNumbers ? 16 : 0);
+  const footerLaid = layoutLines(ctx, cfg.footerLines, images, FOOTER_MAX_H);
+  const footerH = totalHeight(footerLaid) + (cfg.show.pageNumbers ? 16 : 0);
   const bottom = PAGE_H - 24 - footerH - 14; // lowest y the body may reach
 
-  let y = MARGIN;
+  // Header: pictures placed before the first text line print above the title (logo / banner),
+  // everything after them goes under the title, in the order the admin set.
+  const firstText = cfg.headerLines.findIndex((l) => !isImageLine(l));
+  const topCount = firstText === -1 ? cfg.headerLines.length : firstText;
+  const topLaid = layoutLines(ctx, cfg.headerLines.slice(0, topCount), images, HEADER_MAX_H);
+  const restLaid = layoutLines(ctx, cfg.headerLines.slice(topCount), images, Math.max(0, HEADER_MAX_H - totalHeight(topLaid)));
+
+  let y = topLaid.length ? drawLines(ctx, topLaid, MARGIN - 14) + 4 : MARGIN;
   if (cfg.title) {
     ctx.fillStyle = '#15803d';
     ctx.font = `bold 20px ${FONT}`;
     ctx.textAlign = 'left';
     wrap(ctx, cfg.title, PAGE_W - MARGIN * 2, 2).forEach((ln) => { ctx.fillText(ln, MARGIN, y + 18); y += 26; });
   }
-  y = drawLines(ctx, layoutLines(ctx, cfg.headerLines), y + 2);
+  y = drawLines(ctx, restLaid, y + 2);
 
   const meta = [];
   if (cfg.show.sourceCart && cartLabel) meta.push(cartLabel);
@@ -293,7 +403,8 @@ export const buildPdfFromJpegPages = (pages) => {
 
 export const buildShoppingListPdf = async (opts) => {
   try { await document.fonts?.ready; } catch { /* font loading API unavailable */ }
-  const canvases = renderShoppingListPages(opts);
+  const { images } = await loadPdfImages(opts.settings, opts.tab);
+  const canvases = renderShoppingListPages({ ...opts, images });
   const pages = canvases.map((c) => ({ width: c.width, height: c.height, jpeg: dataUrlToBytes(c.toDataURL('image/jpeg', 0.92)) }));
   return buildPdfFromJpegPages(pages);
 };
