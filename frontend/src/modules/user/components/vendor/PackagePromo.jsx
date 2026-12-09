@@ -6,9 +6,10 @@ import PackageSlider from './PackageSlider';
  * Swipeable entry cards for admin-managed customisable packages (e.g. Mithila Dwirangman).
  * Renders nothing when the tab has no active package. Inside a category (`categoryId`)
  * only the packages linked to it — or to a child category under it — show; the admin
- * picks that category on the package. `onCount` reports how many are shown.
+ * picks that category on the package. `showAll` (the "All" view) lists every package of the
+ * tab, as long as at least one is linked to this category. `onCount` reports how many are shown.
  */
-const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, categoryName = '', className = '', onCount }) => {
+const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, categoryName = '', showAll = false, className = '', onCount }) => {
   const [packages, setPackages] = useState([]);
 
   useEffect(() => {
@@ -21,7 +22,9 @@ const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, category
 
   const inCategory = Boolean(categoryId || categoryName);
   // Only a name to go on (no id): a category named like "Packages" lists them all.
-  const shown = !inCategory
+  const linkedHere = categoryId ? packages.some((p) => (p.categoryIds || []).includes(String(categoryId))) : false;
+  // The category's "All" view lists every package of the tab once any package lives here.
+  const shown = (!inCategory || (showAll && linkedHere))
     ? packages
     : categoryId
       ? packages.filter((p) => (p.categoryIds || []).includes(String(categoryId)))

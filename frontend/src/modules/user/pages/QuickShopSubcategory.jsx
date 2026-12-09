@@ -608,7 +608,7 @@ const QuickShopSubcategory = () => {
   const showsSubcategoryCards = !isAllItems && currentSubcategoriesToShow.length > 0;
   // Packages live inside their category (P36): the one open now, or a child of it.
   const packagesRow = isMithilakFlow ? (
-    <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} className="mb-4" onCount={setPackageCount} />
+    <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} showAll={isAllItems} className="mb-4" onCount={setPackageCount} />
   ) : null;
 
   return (
