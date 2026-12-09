@@ -22,10 +22,11 @@ class AdminPlatformSettingsService extends BaseService {
     const { DEFAULT_CART_RAILS, DEFAULT_CHECKOUT_CONTENT } = require('../../constants/checkoutContent');
     const { DEFAULT_CART_DESIGN } = require('../../constants/cartDesign');
     const { DEFAULT_SHOPPING_LIST_PDF } = require('../../constants/shoppingListPdf');
+    const { DEFAULT_CART_MENU } = require('../../constants/cartMenu');
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -68,6 +69,7 @@ class AdminPlatformSettingsService extends BaseService {
     if (updates.checkoutContent !== undefined) this._validateCheckoutContent(updates.checkoutContent);
     if (updates.cartDesign !== undefined) this._validateCartDesign(updates.cartDesign);
     if (updates.shoppingListPdf !== undefined) this._validateShoppingListPdf(updates.shoppingListPdf);
+    if (updates.cartMenu !== undefined) this._validateCartMenu(updates.cartMenu);
     if (updates.handlingFeeTiers !== undefined) {
       const tiers = updates.handlingFeeTiers;
       if (!Array.isArray(tiers) || tiers.length > 10) throw AppError.validation('handlingFeeTiers must be a list of at most 10 tiers');
@@ -128,6 +130,52 @@ class AdminPlatformSettingsService extends BaseService {
           });
           if (st.title !== undefined && (typeof st.title !== 'string' || st.title.length > 60 || /[<>]/.test(st.title))) throw AppError.validation(`${where}.style.title must be up to 60 characters without < or >`);
         });
+      });
+    }
+  }
+
+  /** 3-dots cart menu: known groups / rows only, plain bounded text, icons from the allowed list. */
+  _validateCartMenu(d) {
+    const C = require('../../constants/cartMenu');
+    const bad = (m) => { throw AppError.validation(m); };
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    const text = (v, max, where, { allowEmpty = false } = {}) => {
+      if (typeof v !== 'string' || v.length > max || /[<>]/.test(v) || (!allowEmpty && !v.trim())) {
+        bad(`${where} must be ${allowEmpty ? '' : '1-'}${max} characters without < or >`);
+      }
+    };
+    const menu = (m, where) => {
+      if (!isObj(m)) bad(`${where} must be an object`);
+      if (m.enabled !== undefined && typeof m.enabled !== 'boolean') bad(`${where}.enabled must be true or false`);
+      if (m.title !== undefined) text(m.title, C.MAX_TITLE, `${where}.title`);
+      if (m.groups === undefined) return;
+      if (!Array.isArray(m.groups) || m.groups.length > C.GROUP_KEYS.length) bad(`${where}.groups must be a list`);
+      const seenGroups = new Set();
+      m.groups.forEach((g, gi) => {
+        const gw = `${where}.groups[${gi}]`;
+        if (!isObj(g) || !C.GROUP_KEYS.includes(g.key) || seenGroups.has(g.key)) bad(`${gw}.key is not a menu group`);
+        seenGroups.add(g.key);
+        if (g.title !== undefined) text(g.title, C.MAX_TITLE, `${gw}.title`, { allowEmpty: true });
+        if (g.items === undefined) return;
+        if (!Array.isArray(g.items) || g.items.length > C.ITEM_KEYS_OF[g.key].length) bad(`${gw}.items must be a list`);
+        const seenItems = new Set();
+        g.items.forEach((it, ii) => {
+          const iw = `${gw}.items[${ii}]`;
+          if (!isObj(it) || !C.ITEM_KEYS_OF[g.key].includes(it.key) || seenItems.has(it.key)) bad(`${iw}.key is not a row of this group`);
+          seenItems.add(it.key);
+          if (it.enabled !== undefined && typeof it.enabled !== 'boolean') bad(`${iw}.enabled must be true or false`);
+          if (it.label !== undefined) text(it.label, C.MAX_LABEL, `${iw}.label`);
+          if (it.sub !== undefined) text(it.sub, C.MAX_SUB, `${iw}.sub`, { allowEmpty: true });
+          if (it.icon !== undefined && !C.ICON_KEYS.includes(it.icon)) bad(`${iw}.icon is not one of the available icons`);
+        });
+      });
+    };
+    menu(d, 'cartMenu');
+    if (d.tabs !== undefined) {
+      if (!isObj(d.tabs)) bad('cartMenu.tabs must be an object');
+      Object.entries(d.tabs).forEach(([tab, m]) => {
+        if (!C.TABS.includes(tab)) bad(`cartMenu.tabs has an unknown tab: ${tab}`);
+        menu(m, `cartMenu.tabs.${tab}`);
       });
     }
   }

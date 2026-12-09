@@ -99,6 +99,7 @@ const AdminLayout = () => {
         { name: 'You Popup Menu', path: '/admin/storefront/you-popup', icon: <LayoutGrid size={18} /> },
         { name: 'Tab Themes (Colours)', path: '/admin/storefront/themes', icon: <LayoutGrid size={18} /> },
         { name: 'Cart Pages Design', path: '/admin/storefront/cart-design', icon: <LayoutGrid size={18} /> },
+        { name: 'Cart 3-dots Menu', path: '/admin/storefront/cart-menu', icon: <LayoutGrid size={18} /> },
         { name: 'Shopping List PDF', path: '/admin/storefront/shopping-list-pdf', icon: <LayoutGrid size={18} /> },
         { name: 'Custom Packages', path: '/admin/storefront/packages', icon: <LayoutGrid size={18} /> },
         { name: 'Purohit & Ritual Services', path: '/admin/storefront/purohit-services', icon: <Flower2 size={18} /> },

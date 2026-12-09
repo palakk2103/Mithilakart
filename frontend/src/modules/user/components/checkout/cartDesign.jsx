@@ -73,6 +73,18 @@ export function useCartDesign(page) {
   }, [cartDesign, tab, page, theme]);
 }
 
+/**
+ * The 3-dots Cart Options menu for the active cart: its own menu when the admin made one for
+ * this tab, otherwise the main menu. null until the config has loaded (the page then uses the
+ * menu it ships with).
+ */
+export function useCartMenu() {
+  const { cartMenu } = usePublicConfig();
+  const theme = useTabTheme();
+  const tab = FLOW_TO_TAB[theme.activeFlow] || 'mithilakart';
+  return useMemo(() => (cartMenu ? (cartMenu.tabs?.[tab] || cartMenu) : null), [cartMenu, tab]);
+}
+
 const DesignContext = createContext(null);
 export const CartDesignProvider = ({ design, children }) => <DesignContext.Provider value={design}>{children}</DesignContext.Provider>;
 

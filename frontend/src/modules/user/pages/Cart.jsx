@@ -22,7 +22,7 @@ import { billFromCart, estimateBill } from '../utils/billing';
 import BillSummary from '../components/checkout/BillSummary';
 import FreeDeliveryBar from '../components/checkout/FreeDeliveryBar';
 import CartLine from '../components/checkout/CartLine';
-import { useCartDesign, CartDesignProvider, DesignSection, OrderedSections } from '../components/checkout/cartDesign';
+import { useCartDesign, useCartMenu, CartDesignProvider, DesignSection, OrderedSections } from '../components/checkout/cartDesign';
 import CartRails from '../components/checkout/CartRails';
 import SafePayments from '../components/checkout/SafePayments';
 import CartBannerCarousel from '../components/checkout/CartBannerCarousel';
@@ -73,6 +73,7 @@ const Cart = () => {
   const isQuickShopFlow = theme.activeFlow === 'quickshop';
   const isFreshGroceryFlow = theme.activeFlow === 'freshgrocery';
   const design = useCartDesign('cart');
+  const cartMenu = useCartMenu(); // admin: Cart 3-dots Menu (null = the menu it ships with)
   const accentHex = design.accent;
   const shopNowLink = isMithilakFlow ? '/mithilak' : (isFreshGroceryFlow ? '/fresh-grocery' : (isQuickShopFlow ? '/quick-shop' : '/vendor/home'));
 
@@ -814,6 +815,7 @@ const Cart = () => {
             <ArrowLeft size={19} strokeWidth={2.5} />
           </button>
           <h1 className="text-[17px] font-bold">{t('nav.cart')}</h1>
+          {cartMenu?.enabled === false ? <span className="w-10 h-10" aria-hidden /> : (
           <button
             type="button"
             aria-label="Cart Options"
@@ -823,6 +825,7 @@ const Cart = () => {
           >
             <MoreVertical size={24} strokeWidth={3.4} />
           </button>
+          )}
         </header>
 
         {sharedError && !sharedList && (
@@ -1019,6 +1022,7 @@ const Cart = () => {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         accentHex={accentHex}
+        menu={cartMenu || undefined}
         dynamicLinks={Array.isArray(design.tokens?.cartMenuLinks) ? design.tokens.cartMenuLinks : []}
         disabledKeys={effectiveItems.length ? {} : { share: 'Add items to your cart to share it', download_pdf: 'Add items to your cart to download it' }}
         onSelect={(key, extra) => {

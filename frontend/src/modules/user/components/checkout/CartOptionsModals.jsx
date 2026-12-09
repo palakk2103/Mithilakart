@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
-  Heart, RefreshCw, Bookmark, Gift, Trash2, Tag, TrendingDown, Bell,
-  Share2, Download, HelpCircle, FileText, ShoppingBag, LogOut, ChevronRight,
+  Trash2, Share2, ChevronRight,
   X, Check, AlertTriangle, Copy, MessageCircle, ExternalLink, ShoppingCart
 } from 'lucide-react';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { CouponOffers, AppliedStrip } from './CheckoutExtras';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
+import { cartMenuIcon } from '../../../../shared/utils/cartMenuIcons';
 
 export const CART_TAB_LABELS = {
   mithilakart: 'Mithilakart',
@@ -35,56 +35,64 @@ const MenuIcon = ({ tone, children }) => (
   <span className={`w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0 ${tone}`}>{children}</span>
 );
 
-/** 3-dot Cart Options menu: themed header + section bands, coloured icon tiles, pinned Continue/Exit. */
+/**
+ * The menu as shipped; used until the admin's menu (platform setting `cartMenu`) has loaded.
+ * Same shape the server sends: groups of rows with enabled / label / sub / icon.
+ */
+export const FALLBACK_CART_MENU = {
+  enabled: true,
+  title: 'Cart Options',
+  groups: [
+    { key: 'personal', title: 'PERSONAL COLLECTION', items: [
+      { key: 'wishlist', enabled: true, label: 'My Wishlist', sub: 'View saved items from all carts', icon: 'heart' },
+    ] },
+    { key: 'management', title: 'CART MANAGEMENT', items: [
+      { key: 'merge', enabled: true, label: 'Merge Other Carts', sub: 'Combine selected carts', icon: 'refresh' },
+      { key: 'save_later', enabled: true, label: 'Save Cart for Later', sub: 'Keep current or merged cart for future', icon: 'bookmark' },
+      { key: 'move_all_wishlist', enabled: true, label: 'Move All to Wishlist', sub: 'Save all items from selected cart', icon: 'gift' },
+      { key: 'clear', enabled: true, label: 'Clear Cart', sub: 'Remove all items from selected cart', icon: 'trash' },
+    ] },
+    { key: 'offers', title: 'OFFERS & ALERTS', items: [
+      { key: 'coupon', enabled: true, label: 'Apply Coupon', sub: 'Get additional discounts', icon: 'tag' },
+      { key: 'price_drop', enabled: true, label: 'Price Drop Alerts', sub: 'Get notified when prices decrease', icon: 'trending_down' },
+      { key: 'back_in_stock', enabled: true, label: 'Back in Stock Alerts', sub: 'Get notified when products are available', icon: 'bell' },
+    ] },
+    { key: 'share', title: 'SHARE & DOWNLOAD', items: [
+      { key: 'share', enabled: true, label: 'Share Cart', sub: 'Share shopping list with family and friends', icon: 'share' },
+      { key: 'download_pdf', enabled: true, label: 'Download Shopping List', sub: 'Download cart items as PDF', icon: 'download' },
+    ] },
+    { key: 'help', title: 'HELP & POLICY', items: [
+      { key: 'help', enabled: true, label: 'Help & Support', sub: 'Get assistance with your cart and orders', icon: 'help' },
+      { key: 'policy', enabled: true, label: 'Return & Cancellation Policy', sub: 'Know our return and cancellation terms', icon: 'file_text' },
+    ] },
+    { key: 'bottom', title: '', items: [
+      { key: 'continue_shopping', enabled: true, label: 'Continue Shopping', sub: 'Explore more products', icon: 'shopping_bag' },
+      { key: 'exit_cart', enabled: true, label: 'Exit Cart', sub: 'Return to MithilaKart Home', icon: 'log_out' },
+    ] },
+  ],
+};
+
+const PINNED_TONES = { continue_shopping: 'bg-emerald-50 text-emerald-600 border-emerald-100', exit_cart: 'bg-indigo-50 text-indigo-700 border-indigo-100' };
+
+/**
+ * 3-dot Cart Options menu: themed header + section bands, coloured icon tiles, pinned Continue/Exit.
+ * Which rows show, their order, text and icons come from `menu` (admin: Cart 3-dots Menu).
+ */
 export const CartOptionsMenu = ({
   open,
   onClose,
   accentHex,
+  menu = FALLBACK_CART_MENU,
   dynamicLinks = [],
   onSelect,
   disabledKeys = {},
 }) => {
   if (!open) return null;
 
-  const groups = [
-    {
-      title: 'PERSONAL COLLECTION',
-      items: [
-        { key: 'wishlist', label: 'My Wishlist', sub: 'View saved items from all carts', icon: Heart },
-      ],
-    },
-    {
-      title: 'CART MANAGEMENT',
-      items: [
-        { key: 'merge', label: 'Merge Other Carts', sub: 'Combine selected carts', icon: RefreshCw },
-        { key: 'save_later', label: 'Save Cart for Later', sub: 'Keep current or merged cart for future', icon: Bookmark },
-        { key: 'move_all_wishlist', label: 'Move All to Wishlist', sub: 'Save all items from selected cart', icon: Gift },
-        { key: 'clear', label: 'Clear Cart', sub: 'Remove all items from selected cart', icon: Trash2 },
-      ],
-    },
-    {
-      title: 'OFFERS & ALERTS',
-      items: [
-        { key: 'coupon', label: 'Apply Coupon', sub: 'Get additional discounts', icon: Tag },
-        { key: 'price_drop', label: 'Price Drop Alerts', sub: 'Get notified when prices decrease', icon: TrendingDown },
-        { key: 'back_in_stock', label: 'Back in Stock Alerts', sub: 'Get notified when products are available', icon: Bell },
-      ],
-    },
-    {
-      title: 'SHARE & DOWNLOAD',
-      items: [
-        { key: 'share', label: 'Share Cart', sub: 'Share shopping list with family and friends', icon: Share2 },
-        { key: 'download_pdf', label: 'Download Shopping List', sub: 'Download cart items as PDF', icon: Download },
-      ],
-    },
-    {
-      title: 'HELP & POLICY',
-      items: [
-        { key: 'help', label: 'Help & Support', sub: 'Get assistance with your cart and orders', icon: HelpCircle },
-        { key: 'policy', label: 'Return & Cancellation Policy', sub: 'Know our return and cancellation terms', icon: FileText },
-      ],
-    },
-  ];
+  const allGroups = menu?.groups?.length ? menu.groups : FALLBACK_CART_MENU.groups;
+  const shown = (g) => g.items.filter((it) => it.enabled !== false);
+  const groups = allGroups.filter((g) => g.key !== 'bottom' && shown(g).length);
+  const pinned = (allGroups.find((g) => g.key === 'bottom')?.items || []).filter((it) => it.enabled !== false);
 
   // Section band follows the tab theme: a light wash of the accent with a darkened accent label.
   const bandStyle = { background: `${accentHex}22`, color: `color-mix(in srgb, ${accentHex} 55%, #000)` };
@@ -102,7 +110,7 @@ export const CartOptionsMenu = ({
       >
         <div className="px-4 py-3 text-white flex items-center justify-between" style={{ background: accentHex }}>
           <span className="flex items-center gap-2 text-[16px] font-extrabold tracking-tight">
-            <ShoppingCart size={19} strokeWidth={2.5} /> Cart Options
+            <ShoppingCart size={19} strokeWidth={2.5} /> {menu?.title || 'Cart Options'}
           </span>
           <button type="button" onClick={onClose} aria-label="Close options" className="p-1 rounded-full hover:bg-white/20">
             <X size={18} />
@@ -111,12 +119,13 @@ export const CartOptionsMenu = ({
 
         <div className="overflow-y-auto">
           {groups.map((g) => (
-            <div key={g.title}>
+            <div key={g.key}>
               <p className="px-3.5 py-1.5 text-[10.5px] font-extrabold tracking-wider uppercase" style={bandStyle}>
                 {g.title}
               </p>
               <div className="divide-y divide-slate-100">
-                {g.items.map(({ key, label, sub, icon: Icon }) => {
+                {shown(g).map(({ key, label, sub, icon }) => {
+                  const Icon = cartMenuIcon(icon);
                   const disabledMsg = disabledKeys[key];
                   return (
                     <button
@@ -132,7 +141,7 @@ export const CartOptionsMenu = ({
                       <MenuIcon tone={MENU_TONES[key]}><Icon size={18} strokeWidth={2.2} /></MenuIcon>
                       <div className="flex-1 min-w-0">
                         <p className="text-[13.5px] font-bold text-slate-900 leading-tight">{label}</p>
-                        <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">{disabledMsg || sub}</p>
+                        {(disabledMsg || sub) && <p className="text-[11px] text-slate-500 leading-tight mt-0.5 truncate">{disabledMsg || sub}</p>}
                       </div>
                       <ChevronRight size={16} className="text-slate-400 flex-shrink-0" />
                     </button>
@@ -164,39 +173,33 @@ export const CartOptionsMenu = ({
             </div>
           )}
 
+
           {/* Pinned actions: a tinted box, like the reference */}
-          <div className="p-2.5 space-y-2" style={{ background: `${accentHex}14` }}>
-            <button
-              type="button"
-              role="menuitem"
-              data-menu-key="continue_shopping"
-              onClick={() => { onClose(); onSelect('continue_shopping'); }}
-              className="w-full px-3 py-2.5 rounded-xl bg-white border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
-              style={{ borderColor: `${accentHex}40` }}
-            >
-              <MenuIcon tone="bg-emerald-50 text-emerald-600 border-emerald-100"><ShoppingBag size={18} strokeWidth={2.2} /></MenuIcon>
-              <div className="flex-1 min-w-0">
-                <p className="text-[13.5px] font-bold text-slate-900 leading-tight">Continue Shopping</p>
-                <p className="text-[11px] text-slate-500 leading-tight">Explore more products</p>
-              </div>
-              <ChevronRight size={16} className="text-slate-400" />
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              data-menu-key="exit_cart"
-              onClick={() => { onClose(); onSelect('exit_cart'); }}
-              className="w-full px-3 py-2.5 rounded-xl bg-white border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
-              style={{ borderColor: `${accentHex}40` }}
-            >
-              <MenuIcon tone="bg-indigo-50 text-indigo-700 border-indigo-100"><LogOut size={18} strokeWidth={2.2} /></MenuIcon>
-              <div className="flex-1 min-w-0">
-                <p className="text-[13.5px] font-bold text-slate-900 leading-tight">Exit Cart</p>
-                <p className="text-[11px] text-slate-500 leading-tight">Return to MithilaKart Home</p>
-              </div>
-              <ChevronRight size={16} className="text-slate-400" />
-            </button>
-          </div>
+          {pinned.length > 0 && (
+            <div className="p-2.5 space-y-2" style={{ background: `${accentHex}14` }}>
+              {pinned.map(({ key, label, sub, icon }) => {
+                const Icon = cartMenuIcon(icon);
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="menuitem"
+                    data-menu-key={key}
+                    onClick={() => { onClose(); onSelect(key); }}
+                    className="w-full px-3 py-2.5 rounded-xl bg-white border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+                    style={{ borderColor: `${accentHex}40` }}
+                  >
+                    <MenuIcon tone={PINNED_TONES[key] || 'bg-slate-50 text-slate-600 border-slate-100'}><Icon size={18} strokeWidth={2.2} /></MenuIcon>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13.5px] font-bold text-slate-900 leading-tight">{label}</p>
+                      {sub && <p className="text-[11px] text-slate-500 leading-tight">{sub}</p>}
+                    </div>
+                    <ChevronRight size={16} className="text-slate-400" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </div>
