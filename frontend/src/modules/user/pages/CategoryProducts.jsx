@@ -48,6 +48,7 @@ const CategoryProductCard = React.memo(({ product }) => {
 const CategoryProducts = () => {
   const [searchParams] = useSearchParams();
   const category = searchParams.get('category') || 'Jewellery';
+  const categoryIdParam = searchParams.get('categoryId'); // exact category when the caller knows it
   // Explicit ?tab= wins (shareable/crawlable URL); falls back to whatever
   // marketplace tab the customer is currently browsing. Without this, the
   // category and product lookups below were unscoped and returned listings
@@ -75,8 +76,9 @@ const CategoryProducts = () => {
       setLoading(true);
       setError(null);
       try {
-        const categories = await getCategories({ marketplaceTab });
-        const match = findCategoryByName(categories, category);
+        const match = categoryIdParam
+          ? { id: categoryIdParam }
+          : findCategoryByName(await getCategories({ marketplaceTab }), category);
         if (!match) {
           if (!cancelled) setProducts([]);
           return;
@@ -96,7 +98,7 @@ const CategoryProducts = () => {
     return () => {
       cancelled = true;
     };
-  }, [category, marketplaceTab]);
+  }, [category, categoryIdParam, marketplaceTab]);
 
   // Sorting logic
   const sortedProducts = [...products].sort((a, b) => {

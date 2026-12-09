@@ -471,22 +471,23 @@ const Categories = () => {
       return;
     }
 
-    // A category with no subcategories: with at least one product it opens its product page as
-    // before; with none it stays here and shows "No products here yet" instead of a blank page.
-    if (item.id) {
-      if (checkingRef.current) return;
-      checkingRef.current = true;
-      getCategoryProducts(item.id, { marketplaceTab, page: 1, limit: 1 })
-        .then((res) => extractList(res?.data ?? res).length > 0)
-        .catch(() => true) // can't tell: use the normal product page
-        .then((hasProducts) => {
-          if (hasProducts) goToProductPage(item);
-          else openCategoryProducts(item);
-        })
-        .finally(() => { checkingRef.current = false; });
-      return;
-    }
-    goToProductPage(item);
+    openCategory(item);
+  };
+
+  // One rule for every category tap (section grid, subcategory grid, "View All"):
+  // at least one product -> its product page; none -> stay here with "No products here yet".
+  const openCategory = (item) => {
+    if (!item?.id) { goToProductPage(item); return; }
+    if (checkingRef.current) return;
+    checkingRef.current = true;
+    getCategoryProducts(item.id, { marketplaceTab, page: 1, limit: 1 })
+      .then((res) => extractList(res?.data ?? res).length > 0)
+      .catch(() => true) // can't tell: use the normal product page
+      .then((hasProducts) => {
+        if (hasProducts) goToProductPage(item);
+        else openCategoryProducts(item);
+      })
+      .finally(() => { checkingRef.current = false; });
   };
 
   const goToProductPage = (item) => {
@@ -503,7 +504,10 @@ const Categories = () => {
       localStorage.setItem('isMithilakFlow', 'false');
       navigate('/quick-shop/category', { state: { category: item.name, categoryId: item.id } });
     } else {
-      navigate(item.path || `/category-products?category=${encodeURIComponent(item.name)}`);
+      if (!item.id && item.path) { navigate(item.path); return; } // built-in default list
+      // Name + id: the id picks exactly this category (the old subcategory path pointed at its parent's name).
+      const qs = `category=${encodeURIComponent(item.rawName || item.name)}${item.id ? `&categoryId=${encodeURIComponent(item.id)}` : ''}&tab=mithilakart`;
+      navigate(`/category-products?${qs}`);
     }
   };
 
@@ -522,20 +526,19 @@ const Categories = () => {
           id: String(subItem.id),
           name: subItem.name,
           parentId: selectedSubCategory?.id ? String(selectedSubCategory.id) : null,
-          parentName: selectedSubCategory?.name || '',
+          parentName: selectedSubCategory && String(selectedSubCategory.id) !== String(subItem.id) ? selectedSubCategory.name : '',
           // Set when the category sits directly in a section (no parent): lets a reload find the section again.
           sectionId: selectedSubCategory ? null : (sectionsList[activeSectionIndex]?.id ?? null),
         },
       },
     });
   };
-  const handleSubCategoryClick = openCategoryProducts;
+  const handleSubCategoryClick = openCategory;
 
   const closeChild = () => navigate(-1);
 
   const handleViewAllForSubCategory = () => {
-    const catName = selectedSubCategory?.rawName || selectedSubCategory?.name || '';
-    navigate(`/category-products?category=${encodeURIComponent(catName)}`);
+    if (selectedSubCategory) openCategory(selectedSubCategory);
   };
 
   return (
