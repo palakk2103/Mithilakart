@@ -4,8 +4,8 @@ import { useNavigate, useLocation, useNavigationType } from 'react-router-dom';
 import CategoryCard from '../components/vendor/CategoryCard';
 import CategoryProductsPanel from '../components/vendor/CategoryProductsPanel';
 import useVendorStore from '../../../store/useVendorStore';
-import { getCategories } from '../services/catalogApi';
-import { mapCategorySections } from '../utils/mappers';
+import { getCategories, getCategoryProducts } from '../services/catalogApi';
+import { mapCategorySections, extractList } from '../utils/mappers';
 import { DEFAULT_PRODUCT_IMAGE, handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
@@ -463,6 +463,7 @@ const Categories = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSectionIndex, selectedSubCategory]);
 
+  const checkingRef = React.useRef(false);
   const handleCategoryItemClick = (item) => {
     // If the category has Level 3 subcategories, display them inside this page!
     if (item.children && item.children.length > 0) {
@@ -470,13 +471,25 @@ const Categories = () => {
       return;
     }
 
-    // A category with no subcategories behaves like Fashion's children: its products (or the
-    // "No products here yet" message) open right here instead of on a separate, possibly blank page.
+    // A category with no subcategories: with at least one product it opens its product page as
+    // before; with none it stays here and shows "No products here yet" instead of a blank page.
     if (item.id) {
-      openCategoryProducts(item);
+      if (checkingRef.current) return;
+      checkingRef.current = true;
+      getCategoryProducts(item.id, { marketplaceTab, page: 1, limit: 1 })
+        .then((res) => extractList(res?.data ?? res).length > 0)
+        .catch(() => true) // can't tell: use the normal product page
+        .then((hasProducts) => {
+          if (hasProducts) goToProductPage(item);
+          else openCategoryProducts(item);
+        })
+        .finally(() => { checkingRef.current = false; });
       return;
     }
+    goToProductPage(item);
+  };
 
+  const goToProductPage = (item) => {
     if (isMithilakFlow) {
       localStorage.setItem('isMithilakFlow', 'true');
       localStorage.setItem('isQuickShopFlow', 'false');
