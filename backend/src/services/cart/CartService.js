@@ -176,26 +176,28 @@ class CartService extends BaseService {
         if (item.packageId && this.packageService) {
           try {
             const { pkg, quote } = await this.packageService.resolveForCart(item.packageId, item.selectedItemIds || []);
-            const { listing, product } = await this.marketplaceListingService.resolveListingForCart(item.listingId || pkg.productId);
+            const packageTab = item.marketplaceTab || pkg.marketplaceTab;
+            const { listing, product } = await this._resolvePackageSale(pkg, packageTab, item.listingId);
             const availableStock = this.productRepository.getAvailableStock(product);
             const imageUrl = pkg.imageUrl || product.images?.[0]?.url || null;
             return {
               ...item,
               productId: String(product._id),
-              listingId: String(listing._id),
+              listingId: listing ? String(listing._id) : null,
               name: pkg.name,
               title: pkg.name,
               brand: product.brand || '',
               mrp: pkg.fullPrice,
               unitPrice: quote.price,
               price: quote.price,
-              deliveryPromiseMinutes: listing.deliveryPromiseMinutes,
-              marketplaceTab: listing.marketplaceTab,
+              deliveryPromiseMinutes: listing?.deliveryPromiseMinutes ?? item.deliveryPromiseMinutes ?? null,
+              // The line stays in the section the package belongs to, even if the product is listed elsewhere.
+              marketplaceTab: packageTab,
               image: imageUrl,
               imageUrl,
               availableStock,
-              maxOrderQuantity: listing.maxOrderQuantity || null,
-              maxQuantity: this._effectiveMax(limits, listing.maxOrderQuantity, availableStock),
+              maxOrderQuantity: listing?.maxOrderQuantity || null,
+              maxQuantity: this._effectiveMax(limits, listing?.maxOrderQuantity, availableStock),
               customization: {
                 packageId: String(pkg._id),
                 packageName: pkg.name,
@@ -484,18 +486,43 @@ class CartService extends BaseService {
   }
 
   /**
+   * The product a package is sold as, plus its listing. The admin picks the product and the
+   * section separately, so the product may only be listed in another section (or not listed
+   * at all). Prefer the package's own section, then any live listing, then the bare product:
+   * the package is priced by its own quote, the product only supplies seller and stock.
+   * @returns {Promise<{listing: object|null, product: object}>}
+   */
+  async _resolvePackageSale(pkg, tab, hintListingId = null) {
+    const svc = this.marketplaceListingService;
+    const attempts = [
+      ...(hintListingId ? [[hintListingId, undefined]] : []),
+      [pkg.productId, tab],
+      [pkg.productId, undefined],
+    ];
+    for (const [id, wantedTab] of attempts) {
+      try {
+        return await svc.resolveListingForCart(id, wantedTab);
+      } catch (err) {
+        if (err?.statusCode !== 404) throw err;
+      }
+    }
+    const product = await this.productRepository.findPublicById(pkg.productId);
+    if (!product) throw AppError.notFound('This package is not available right now', [{ code: 'PACKAGE_PRODUCT_UNAVAILABLE' }]);
+    return { listing: null, product };
+  }
+
+  /**
    * Adds a customised package. The selection is re-priced here from the package's own
    * item list; the stored line carries only ids, and every read re-prices it again.
    */
   async _addPackage({ userId, sessionId, commerceFlow, marketplaceTab, packageId, selectedItemIds, quantity }) {
     if (!this.packageService || !this.marketplaceListingService) throw AppError.badRequest('Packages are not available');
     const { pkg, quote } = await this.packageService.resolveForCart(packageId, selectedItemIds);
-    const { listing, product } = await this.marketplaceListingService.resolveListingForCart(
-      pkg.productId,
-      marketplaceTab ? this._resolveTab({ marketplaceTab }) : pkg.marketplaceTab
-    );
+    // A package always goes into the cart of the section it was made for (admin's choice),
+    // whatever tab the page happened to send.
+    const tab = this._resolveTab({ marketplaceTab: pkg.marketplaceTab || marketplaceTab, commerceFlow: null });
+    const { listing, product } = await this._resolvePackageSale(pkg, tab);
 
-    const tab = listing.marketplaceTab;
     const owner = { userId, sessionId };
     const availableStock = this.productRepository.getAvailableStock(product);
     const key = this._cartKey({ ...owner, tab });
@@ -506,7 +533,7 @@ class CartService extends BaseService {
     const nextQty = existing ? existing.quantity + quantity : quantity;
 
     const limits = await this._limits();
-    this._assertWithinLimit(nextQty, this._lineMax(limits, listing.maxOrderQuantity), limits);
+    this._assertWithinLimit(nextQty, this._lineMax(limits, listing?.maxOrderQuantity), limits);
     if (availableStock < nextQty) {
       throw AppError.conflict('Insufficient stock', [
         { field: 'quantity', message: 'Insufficient stock', availableQuantity: availableStock },
@@ -522,13 +549,13 @@ class CartService extends BaseService {
       itemKey,
       packageId: String(pkg._id),
       selectedItemIds: quote.selectedItemIds,
-      listingId: String(listing._id),
+      listingId: listing ? String(listing._id) : null,
       productId: String(product._id),
       sellerId: String(product.sellerId),
       quantity: nextQty,
       unitPrice: quote.price,
-      deliveryPromiseMinutes: listing.deliveryPromiseMinutes,
-      marketplaceTab: listing.marketplaceTab,
+      deliveryPromiseMinutes: listing?.deliveryPromiseMinutes ?? null,
+      marketplaceTab: tab,
     };
     if (existing) Object.assign(existing, line); else state.items.push(line);
 

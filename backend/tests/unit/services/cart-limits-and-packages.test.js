@@ -140,6 +140,35 @@ describe('customised package line', () => {
     expect(r.items.find((i) => i.customization.selectedCount === 12).quantity).toBe(2);
   });
 
+  it('adds to the package\'s own section even when its product is listed in another one', async () => {
+    const { cart, pkg, items, listing, productId, marketplaceListingService } = withPackage();
+    pkg.marketplaceTab = 'mithilakart'; // product's only listing is in 'mithilak'
+    marketplaceListingService.resolveListingForCart.mockImplementation(async (id, tab) => {
+      if (tab && tab !== listing.marketplaceTab) throw AppError.notFound('Listing not found or not available');
+      if (String(id) === productId || String(id) === String(listing._id)) return { listing, product: cart.productRepository.findPublicById ? await cart.productRepository.findPublicById(productId) : null };
+      throw AppError.notFound('Listing not found or not available');
+    });
+    const keep = items.slice(0, 12).map((i) => String(i._id));
+    // the page may send a different tab; the package's tab wins
+    const r = await cart.addItem({ ...owner, marketplaceTab: 'mithilak', packageId: String(pkg._id), selectedItemIds: keep, quantity: 1 });
+    expect(r.marketplaceTab).toBe('mithilakart');
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0].marketplaceTab).toBe('mithilakart');
+    expect(r.items[0].unitPrice).toBe(1800);
+    const again = await cart.getCart({ ...owner, marketplaceTab: 'mithilakart' });
+    expect(again.items[0].customization.selectedCount).toBe(12);
+    expect((await cart.getCart({ ...owner, marketplaceTab: 'mithilak' })).items).toHaveLength(0);
+  });
+
+  it('still adds a package whose product has no listing at all', async () => {
+    const { cart, pkg, items, marketplaceListingService } = withPackage();
+    marketplaceListingService.resolveListingForCart.mockImplementation(async () => { throw AppError.notFound('Listing not found or not available'); });
+    const keep = items.slice(0, 12).map((i) => String(i._id));
+    const r = await cart.addItem({ ...owner, marketplaceTab: 'mithilak', packageId: String(pkg._id), selectedItemIds: keep, quantity: 1 });
+    expect(r.items[0].unitPrice).toBe(1800);
+    expect(r.items[0].name).toBe('Mithila Dwirangman');
+  });
+
   it('re-prices from the package on every read, so a changed package price is honoured', async () => {
     const { cart, pkg, items } = withPackage();
     const keep = items.slice(0, 12).map((i) => String(i._id));

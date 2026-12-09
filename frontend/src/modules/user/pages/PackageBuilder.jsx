@@ -7,9 +7,25 @@ import { addCartItem } from '../services/cartApi';
 import { dispatchCartUpdated, ensureLoggedIn } from '../utils/cartUtils';
 import { quoteSelection } from '../utils/packagePricing';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
+import useVendorStore from '../../../store/useVendorStore';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 
 const ACCENT = 'var(--ml-primary, #207C8A)';
+
+// Package tab -> the commerce flow / app flow (cart) that tab belongs to.
+const TAB_TO_COMMERCE_FLOW = { mithilakart: 'standard', mithilak: 'mithilak', quick_shop: 'quick_shop', groceries_fresh: 'fresh_grocery' };
+const TAB_TO_FLOW = { mithilakart: 'mithilakart', mithilak: 'mithilak', quick_shop: 'quickshop', groceries_fresh: 'freshgrocery' };
+
+/** Admin descriptions can hold rich-text HTML (even escaped); show them as plain paragraphs. */
+const plainText = (html) => {
+  let raw = String(html || '');
+  if (!/[<&]/.test(raw)) return raw;
+  for (let i = 0; i < 2; i += 1) {
+    const doc = new DOMParser().parseFromString(raw.replace(/<\/(p|div|li|h[1-6])>|<br\s*\/?>/gi, '\n'), 'text/html');
+    raw = doc.body.textContent || '';
+  }
+  return raw.replace(/\n{2,}/g, '\n').trim();
+};
 
 /**
  * Customise a package: tick or untick any item, the price follows, and "Add to Cart"
@@ -62,13 +78,14 @@ const PackageBuilder = () => {
       return; // the login prompt is already on its way
     }
     setAdding(true);
+    const tab = pkg.marketplaceTab || 'mithilak';
     try {
       await addCartItem({
         packageId: pkg.id,
         selectedItemIds: pkg.items.filter((it) => it.isMandatory || selected.has(it.id)).map((it) => it.id),
         quantity: 1,
-        marketplaceTab: pkg.marketplaceTab || 'mithilak',
-        commerceFlow: 'mithilak',
+        marketplaceTab: tab,
+        commerceFlow: TAB_TO_COMMERCE_FLOW[tab] || 'mithilak',
       });
       dispatchCartUpdated();
       setAdded(true);
@@ -78,6 +95,12 @@ const PackageBuilder = () => {
     } finally {
       setAdding(false);
     }
+  };
+
+  // The package sits in the cart of its own section; open that cart, not whichever tab was last active.
+  const goToCart = () => {
+    useVendorStore.getState().setActiveFlow(TAB_TO_FLOW[pkg.marketplaceTab] || 'mithilak');
+    navigate('/cart');
   };
 
   if (status === 'loading') {
@@ -120,7 +143,7 @@ const PackageBuilder = () => {
           )}
           <div className="p-4">
             <h2 className="text-[19px] font-extrabold text-slate-900 leading-snug">{pkg.name}</h2>
-            {pkg.description && <p className="text-[13.5px] text-slate-600 mt-1 leading-relaxed">{pkg.description}</p>}
+            {pkg.description && <p className="text-[13.5px] text-slate-600 mt-1 leading-relaxed whitespace-pre-line">{plainText(pkg.description)}</p>}
             <div className="flex items-baseline gap-2 mt-3">
               <span className="text-[24px] font-extrabold text-slate-900">{formatPrice(pkg.fullPrice)}</span>
               <span className="text-[13px] text-slate-500">for all {quote.totalCount} items</span>
@@ -209,7 +232,7 @@ const PackageBuilder = () => {
               {quote.savings > 0 && <p className="text-[11px] font-semibold text-slate-500 line-through mt-0.5">{formatPrice(quote.fullPrice)}</p>}
             </div>
             {added ? (
-              <button type="button" onClick={() => navigate('/cart')} className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95" style={{ background: '#16A34A' }}>
+              <button type="button" onClick={goToCart} className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95" style={{ background: '#16A34A' }}>
                 <ShoppingCart size={18} /> Go to Cart
               </button>
             ) : (
