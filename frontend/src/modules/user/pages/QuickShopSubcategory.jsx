@@ -605,6 +605,12 @@ const QuickShopSubcategory = () => {
 
   const isQuickShopHeader = !isFreshGroceryFlow && !isMithilakFlow;
 
+  const showsSubcategoryCards = !isAllItems && currentSubcategoriesToShow.length > 0;
+  // Packages live inside their category (P36): the one open now, or a child of it.
+  const packagesRow = isMithilakFlow ? (
+    <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} className="mb-4" onCount={setPackageCount} />
+  ) : null;
+
   return (
     <div className={`h-full flex-1 flex flex-col font-sans select-none transition-colors duration-300 relative overflow-hidden ${
       isFreshGroceryFlow ? 'bg-[#FFF8EE]' : isMithilakFlow ? 'bg-[#F5F9FA]' : 'bg-white'
@@ -888,11 +894,6 @@ const QuickShopSubcategory = () => {
 
         {/* Right Product Grid Area - Scrolls Separately */}
         <div ref={rightGridRef} className={`flex-1 min-w-0 ${rightGridBg} overflow-y-auto overscroll-contain h-full p-3 pb-24`}>
-          {/* Packages live inside their category (P36): the one open now, or a child of it. */}
-          {isMithilakFlow && (
-            <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} className="mb-4" onCount={setPackageCount} />
-          )}
-          
           {/* Promo banner */}
           <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`}>
             <div className="z-10 flex flex-col">
@@ -1029,8 +1030,12 @@ const QuickShopSubcategory = () => {
                 )}
               </div>
 
+              {/* Order in Mithilak: promo banner, back button + title, customisable packages (one swipeable row), then the items. */}
+              {!showsSubcategoryCards && packagesRow}
+
               {/* Case 1: Subcategories exist to show (e.g. Milk -> Cow Milk, Toned Milk, Full Cream Milk cards) */}
-              {(!isAllItems && currentSubcategoriesToShow.length > 0) ? (
+              {showsSubcategoryCards ? (
+                <>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5">
                   {currentSubcategoriesToShow.map((sub) => {
                     const count = getCategoryProductCount(sub);
@@ -1057,6 +1062,9 @@ const QuickShopSubcategory = () => {
                     );
                   })}
                 </div>
+                {/* with subcategory cards, the packages come right under them */}
+                <div className="mt-4">{packagesRow}</div>
+                </>
               ) : (
                 /* Case 2: Specific Leaf Subcategory selected (No children) -> Show Products Grid */
                 <div>

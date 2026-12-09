@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
+import { Fragment, useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -289,6 +289,12 @@ const CategoryLanding = () => {
     openMithilaListing(navigate, { id: categoryId, name: landing?.category?.name });
   };
 
+  // Packages sit right under the category's subcategories (never above them), as one swipeable row.
+  const packagesRow = (
+    <PackagePromo marketplaceTab={activeTabKey} categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
+  );
+  const hasSubcategoriesBlock = Boolean(landing?.blocks?.some((b) => b.type === 'subcategories'));
+
   const accentVar = isMithilakRoute ? 'var(--ml-primary,#207C8A)' : 'var(--mk-dark,#3E5A44)';
   const mithilakartTabPalette = isMithilakRoute
     ? null
@@ -334,17 +340,18 @@ const CategoryLanding = () => {
         </button>
       </div>
 
-      <PackagePromo marketplaceTab={activeTabKey} categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
-
       <div className="px-4 py-5 space-y-6 max-w-[1400px] mx-auto">
         {status === 'loading' && <LandingSkeleton />}
 
         {status === 'fallback' && (() => {
           const liveCatName = fallbackCategoryName || categoryCards.find((c) => String(c.id) === String(categoryId))?.name || location.state?.category || '';
           return liveCatName ? (
+            <>
+            {packagesRow}
             <Suspense fallback={<LandingSkeleton />}>
               <CategoryProductsSection selectedCategory={liveCatName} onResetToAll={() => navigate('/mithilak')} />
             </Suspense>
+            </>
           ) : null;
         })()}
 
@@ -367,12 +374,17 @@ const CategoryLanding = () => {
             <h1 className="sr-only">{landing.category.name}</h1>
             {landing.blocks.map((block, i) => {
               if (block.type === 'banner') {
-                return <LandingBanner key="banner" banners={block.banners} onOpen={go} />;
+                return (
+                  <Fragment key="banner">
+                    <LandingBanner banners={block.banners} onOpen={go} />
+                    {!hasSubcategoriesBlock && packagesRow}
+                  </Fragment>
+                );
               }
               if (block.type === 'subcategories') {
                 return (
+                  <Fragment key="subcategories">
                   <SubcategorySlider
-                    key="subcategories"
                     title={landing.category.name}
                     items={block.items}
                     onSelect={(sub) => {
@@ -385,6 +397,8 @@ const CategoryLanding = () => {
                       }
                     }}
                   />
+                  {packagesRow}
+                  </Fragment>
                 );
               }
               const section = (
