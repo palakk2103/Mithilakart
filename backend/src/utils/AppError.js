@@ -27,8 +27,13 @@ class AppError extends Error {
     return new AppError(message, ERROR_CODES.FORBIDDEN, HTTP_STATUS.FORBIDDEN, details);
   }
 
-  static notFound(message = 'Resource not found', code = ERROR_CODES.NOT_FOUND) {
-    return new AppError(message, code, null);
+  // Callers pass either an error code or a details array ([{ code: 'LISTING_NOT_FOUND' }]).
+  // A details array used to land in `code`, which made the error a 500 instead of a 404.
+  static notFound(message = 'Resource not found', codeOrDetails = ERROR_CODES.NOT_FOUND) {
+    if (Array.isArray(codeOrDetails)) {
+      return new AppError(message, ERROR_CODES.NOT_FOUND, HTTP_STATUS.NOT_FOUND, codeOrDetails);
+    }
+    return new AppError(message, codeOrDetails, null);
   }
 
   static conflict(message = 'Resource conflict', details = null, code = ERROR_CODES.CONFLICT) {

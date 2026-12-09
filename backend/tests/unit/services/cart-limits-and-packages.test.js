@@ -140,17 +140,16 @@ describe('customised package line', () => {
     expect(r.items.find((i) => i.customization.selectedCount === 12).quantity).toBe(2);
   });
 
-  it('adds to the package\'s own section even when its product is listed in another one', async () => {
+  it('adds to the section the customer is shopping in even when the product is listed only elsewhere', async () => {
     const { cart, pkg, items, listing, productId, marketplaceListingService } = withPackage();
-    pkg.marketplaceTab = 'mithilakart'; // product's only listing is in 'mithilak'
+    pkg.marketplaceTab = 'mithilak'; // package default; product's only listing is in 'mithilak' too, customer shops Mithilakart
     marketplaceListingService.resolveListingForCart.mockImplementation(async (id, tab) => {
       if (tab && tab !== listing.marketplaceTab) throw AppError.notFound('Listing not found or not available');
       if (String(id) === productId || String(id) === String(listing._id)) return { listing, product: cart.productRepository.findPublicById ? await cart.productRepository.findPublicById(productId) : null };
       throw AppError.notFound('Listing not found or not available');
     });
     const keep = items.slice(0, 12).map((i) => String(i._id));
-    // the page may send a different tab; the package's tab wins
-    const r = await cart.addItem({ ...owner, marketplaceTab: 'mithilak', packageId: String(pkg._id), selectedItemIds: keep, quantity: 1 });
+    const r = await cart.addItem({ ...owner, marketplaceTab: 'mithilakart', packageId: String(pkg._id), selectedItemIds: keep, quantity: 1 });
     expect(r.marketplaceTab).toBe('mithilakart');
     expect(r.items).toHaveLength(1);
     expect(r.items[0].marketplaceTab).toBe('mithilakart');
@@ -204,5 +203,14 @@ describe('guests have no cart (login required)', () => {
   it('can be switched off by the admin', async () => {
     const { cart } = build({ loginRequired: false });
     await expect(cart.isLoginRequired()).resolves.toBe(false);
+  });
+});
+
+describe('AppError.notFound with a details array', () => {
+  it('stays a 404 and keeps the details (it used to become a 500)', () => {
+    const err = AppError.notFound('Listing not found or not available', [{ code: 'LISTING_NOT_FOUND' }]);
+    expect(err.statusCode).toBe(404);
+    expect(err.details).toEqual([{ code: 'LISTING_NOT_FOUND' }]);
+    expect(AppError.notFound('x').statusCode).toBe(404);
   });
 });

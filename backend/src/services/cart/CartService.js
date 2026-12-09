@@ -518,9 +518,10 @@ class CartService extends BaseService {
   async _addPackage({ userId, sessionId, commerceFlow, marketplaceTab, packageId, selectedItemIds, quantity }) {
     if (!this.packageService || !this.marketplaceListingService) throw AppError.badRequest('Packages are not available');
     const { pkg, quote } = await this.packageService.resolveForCart(packageId, selectedItemIds);
-    // A package always goes into the cart of the section it was made for (admin's choice),
-    // whatever tab the page happened to send.
-    const tab = this._resolveTab({ marketplaceTab: pkg.marketplaceTab || marketplaceTab, commerceFlow: null });
+    // The package goes into the cart of the section the customer is shopping in. A package
+    // carries a default section ("mithilak") the admin never chose, so it only decides when
+    // the caller names no tab.
+    const tab = this._resolveTab({ marketplaceTab: marketplaceTab || pkg.marketplaceTab, commerceFlow: null });
     const { listing, product } = await this._resolvePackageSale(pkg, tab);
 
     const owner = { userId, sessionId };

@@ -4,17 +4,12 @@ import { ArrowLeft, Check, ShoppingCart, RotateCcw, CheckCheck, Lock, Info } fro
 import toast from 'react-hot-toast';
 import { getPackage } from '../services/packageApi';
 import { addCartItem } from '../services/cartApi';
-import { dispatchCartUpdated, ensureLoggedIn } from '../utils/cartUtils';
+import { dispatchCartUpdated, ensureLoggedIn, getMarketplaceTab, TAB_TO_COMMERCE_FLOW } from '../utils/cartUtils';
 import { quoteSelection } from '../utils/packagePricing';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
-import useVendorStore from '../../../store/useVendorStore';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 
 const ACCENT = 'var(--ml-primary, #207C8A)';
-
-// Package tab -> the commerce flow / app flow (cart) that tab belongs to.
-const TAB_TO_COMMERCE_FLOW = { mithilakart: 'standard', mithilak: 'mithilak', quick_shop: 'quick_shop', groceries_fresh: 'fresh_grocery' };
-const TAB_TO_FLOW = { mithilakart: 'mithilakart', mithilak: 'mithilak', quick_shop: 'quickshop', groceries_fresh: 'freshgrocery' };
 
 /** Admin descriptions can hold rich-text HTML (even escaped); show them as plain paragraphs. */
 const plainText = (html) => {
@@ -78,7 +73,8 @@ const PackageBuilder = () => {
       return; // the login prompt is already on its way
     }
     setAdding(true);
-    const tab = pkg.marketplaceTab || 'mithilak';
+    // The cart of the section the customer is shopping in (a package's own tab is only an admin default).
+    const tab = getMarketplaceTab();
     try {
       await addCartItem({
         packageId: pkg.id,
@@ -95,12 +91,6 @@ const PackageBuilder = () => {
     } finally {
       setAdding(false);
     }
-  };
-
-  // The package sits in the cart of its own section; open that cart, not whichever tab was last active.
-  const goToCart = () => {
-    useVendorStore.getState().setActiveFlow(TAB_TO_FLOW[pkg.marketplaceTab] || 'mithilak');
-    navigate('/cart');
   };
 
   if (status === 'loading') {
@@ -232,7 +222,7 @@ const PackageBuilder = () => {
               {quote.savings > 0 && <p className="text-[11px] font-semibold text-slate-500 line-through mt-0.5">{formatPrice(quote.fullPrice)}</p>}
             </div>
             {added ? (
-              <button type="button" onClick={goToCart} className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95" style={{ background: '#16A34A' }}>
+              <button type="button" onClick={() => navigate('/cart')} className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95" style={{ background: '#16A34A' }}>
                 <ShoppingCart size={18} /> Go to Cart
               </button>
             ) : (
