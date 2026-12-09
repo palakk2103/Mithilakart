@@ -350,6 +350,13 @@ const Categories = () => {
   // Reload / deep link into a child view: rebuild the parent selection from its id.
   React.useEffect(() => {
     if (loading || !openChild || selectedSubCategory) return;
+    if (!openChild.parentId) {
+      // Opened straight from a section's grid: just reselect that section.
+      const sIdx = sectionsList.findIndex((s) => (openChild.sectionId != null && String(s.id) === String(openChild.sectionId))
+        || s.items.some((it) => String(it.id) === String(openChild.id)));
+      if (sIdx >= 0) setActiveSectionIndex(sIdx);
+      return;
+    }
     for (let i = 0; i < sectionsList.length; i += 1) {
       const parent = sectionsList[i].items.find((it) => String(it.id) === String(openChild.parentId));
       if (parent) {
@@ -463,6 +470,13 @@ const Categories = () => {
       return;
     }
 
+    // A category with no subcategories behaves like Fashion's children: its products (or the
+    // "No products here yet" message) open right here instead of on a separate, possibly blank page.
+    if (item.id) {
+      openCategoryProducts(item);
+      return;
+    }
+
     if (isMithilakFlow) {
       localStorage.setItem('isMithilakFlow', 'true');
       localStorage.setItem('isQuickShopFlow', 'false');
@@ -484,7 +498,7 @@ const Categories = () => {
   // entry (state.catChild) so the browser/phone Back button and the on-screen arrows
   // both return to the subcategory grid the shopper tapped from — same section, same
   // parent, same scroll position — instead of leaving for a separate page.
-  const handleSubCategoryClick = (subItem) => {
+  const openCategoryProducts = (subItem) => {
     if (!subItem?.id) return;
     savedScrollRef.current = rightContentRef.current?.scrollTop || 0;
     const { categoryId: _c, category: _n, ...rest } = location.state || {}; // a deep-link must not re-apply and undo the selection
@@ -496,10 +510,13 @@ const Categories = () => {
           name: subItem.name,
           parentId: selectedSubCategory?.id ? String(selectedSubCategory.id) : null,
           parentName: selectedSubCategory?.name || '',
+          // Set when the category sits directly in a section (no parent): lets a reload find the section again.
+          sectionId: selectedSubCategory ? null : (sectionsList[activeSectionIndex]?.id ?? null),
         },
       },
     });
   };
+  const handleSubCategoryClick = openCategoryProducts;
 
   const closeChild = () => navigate(-1);
 
@@ -626,6 +643,7 @@ const Categories = () => {
               categoryName={tName(openChild.name)}
               parentName={tName(openChild.parentName || '')}
               marketplaceTab={marketplaceTab}
+              backLabel={openChild.parentId ? 'Back to subcategories' : 'Back to categories'}
               onBack={closeChild}
             />
           ) : selectedSubCategory ? (

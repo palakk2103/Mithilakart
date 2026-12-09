@@ -12,7 +12,7 @@ import ProductCard from '../common/ProductCard';
  * pops the history entry it pushed, which returns to exactly the subcategory grid
  * (and scroll position) the shopper tapped from.
  */
-const CategoryProductsPanel = ({ categoryId, categoryName, parentName, marketplaceTab, onBack }) => {
+const CategoryProductsPanel = ({ categoryId, categoryName, parentName, marketplaceTab, onBack, backLabel = 'Back to subcategories' }) => {
   const fetchPage = useCallback(async (page, limit) => {
     const res = await getCategoryProducts(categoryId, { marketplaceTab, page, limit });
     const list = extractList(res?.data ?? res);
@@ -36,7 +36,7 @@ const CategoryProductsPanel = ({ categoryId, categoryName, parentName, marketpla
           type="button"
           onClick={onBack}
           className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 transition-all flex items-center justify-center"
-          aria-label="Back to subcategories"
+          aria-label={backLabel}
         >
           <ArrowLeft size={17} />
         </button>
@@ -65,8 +65,8 @@ const CategoryProductsPanel = ({ categoryId, categoryName, parentName, marketpla
         <div className="py-14 text-center flex flex-col items-center">
           <PackageOpen size={44} className="text-slate-300" />
           <p className="text-[14px] font-bold text-slate-700 mt-3">No products here yet</p>
-          <p className="text-[12.5px] text-slate-500 mt-1">Try browsing other subcategories.</p>
-          <button type="button" onClick={onBack} className="mt-4 px-5 h-10 rounded-full bg-slate-900 text-white text-[13px] font-bold">Back to subcategories</button>
+          <p className="text-[12.5px] text-slate-500 mt-1">Try browsing other categories.</p>
+          <button type="button" onClick={onBack} className="mt-4 px-5 h-10 rounded-full bg-slate-900 text-white text-[13px] font-bold">{backLabel}</button>
         </div>
       ) : (
         <>
