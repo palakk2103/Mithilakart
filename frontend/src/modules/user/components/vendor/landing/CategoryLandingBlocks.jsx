@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import ScrollRow from '../home/ScrollRow';
-import LandingBanner from './LandingBanner';
+import PeekBannerCarousel from './PeekBannerCarousel';
 import useCategoryLanding from './useCategoryLanding';
 import { getImageUrl, handleImageError } from '../../../../../shared/utils/imageUtils';
 
@@ -30,7 +30,7 @@ const CategoryLandingBlocks = ({ categoryId, tab, part, renderProduct, onNavigat
     <div className="space-y-5 mb-5" data-testid={`landing-blocks-${part}`}>
       {blocks.map((block) => {
         if (block.type === 'banner') {
-          return <LandingBanner key="banner" banners={block.banners} onOpen={go} accent={accent} />;
+          return <PeekBannerCarousel key="banner" banners={block.banners} onOpen={go} accent={accent} />;
         }
         if (block.type !== 'section') return null;
         return (

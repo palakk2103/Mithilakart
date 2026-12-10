@@ -687,29 +687,23 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             )}
           </div>
 
-          <ScrollRow className="flex items-stretch gap-3 pb-2 pt-1 -mx-1 px-1">
-            {/* "All" Subcategory Pill Card */}
+          <ScrollRow className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
+            {/* "All" chip */}
             <button
               type="button"
+              data-testid="subcategory-all"
               onClick={handleClearSubcategory}
-              className={`flex-shrink-0 w-[115px] sm:w-[130px] rounded-[18px] p-2.5 flex flex-col items-center justify-center cursor-pointer transition-all active:scale-95 border ${
-                !selectedSubcategory
-                  ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] text-[#2F4A35] border-2 border-[#5E8A62] shadow-[0_6px_16px_-8px_rgba(62,90,68,0.45)]'
-                  : 'bg-white text-[#3F2A20] border-[#EADCC9] hover:bg-[#FFF8EE]'
-              }`}
+              className="flex-shrink-0 w-[72px] md:w-[88px] flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none"
             >
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center mb-1.5 ${
-                !selectedSubcategory ? 'bg-[#5E8A62] text-white' : 'bg-[#FFF8EE] text-[#3E5A44]'
+              <div className={`w-[64px] h-[64px] md:w-[80px] md:h-[80px] rounded-[16px] flex items-center justify-center border-2 transition-colors ${
+                !selectedSubcategory ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] border-[#5E8A62] text-[#3E5A44]' : 'bg-[#FFF8EE] border-[#EADCC9] text-[#3E5A44]'
               }`}>
-                <Layers size={17} />
+                <Layers size={24} />
               </div>
-              <span className="text-[12px] md:text-[13px] font-black leading-tight text-center">{t('common.allItems')}</span>
-              <span className={`text-[10.5px] mt-0.5 ${!selectedSubcategory ? 'text-[#5E8A62] font-bold' : 'text-slate-400'}`}>
-                {allProducts.length} items
-              </span>
+              <span className={`mt-1.5 text-[11px] md:text-[12px] font-bold leading-tight text-center ${!selectedSubcategory ? 'text-[#2F4A35]' : 'text-[#3F2A20]'}`}>{t('common.allItems')}</span>
             </button>
 
-            {/* Subcategories (Clickable to Filter in-place) */}
+            {/* Subcategories (tap to filter in-place) */}
             {subcategoriesToDisplay.map((sub) => {
               // Identity is the category id (slug for legacy links) - never the display name, which repeats across parents.
               const isSelected =
@@ -721,43 +715,31 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                 <button
                   key={sub.id}
                   type="button"
+                  data-testid="subcategory-chip"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     handleSubcategoryClick(sub);
                   }}
-                  className={`flex-shrink-0 w-[125px] sm:w-[140px] md:w-[155px] cursor-pointer transition-all duration-200 active:scale-95 rounded-[18px] p-2.5 flex flex-col justify-between text-left ${
-                    isSelected
-                      ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] text-[#2F4A35] border-2 border-[#5E8A62] shadow-[0_6px_16px_-8px_rgba(62,90,68,0.45)] -translate-y-0.5'
-                      : 'bg-[#FFF8EE] text-[#3F2A20] border border-[#EADCC9] hover:border-[#3E5A44]/60 hover:shadow-xs'
-                  }`}
+                  className="flex-shrink-0 w-[72px] md:w-[88px] flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none"
                 >
-                  <div className="w-full aspect-square bg-white rounded-[14px] border border-[#EADCC9]/70 overflow-hidden p-1 flex items-center justify-center relative shadow-xs">
+                  <div className={`relative w-[64px] h-[64px] md:w-[80px] md:h-[80px] rounded-[16px] overflow-hidden bg-white p-0.5 border-2 transition-colors ${
+                    isSelected ? 'border-[#5E8A62] shadow-[0_4px_12px_-6px_rgba(62,90,68,0.5)]' : 'border-[#EADCC9]/80'
+                  }`}>
                     <img
                       src={sub.img || FashionHero}
                       alt={sub.name}
                       onError={handleImageError}
-                      className="w-full h-full object-cover rounded-[10px] group-hover:scale-105 transition-transform duration-500" loading="lazy" decoding="async" />
+                      className="w-full h-full object-cover rounded-[13px]" loading="lazy" decoding="async" />
                     {isSelected && (
-                      <div className="absolute top-1.5 right-1.5 bg-[#5E8A62] text-white w-5 h-5 rounded-full flex items-center justify-center shadow-sm ring-2 ring-white">
-                        <Check size={12} strokeWidth={3} />
+                      <div className="absolute top-1 right-1 bg-[#5E8A62] text-white w-4 h-4 rounded-full flex items-center justify-center ring-2 ring-white">
+                        <Check size={10} strokeWidth={3} />
                       </div>
                     )}
                   </div>
-                  <div className="mt-2 text-center w-full">
-                    <h4 className={`text-[12px] md:text-[13px] font-black leading-tight truncate px-0.5 ${isSelected ? 'text-[#2F4A35]' : 'text-[#3F2A20]'}`}>
-                      {sub.name}
-                    </h4>
-                    {sub.offer ? (
-                      <span className="text-[11px] font-extrabold block mt-0.5 text-[#E26D22]">
-                        {sub.offer}
-                      </span>
-                    ) : (
-                      <span className={`text-[10.5px] block mt-0.5 ${isSelected ? 'text-[#5E8A62] font-bold' : 'text-slate-500 font-semibold'}`}>
-                        {isSelected ? t('common.selected') : t('common.filterByThis')}
-                      </span>
-                    )}
-                  </div>
+                  <span className={`mt-1.5 w-full text-[11px] md:text-[12px] font-bold leading-[1.2] text-center line-clamp-2 break-words ${isSelected ? 'text-[#2F4A35]' : 'text-[#3F2A20]'}`}>
+                    {sub.name}
+                  </span>
                 </button>
               );
             })}

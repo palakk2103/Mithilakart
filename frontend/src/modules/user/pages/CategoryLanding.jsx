@@ -8,7 +8,7 @@ import { extractList, mapMithilaCategoryCards, mapNavChips, mapProductForCard } 
 import { openMithilaCategory, openMithilaListing, openCategoryExplorer, resolveChipCategory } from '../utils/categoryLandingNav';
 import { addProductToCart } from '../utils/cartUtils';
 import { MithilaDealCard, MithilaHeaderChips } from './Mithilak';
-import LandingBanner from '../components/vendor/landing/LandingBanner';
+import PeekBannerCarousel from '../components/vendor/landing/PeekBannerCarousel';
 import ScrollRow from '../components/vendor/home/ScrollRow';
 import LazySection from '../components/vendor/home/LazySection';
 import PackagePromo from '../components/vendor/PackagePromo';
@@ -20,31 +20,31 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 const SubcategorySlider = ({ items, onSelect, title }) => (
   <section data-testid="landing-subcategories">
     <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">{title}</h2>
-    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-x-3 gap-y-4 md:gap-x-5 pb-2 pt-1">
+    <ScrollRow className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
       {items.map((item) => (
         <button
           type="button"
           key={item.id}
           data-testid="landing-subcategory"
           onClick={() => onSelect(item)}
-          className="min-w-0 w-full flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none"
+          className="flex-shrink-0 w-[72px] md:w-[88px] flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none"
         >
-          <div className="w-full aspect-square rounded-[18px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-1">
+          <div className="w-[64px] h-[64px] md:w-[80px] md:h-[80px] rounded-[16px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-0.5">
             <img
               src={getImageUrl(item.imageUrl || item.iconUrl)}
               alt={item.name}
               loading="lazy"
               decoding="async"
               onError={handleImageError}
-              className="w-full h-full object-cover rounded-[14px] group-hover:scale-[1.04] transition-transform duration-500"
+              className="w-full h-full object-cover rounded-[13px] group-hover:scale-[1.04] transition-transform duration-500"
             />
           </div>
-          <span className="w-full mt-1.5 text-[12px] md:text-[13px] font-bold text-[#3F2A20] text-center leading-[1.2] line-clamp-2 break-words min-h-[2.4em]">
+          <span className="w-full mt-1.5 text-[11px] md:text-[12px] font-bold text-[#3F2A20] text-center leading-[1.2] line-clamp-2 break-words min-h-[2.4em]">
             {item.name}
           </span>
         </button>
       ))}
-    </div>
+    </ScrollRow>
   </section>
 );
 
@@ -376,7 +376,7 @@ const CategoryLanding = () => {
               if (block.type === 'banner') {
                 return (
                   <Fragment key="banner">
-                    <LandingBanner banners={block.banners} onOpen={go} />
+                    <PeekBannerCarousel banners={block.banners} onOpen={go} accent="var(--ml-primary,#207C8A)" />
                     {!hasSubcategoriesBlock && packagesRow}
                   </Fragment>
                 );
