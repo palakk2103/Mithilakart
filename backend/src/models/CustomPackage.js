@@ -29,6 +29,8 @@ const customPackageSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 160 },
     slug: { type: String, required: true, trim: true, lowercase: true },
     description: { type: String, default: '', maxlength: 2000 },
+    // Heading shown above this package in the storefront slider (e.g. "Dwirangman Packages"). Empty = default heading.
+    sectionTitle: { type: String, default: '', trim: true, maxlength: 80 },
     imageUrl: { type: String, default: '' },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     marketplaceTab: { type: String, default: 'mithilak' },

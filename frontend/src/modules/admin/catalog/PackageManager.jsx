@@ -16,6 +16,7 @@ const emptyForm = () => ({
   id: null,
   name: '',
   slug: '',
+  sectionTitle: '',
   description: '',
   imageUrl: '',
   productId: '',
@@ -96,6 +97,7 @@ const PackageManager = () => {
     id: pkg.id,
     name: pkg.name,
     slug: pkg.slug,
+    sectionTitle: pkg.sectionTitle || '',
     description: pkg.description || '',
     imageUrl: pkg.imageUrl || '',
     productId: pkg.productId,
@@ -134,6 +136,7 @@ const PackageManager = () => {
     const body = {
       name: form.name.trim(),
       ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
+      sectionTitle: form.sectionTitle.trim(),
       description: form.description.trim(),
       imageUrl: form.imageUrl.trim(),
       productId: form.productId,
@@ -230,6 +233,10 @@ const PackageManager = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div><label className={labelCls}>Package name</label><input className={inputCls} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Mithila Dwirangman" /></div>
             <div><label className={labelCls}>URL slug (optional)</label><input className={inputCls} value={form.slug} onChange={(e) => set({ slug: e.target.value })} placeholder="mithila-dwirangman" /></div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Heading shown above this package (optional)</label>
+              <input className={inputCls} maxLength={80} value={form.sectionTitle} onChange={(e) => set({ sectionTitle: e.target.value })} placeholder="e.g. Dwirangman Packages  (empty = Customisable Packages)" data-testid="package-section-title" />
+            </div>
             <div className="md:col-span-2"><label className={labelCls}>Description</label><textarea className={inputCls} rows={2} value={form.description} onChange={(e) => set({ description: e.target.value })} /></div>
             <div className="md:col-span-2"><label className={labelCls}>Cover image URL</label><input className={inputCls} value={form.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} placeholder="https://… or /uploads/…" /></div>
 

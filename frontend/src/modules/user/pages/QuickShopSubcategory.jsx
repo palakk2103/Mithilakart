@@ -629,7 +629,7 @@ const QuickShopSubcategory = () => {
         }}
       />
 
-      {/* Header Bar: back, category + delivery line, (Mithilak), search */}
+      {/* Header Bar: back, category + delivery line, search */}
       <div className={`flex-shrink-0 z-50 ${isFreshGroceryFlow ? 'bg-[color:var(--fg-primary,#D9A21B)]' : isMithilakFlow ? 'bg-[color:var(--ml-primary,#207C8A)]' : 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[#FF8C00]'} px-4 py-2 flex items-center justify-between shadow-sm transition-colors`}>
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
@@ -656,15 +656,6 @@ const QuickShopSubcategory = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-          {isMithilakFlow && (
-            <button
-              type="button"
-              onClick={() => navigate('/mithilak')}
-              className="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all"
-            >
-              ← Mithilak
-            </button>
-          )}
           <button
             onClick={() => navigate(`/search?tab=${isFreshGroceryFlow ? 'groceries_fresh' : isMithilakFlow ? 'mithilak' : 'quick_shop'}`)}
             className="p-2 rounded-full text-white hover:bg-white/10"

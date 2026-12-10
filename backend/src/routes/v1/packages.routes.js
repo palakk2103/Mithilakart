@@ -18,6 +18,7 @@ const packageFields = {
   name: Joi.string().trim().min(2).max(160),
   slug: Joi.string().trim().max(80).allow(''),
   description: Joi.string().trim().allow('').max(2000),
+  sectionTitle: Joi.string().trim().allow('').max(80),
   imageUrl: Joi.string().trim().allow('').max(2048),
   productId: objectIdSchema,
   marketplaceTab: Joi.string().trim().max(40),

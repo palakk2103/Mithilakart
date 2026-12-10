@@ -87,6 +87,7 @@ class PackageService extends BaseService {
       slug: obj.slug,
       name: obj.name,
       description: obj.description,
+      sectionTitle: obj.sectionTitle || '',
       imageUrl: obj.imageUrl,
       productId: String(obj.productId),
       marketplaceTab: obj.marketplaceTab,

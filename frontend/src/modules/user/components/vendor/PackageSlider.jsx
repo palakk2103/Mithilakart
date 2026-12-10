@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Gift, Sparkles } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUtils';
 
@@ -20,6 +20,8 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
   const select = useCallback((i) => { activeRef.current = i; setActive(i); }, []);
 
   const count = packages.length;
+  // Each package can carry its own heading (set in Admin > Custom Packages); the heading follows the slide on view.
+  const heading = (packages[Math.min(active, Math.max(count - 1, 0))]?.sectionTitle || '').trim() || title;
 
   const goTo = useCallback((index) => {
     const track = trackRef.current;
@@ -58,7 +60,7 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
     <section className={className} data-testid={testId} aria-label="Customisable packages">
       <div className="flex items-center gap-1.5 mb-2">
         <Sparkles size={16} className="text-[color:var(--ml-primary,#207C8A)]" />
-        <h2 className="text-[16px] md:text-[18px] font-black text-[#3F2A20] tracking-tight">{title}</h2>
+        <h2 className="text-[16px] md:text-[18px] font-black text-[#3F2A20] tracking-tight">{heading}</h2>
       </div>
 
       <div
@@ -85,10 +87,7 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
               <img src={getImageUrl(pkg.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" onError={handleImageError} />
             </span>
             <span className="flex-1 min-w-0 p-3.5 flex flex-col">
-              <span className="flex items-center gap-1 text-[10.5px] font-black uppercase tracking-wide text-[color:var(--ml-primary,#207C8A)]">
-                <Gift size={12} /> Customisable package
-              </span>
-              <span className="block text-[15.5px] md:text-[17px] font-extrabold text-slate-900 leading-snug mt-0.5 line-clamp-2">{pkg.name}</span>
+              <span className="block text-[15.5px] md:text-[17px] font-extrabold text-slate-900 leading-snug line-clamp-2">{pkg.name}</span>
               <span className="block text-[12px] text-slate-600 mt-0.5">{pkg.items?.length || 0} items · tick only what you need</span>
               <span className="mt-auto pt-2 flex items-center justify-between gap-2">
                 <span className="text-[14.5px] font-extrabold text-slate-900">
