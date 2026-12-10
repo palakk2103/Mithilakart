@@ -7,27 +7,24 @@ const AUTOPLAY_MS = 4500;
 /**
  * Banner strip for a category listing page (Mithilak sidebar page): one full 16:9 banner at a time inside
  * the right-hand panel, rounded like the old "Fresh & Premium Products" label, swipeable with dots + autoplay.
- * Shows the category's own banners; with none, the parent ("All") banners; with none either, renders nothing.
+ * Shows ONLY the selected category's own banners (no fallback to the parent); with none, renders nothing.
  */
-const ListingBannerSlider = ({ categoryId, fallbackCategoryId = null, onOpen, className = '' }) => {
+const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
   const [state, setState] = useState({ key: null, banners: [] });
   const scroller = useRef(null);
   const paused = useRef(false);
   const [active, setActive] = useState(0);
-  const key = categoryId ? `${categoryId}|${fallbackCategoryId || ''}` : null;
+  const key = categoryId ? String(categoryId) : null;
 
   useEffect(() => {
     if (!key) return undefined;
     let cancelled = false;
     (async () => {
-      let list = await getCategoryListingBanners(categoryId).catch(() => []);
-      if (!list?.length && fallbackCategoryId && String(fallbackCategoryId) !== String(categoryId)) {
-        list = await getCategoryListingBanners(fallbackCategoryId).catch(() => []);
-      }
+      const list = await getCategoryListingBanners(categoryId).catch(() => []);
       if (!cancelled) { setState({ key, banners: Array.isArray(list) ? list : [] }); setActive(0); }
     })();
     return () => { cancelled = true; };
-  }, [key, categoryId, fallbackCategoryId]);
+  }, [key, categoryId]);
 
   const banners = state.key === key ? state.banners : [];
   const count = banners.length;

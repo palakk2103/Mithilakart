@@ -523,7 +523,7 @@ const QuickShopSubcategory = () => {
     }
     return { params, categoryId };
   }, [sortBy, filterPriceMin, filterPriceMax, filterFastDelivery, filterDiscountOnly, filterType, activeSub, activeNode, subCategories, rootId]);
-  // Mithilak listing banners: the chosen sidebar category's own banners, else the parent ("All") ones.
+  // Mithilak listing banners: only the chosen sidebar category's own banners ("All" = the parent category itself).
   const parentBannerId = rootId || requestedId;
   const bannerCategoryId = activeSub === 'all' ? parentBannerId : String((activeNode && activeNode.id) || activeSub);
   const listKey = JSON.stringify([listParams, sourceMode, effectiveLat.toFixed(3), effectiveLng.toFixed(3)]);
@@ -903,7 +903,6 @@ const QuickShopSubcategory = () => {
             <ListingBannerSlider
               className="mb-4"
               categoryId={bannerCategoryId}
-              fallbackCategoryId={parentBannerId}
               onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
             />
           )}
