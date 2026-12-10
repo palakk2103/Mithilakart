@@ -2,6 +2,7 @@ const { DEFAULT_CART_RAILS, DEFAULT_CHECKOUT_CONTENT } = require('./checkoutCont
 const { DEFAULT_CART_DESIGN } = require('./cartDesign');
 const { DEFAULT_SHOPPING_LIST_PDF } = require('./shoppingListPdf');
 const { DEFAULT_CART_MENU } = require('./cartMenu');
+const { DEFAULT_PUROHIT_CARD } = require('./purohitCard');
 
 const PLATFORM_SETTING_KEYS = {
   PLATFORM_NAME: 'platformName',
@@ -85,6 +86,8 @@ const PLATFORM_SETTING_KEYS = {
   SHOPPING_LIST_PDF: 'shoppingListPdf',
   // The 3-dots Cart Options menu: on/off, row order, text, icon and visibility of every row.
   CART_MENU: 'cartMenu',
+  // Look of the Purohit pandit card: texts, template image, colours and sizes of the top section.
+  PUROHIT_CARD: 'purohitCard',
 
   // ── Customised packages (e.g. Mithila Dwirangman) ──────────────────────────
   PACKAGE_MIN_PRICE_PERCENT: 'packageMinPricePercent',
@@ -220,6 +223,7 @@ const DEFAULT_PLATFORM_SETTINGS = {
   [PLATFORM_SETTING_KEYS.CART_DESIGN]: DEFAULT_CART_DESIGN,
   [PLATFORM_SETTING_KEYS.SHOPPING_LIST_PDF]: DEFAULT_SHOPPING_LIST_PDF,
   [PLATFORM_SETTING_KEYS.CART_MENU]: DEFAULT_CART_MENU,
+  [PLATFORM_SETTING_KEYS.PUROHIT_CARD]: DEFAULT_PUROHIT_CARD,
   // A customised package may not be cut below this % of its full price.
   [PLATFORM_SETTING_KEYS.PACKAGE_MIN_PRICE_PERCENT]: 40,
 

@@ -4,8 +4,8 @@ import toast from 'react-hot-toast';
 import usePurohitStore from '../../../../features/purohit/usePurohitStore';
 import { usePurohitCatalog, buildListings, ritualImage, panditImage, formatINR } from '../../../../features/purohit/selectors';
 import PurohitSection from '../../../user/components/purohit/PurohitSection';
-import { inputCls, Field, Pill, Toggle, EmptyState, ImagePicker, TemplateHelp, btnPrimary, iconBtn } from './ui';
-import { POSTER_ASSETS } from '../../../../features/purohit/purohitSeed';
+import { inputCls, Field, Pill, Toggle, EmptyState, btnPrimary, iconBtn } from './ui';
+import CardStyleSection from './CardStyleSection';
 
 const SettingsForm = () => {
   const { settings } = usePurohitCatalog();
@@ -64,38 +64,6 @@ const SettingsForm = () => {
         <Field label="Pandit row title (optional)">
           <input className={inputCls} value={form.panditsTitle} onChange={(e) => set({ panditsTitle: e.target.value })} aria-label="Pandit row title" />
         </Field>
-        <p className="md:col-span-2 text-xs font-bold text-slate-700 pt-1">Pandit card texts (same on every card)</p>
-        <Field label="Verified badge text">
-          <input className={inputCls} value={form.posterVerifiedText || ''} onChange={(e) => set({ posterVerifiedText: e.target.value })} aria-label="Verified badge text" />
-        </Field>
-        <Field label="Qualifications heading">
-          <input className={inputCls} value={form.posterQualificationsTitle || ''} onChange={(e) => set({ posterQualificationsTitle: e.target.value })} aria-label="Qualifications heading" />
-        </Field>
-        <Field label="Available text">
-          <input className={inputCls} value={form.posterAvailableText || ''} onChange={(e) => set({ posterAvailableText: e.target.value })} aria-label="Available text" />
-        </Field>
-        <Field label="Not-available text">
-          <input className={inputCls} value={form.posterUnavailableText || ''} onChange={(e) => set({ posterUnavailableText: e.target.value })} aria-label="Not available text" />
-        </Field>
-        <Field label="Footer line" className="md:col-span-2">
-          <input className={inputCls} value={form.posterFooterText || ''} onChange={(e) => set({ posterFooterText: e.target.value })} aria-label="Card footer line" />
-        </Field>
-        <div className="md:col-span-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-          <ImagePicker
-            label="Default pandit card template (all rituals)"
-            aspect="aspect-[555/647]"
-            maxSize={1000}
-            value={form.posterTemplateImage || ''}
-            onChange={(posterTemplateImage) => set({ posterTemplateImage })}
-            fallback={POSTER_ASSETS.template}
-            testId="settings-template-input"
-          />
-          <p className="text-[11px] text-slate-500 mt-2">Blank = built-in template. Rituals and individual cards can override it. Click “Save settings” to apply. <TemplateHelp /></p>
-        </div>
-        <Field label="Price label">
-          <input className={inputCls} value={form.posterPriceLabel || ''} onChange={(e) => set({ posterPriceLabel: e.target.value })} placeholder="Dakshina" aria-label="Price label" />
-        </Field>
-        <div />
         <div className="md:col-span-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3 grid grid-cols-1 md:grid-cols-3 gap-4" data-testid="booking-settings">
           <p className="md:col-span-3 text-xs font-bold text-slate-700">Puja booking settings</p>
           <Field label="Time slots (one per line)" className="md:col-span-3" hint="Customers pick from these when booking; a slot can only be booked once per purohit and date.">
@@ -139,6 +107,7 @@ const HomepagePanel = () => {
   const candidates = all.filter((x) => !x.service.showOnHome);
 
   return (
+    <div className="space-y-5">
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start [&>*]:min-w-0">
       <div className="space-y-5">
         <SettingsForm />
@@ -211,6 +180,8 @@ const HomepagePanel = () => {
             : <p className="text-sm font-semibold text-slate-400 text-center py-10">Section is hidden on the homepage</p>}
         </div>
       </div>
+    </div>
+    <CardStyleSection />
     </div>
   );
 };

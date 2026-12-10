@@ -23,10 +23,11 @@ class AdminPlatformSettingsService extends BaseService {
     const { DEFAULT_CART_DESIGN } = require('../../constants/cartDesign');
     const { DEFAULT_SHOPPING_LIST_PDF } = require('../../constants/shoppingListPdf');
     const { DEFAULT_CART_MENU } = require('../../constants/cartMenu');
+    const { DEFAULT_PUROHIT_CARD } = require('../../constants/purohitCard');
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -70,6 +71,7 @@ class AdminPlatformSettingsService extends BaseService {
     if (updates.cartDesign !== undefined) this._validateCartDesign(updates.cartDesign);
     if (updates.shoppingListPdf !== undefined) this._validateShoppingListPdf(updates.shoppingListPdf);
     if (updates.cartMenu !== undefined) this._validateCartMenu(updates.cartMenu);
+    if (updates.purohitCard !== undefined) this._validatePurohitCard(updates.purohitCard);
     if (updates.handlingFeeTiers !== undefined) {
       const tiers = updates.handlingFeeTiers;
       if (!Array.isArray(tiers) || tiers.length > 10) throw AppError.validation('handlingFeeTiers must be a list of at most 10 tiers');
@@ -177,6 +179,52 @@ class AdminPlatformSettingsService extends BaseService {
         if (!C.TABS.includes(tab)) bad(`cartMenu.tabs has an unknown tab: ${tab}`);
         menu(m, `cartMenu.tabs.${tab}`);
       });
+    }
+  }
+
+  /** Purohit card look: plain bounded text, #hex colours, known sizes, an uploaded or https image. */
+  _validatePurohitCard(d) {
+    const C = require('../../constants/purohitCard');
+    const { IMAGE_URL_RE } = require('../../constants/shoppingListPdf');
+    const bad = (m) => { throw AppError.validation(m); };
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    const obj = (v, where) => { if (!isObj(v)) bad(`${where} must be an object`); return v; };
+    const known = (o, allowed, where) => Object.keys(o).forEach((k) => { if (!allowed.includes(k)) bad(`${where} has an unknown field: ${k}`); });
+    const colour = (v, where) => { if (v !== undefined && !(typeof v === 'string' && C.COLOR_RE.test(v))) bad(`${where} must be a colour like #1B5E20`); };
+    const flag = (v, where) => { if (v !== undefined && typeof v !== 'boolean') bad(`${where} must be true or false`); };
+    const sz = (v, where) => { if (v !== undefined && !C.SIZES.includes(v)) bad(`${where} must be one of ${C.SIZES.join(', ')}`); };
+    obj(d, 'purohitCard');
+    known(d, ['texts', 'templateImage', 'verified', 'badge', 'name', 'designation'], 'purohitCard');
+    if (d.texts !== undefined) {
+      obj(d.texts, 'purohitCard.texts');
+      known(d.texts, Object.keys(C.TEXT_MAX), 'purohitCard.texts');
+      Object.entries(d.texts).forEach(([k, v]) => {
+        if (typeof v !== 'string' || !v.trim() || v.length > C.TEXT_MAX[k] || /[<>]/.test(v)) bad(`purohitCard.texts.${k} must be 1-${C.TEXT_MAX[k]} characters without < or >`);
+      });
+    }
+    if (d.templateImage !== undefined && d.templateImage !== '') {
+      if (typeof d.templateImage !== 'string' || d.templateImage.length > C.MAX_IMAGE_URL || !IMAGE_URL_RE.test(d.templateImage.trim())) bad('purohitCard.templateImage must be an uploaded image (/uploads/…) or an https:// image link');
+    }
+    if (d.verified !== undefined) {
+      obj(d.verified, 'purohitCard.verified');
+      known(d.verified, ['show', 'tick', 'bg', 'border', 'text', 'tickBg'], 'purohitCard.verified');
+      flag(d.verified.show, 'purohitCard.verified.show'); flag(d.verified.tick, 'purohitCard.verified.tick');
+      ['bg', 'border', 'text', 'tickBg'].forEach((k) => colour(d.verified[k], `purohitCard.verified.${k}`));
+    }
+    if (d.badge !== undefined) {
+      obj(d.badge, 'purohitCard.badge');
+      known(d.badge, ['line1Color', 'line2Color', 'size'], 'purohitCard.badge');
+      colour(d.badge.line1Color, 'purohitCard.badge.line1Color'); colour(d.badge.line2Color, 'purohitCard.badge.line2Color'); sz(d.badge.size, 'purohitCard.badge.size');
+    }
+    if (d.name !== undefined) {
+      obj(d.name, 'purohitCard.name');
+      known(d.name, ['color', 'size'], 'purohitCard.name');
+      colour(d.name.color, 'purohitCard.name.color'); sz(d.name.size, 'purohitCard.name.size');
+    }
+    if (d.designation !== undefined) {
+      obj(d.designation, 'purohitCard.designation');
+      known(d.designation, ['color'], 'purohitCard.designation');
+      colour(d.designation.color, 'purohitCard.designation.color');
     }
   }
 
