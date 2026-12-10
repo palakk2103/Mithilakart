@@ -898,7 +898,7 @@ const QuickShopSubcategory = () => {
 
         {/* Right Product Grid Area - Scrolls Separately */}
         <div ref={rightGridRef} className={`flex-1 min-w-0 ${rightGridBg} overflow-y-auto overscroll-contain h-full p-3 pb-24`}>
-          {/* Promo banner: Mithilak shows admin-managed listing banners (Admin > Listing Page Banners); other flows keep the static label. */}
+          {/* Mithilak: admin-managed listing banners (Admin > Listing Page Banners) first, then the "Fresh & Premium Products" label right below. */}
           {isMithilakFlow && (
             <ListingBannerSlider
               className="mb-4"
@@ -906,7 +906,6 @@ const QuickShopSubcategory = () => {
               onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
             />
           )}
-          {!isMithilakFlow && (
           <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`}>
             <div className="z-10 flex flex-col">
               <span className="text-[12px] font-bold text-gray-900 leading-tight">
@@ -922,7 +921,6 @@ const QuickShopSubcategory = () => {
               className="w-16 h-12 object-contain mix-blend-multiply absolute right-2 bottom-1"
               onError={handleImageError} loading="lazy" decoding="async" />
           </div>
-          )}
 
           {/* Undeliverable / location banner */}
           {notDeliverable && (
