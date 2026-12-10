@@ -46,7 +46,7 @@ class CmsController extends BaseController {
   });
 
   listBanners = asyncHandler(async (req, res) => {
-    const data = await this.service.listBanners(req.query.categoryId || null);
+    const data = await this.service.listBanners(req.query.categoryId || null, req.query.placement || null);
     return ApiResponse.success(res, data);
   });
 

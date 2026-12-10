@@ -75,7 +75,7 @@ class CategoryLandingService extends BaseService {
     }
 
     const [banners, saved] = await Promise.all([
-      this.bannerRepository.findActive({ categoryId }, { sort: { sortOrder: 1 } }),
+      this.bannerRepository.findActive({ categoryId, placement: { $ne: 'listing' } }, { sort: { sortOrder: 1 } }),
       this.sectionRepository.findForCategory(categoryId, { activeOnly: true }),
     ]);
     const sections = !saved.length && AUTO_SECTION_TABS.has(tab) ? AUTO_SECTIONS : saved;
@@ -223,7 +223,7 @@ class CategoryLandingService extends BaseService {
     const [config, sections, banners] = await Promise.all([
       this.configRepository.findByCategory(categoryId),
       this.sectionRepository.findForCategory(categoryId),
-      this.bannerRepository.find({ categoryId, deletedAt: null }, { sort: { sortOrder: 1 } }),
+      this.bannerRepository.find({ categoryId, deletedAt: null, placement: { $ne: 'listing' } }, { sort: { sortOrder: 1 } }),
     ]);
     return {
       categoryId,

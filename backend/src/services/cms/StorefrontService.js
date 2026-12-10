@@ -132,6 +132,21 @@ class StorefrontService extends BaseService {
     return banners.map(this._serializeBanner);
   }
 
+  /** Banners for one category's listing page (any level). Newest schedule rules apply via findActive. */
+  async getCategoryListingBanners(categoryId) {
+    const banners = await this.bannerRepository.findActive(
+      { categoryId, placement: 'listing' },
+      { sort: { sortOrder: 1 } }
+    );
+    return banners.map((b) => ({
+      id: String(b._id),
+      title: b.title,
+      imageUrl: b.imageUrl,
+      mobileImageUrl: b.mobileImageUrl || null,
+      linkUrl: b.linkUrl || null,
+    }));
+  }
+
   async getPublicConfig() {
     if (!this.platformConfigService) {
       return {};

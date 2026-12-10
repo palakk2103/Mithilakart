@@ -19,6 +19,7 @@ import { tName } from '../../../shared/utils/translateName';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import OpensInTimer from '../components/vendor/OpensInTimer';
 import PackagePromo from '../components/vendor/PackagePromo';
+import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlider';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -522,6 +523,9 @@ const QuickShopSubcategory = () => {
     }
     return { params, categoryId };
   }, [sortBy, filterPriceMin, filterPriceMax, filterFastDelivery, filterDiscountOnly, filterType, activeSub, activeNode, subCategories, rootId]);
+  // Mithilak listing banners: the chosen sidebar category's own banners, else the parent ("All") ones.
+  const parentBannerId = rootId || requestedId;
+  const bannerCategoryId = activeSub === 'all' ? parentBannerId : String((activeNode && activeNode.id) || activeSub);
   const listKey = JSON.stringify([listParams, sourceMode, effectiveLat.toFixed(3), effectiveLng.toFixed(3)]);
 
   const listKeyRef = useRef(listKey);
@@ -894,7 +898,16 @@ const QuickShopSubcategory = () => {
 
         {/* Right Product Grid Area - Scrolls Separately */}
         <div ref={rightGridRef} className={`flex-1 min-w-0 ${rightGridBg} overflow-y-auto overscroll-contain h-full p-3 pb-24`}>
-          {/* Promo banner */}
+          {/* Promo banner: Mithilak shows admin-managed listing banners (Admin > Listing Page Banners); other flows keep the static label. */}
+          {isMithilakFlow && (
+            <ListingBannerSlider
+              className="mb-4"
+              categoryId={bannerCategoryId}
+              fallbackCategoryId={parentBannerId}
+              onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+            />
+          )}
+          {!isMithilakFlow && (
           <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`}>
             <div className="z-10 flex flex-col">
               <span className="text-[12px] font-bold text-gray-900 leading-tight">
@@ -910,6 +923,7 @@ const QuickShopSubcategory = () => {
               className="w-16 h-12 object-contain mix-blend-multiply absolute right-2 bottom-1"
               onError={handleImageError} loading="lazy" decoding="async" />
           </div>
+          )}
 
           {/* Undeliverable / location banner */}
           {notDeliverable && (

@@ -40,9 +40,10 @@ class CmsService extends BaseService {
     return this._serializeLegalPage(page);
   }
 
-  async listBanners(categoryId = null) {
+  async listBanners(categoryId = null, placement = null) {
     const filter = { deletedAt: null };
     if (categoryId) filter.categoryId = categoryId;
+    if (placement === 'listing') filter.placement = 'listing';
     return this.bannerRepository.find(filter, { sort: { sortOrder: 1 } });
   }
 
@@ -55,10 +56,15 @@ class CmsService extends BaseService {
         if (!/^[a-f0-9]{24}$/i.test(String(payload.categoryId))) throw AppError.validation('Banner category id is invalid');
         const category = this.categoryRepository ? await this.categoryRepository.findById(payload.categoryId) : null;
         if (!category || category.deletedAt) throw AppError.validation('Banner category does not exist');
-        if ((category.parentIds && category.parentIds.length) || category.parentId) {
+        const isSubCategory = (category.parentIds && category.parentIds.length) || category.parentId;
+        // Listing-page banners may target any category level; every other banner stays main-category only.
+        if (isSubCategory && payload.placement !== 'listing') {
           throw AppError.validation('Banners can only be assigned to main categories');
         }
       }
+    }
+    if (payload.placement === 'listing' && 'categoryId' in payload && !payload.categoryId) {
+      throw AppError.validation('A listing banner needs a category');
     }
     if ('mobileImageUrl' in payload && !payload.mobileImageUrl) payload.mobileImageUrl = null;
     return payload;

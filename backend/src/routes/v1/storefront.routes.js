@@ -12,6 +12,11 @@ function createStorefrontRoutes(controller, categoryLandingController = null) {
   router.get('/you-popup', controller.getYouPopup);
   router.get('/help-center', controller.getHelpCenter);
   router.get('/banners', controller.getBanners);
+  router.get(
+    '/category-banners/:categoryId',
+    validateParams(Joi.object({ categoryId: objectIdSchema })),
+    controller.getCategoryListingBanners
+  );
   if (categoryLandingController) {
     router.get(
       '/category-landing/:categoryId',

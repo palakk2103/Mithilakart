@@ -12,6 +12,7 @@ import CategoryManager from '../catalog/CategoryManager';
 import CategoryBulkImport from '../catalog/CategoryBulkImport';
 import BannerManager from '../catalog/BannerManager';
 import CategoryLandingManager from '../catalog/CategoryLandingManager';
+import ListingBannerManager from '../catalog/ListingBannerManager';
 import CategoryChipsManager from '../catalog/CategoryChipsManager';
 import HomeSectionsManager from '../catalog/HomeSectionsManager';
 import HeaderTabsManager from '../catalog/HeaderTabsManager';
@@ -107,6 +108,7 @@ const AdminRoutes = () => {
         <Route path="categories/bulk-import" element={<CategoryBulkImport />} />
         <Route path="storefront/banners" element={<BannerManager />} />
         <Route path="storefront/category-landing" element={<CategoryLandingManager />} />
+        <Route path="storefront/listing-banners" element={<ListingBannerManager />} />
         <Route path="storefront/chips" element={<CategoryChipsManager />} />
         <Route path="storefront/tabs" element={<HeaderTabsManager />} />
         <Route path="storefront/you-popup" element={<YouPopupManager />} />

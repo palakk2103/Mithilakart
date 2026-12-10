@@ -106,6 +106,7 @@ const AdminLayout = () => {
         { name: 'Help & Support Page', path: '/admin/storefront/help-center', icon: <LayoutGrid size={18} /> },
         { name: 'Banner Manager', path: '/admin/storefront/banners', icon: <Image size={18} /> },
         { name: 'Category Landing', path: '/admin/storefront/category-landing', icon: <Layout size={18} /> },
+        { name: 'Listing Page Banners', path: '/admin/storefront/listing-banners', icon: <Image size={18} /> },
         { name: 'Category Chips', path: '/admin/storefront/chips', icon: <LayoutGrid size={18} /> },
         { 
           name: 'Home Sections', 

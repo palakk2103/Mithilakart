@@ -5,7 +5,7 @@ const { ApiResponse } = require('../../utils/ApiResponse');
 class StorefrontController extends BaseController {
   constructor(storefrontService) {
     super(storefrontService);
-    this.bindMethods(['getHome', 'getFlowHome', 'getBanners', 'getConfig', 'getHeaderTabs', 'getYouPopup', 'getHelpCenter']);
+    this.bindMethods(['getHome', 'getFlowHome', 'getBanners', 'getCategoryListingBanners', 'getConfig', 'getHeaderTabs', 'getYouPopup', 'getHelpCenter']);
   }
 
   getHome = asyncHandler(async (req, res) => {
@@ -22,6 +22,11 @@ class StorefrontController extends BaseController {
 
   getBanners = asyncHandler(async (req, res) => {
     const data = await this.service.getBanners(req.query.commerceFlow || 'standard', req.query.placement === 'cart' ? 'cart' : 'home');
+    return ApiResponse.success(res, data);
+  });
+
+  getCategoryListingBanners = asyncHandler(async (req, res) => {
+    const data = await this.service.getCategoryListingBanners(req.params.categoryId);
     return ApiResponse.success(res, data);
   });
 
