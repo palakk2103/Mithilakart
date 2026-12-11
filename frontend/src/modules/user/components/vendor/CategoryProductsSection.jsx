@@ -1,6 +1,6 @@
 import MithilaProductCard from '../common/MithilaProductCard';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { ShoppingBag, Tag, X, SlidersHorizontal, Layers, Check } from 'lucide-react';
+import { ShoppingBag, X, SlidersHorizontal, Layers, Check } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ScrollRow from './home/ScrollRow';
 import { getCategories, getCategoryProducts } from '../../services/catalogApi';
@@ -621,28 +621,9 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   return (
     <div id="category-products-section" className="py-2 px-3 w-full max-w-[1600px] mx-auto transition-all duration-300">
       
-      {/* ── Active Category Control Bar ── */}
-      <div className="flex items-center justify-between mb-4 bg-white border border-[#EADCC9]/70 rounded-2xl p-2.5 shadow-xs">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-[#FFF8EE] border border-[#3E5A44]/30 flex items-center justify-center text-[#3E5A44]">
-            <Tag size={16} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-[15.5px] font-black text-[#3F2A20] leading-tight">
-                {selectedCategory}
-              </h2>
-              <span className="text-[9.5px] font-bold bg-[#3E5A44]/10 text-[#3E5A44] px-2 py-0.5 rounded-full">
-                {filteredAndSortedProducts.length} items
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-500 font-semibold">
-              {`${allProducts.length} products on ${getCurrentMarketplaceTab() === 'mithilak' ? 'Mithilak' : 'Mithilakart'}`}
-            </p>
-          </div>
-        </div>
-
-        {onResetToAll && (
+      {/* The category name is already in the page header, so no title bar here; only the "show all" reset. */}
+      {onResetToAll && (
+        <div className="flex justify-end mb-3">
           <button
             onClick={onResetToAll}
             className="flex items-center gap-1 text-[11px] font-bold text-[#3E5A44] hover:text-[#2d4232] bg-[#FFF8EE] border border-[#3E5A44]/30 px-3 py-1.5 rounded-xl transition-all active:scale-95 cursor-pointer shadow-xs"
@@ -650,8 +631,8 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             <X size={13} />
             <span>{t('common.showAll')}</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ── Admin landing blocks above the subcategory row (banner etc.); hidden once a subcategory is chosen ── */}
       {!selectedSubcategory && landingCategoryId && (

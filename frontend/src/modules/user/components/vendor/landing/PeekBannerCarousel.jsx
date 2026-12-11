@@ -3,38 +3,71 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getImageUrl, handleImageError } from '../../../../../shared/utils/imageUtils';
 
 const AUTOPLAY_MS = 4500;
+const isWide = () => typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches;
 
 /**
- * Amazon-style category banner row: portrait 3:4 cards that swipe sideways.
- * The first card sits flush left with the next one peeking in, middle cards are
- * centred with both neighbours peeking, the last card shows only the previous one.
- * (Plain scroll-snap: the browser clamps the first/last card to the edges for us.)
- * A single banner is shown at full width. Used for Mithilakart + Mithilak category pages.
+ * Amazon-style category banner row of portrait 3:4 cards.
+ * Phone: one big card with the neighbours peeking (first card flush left, middle ones centred,
+ * last one flush right — plain scroll-snap clamps the ends), dots below, autoplay.
+ * Tablet / laptop / desktop: several cards side by side (3 / 4 / 5) like Amazon's banner row, scrolled one
+ * card at a time with arrows (shown only when there are more banners than fit).
+ * A single banner is shown on its own. Used for Mithilakart + Mithilak category pages.
  */
 const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
   const scroller = useRef(null);
   const paused = useRef(false);
   const [active, setActive] = useState(0);
+  const [edges, setEdges] = useState({ left: false, right: false });
   const count = banners.length;
+
+  const measureEdges = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setEdges({ left: el.scrollLeft > 4, right: max > 4 && el.scrollLeft < max - 4 });
+  }, []);
+
+  useEffect(() => {
+    measureEdges();
+    const el = scroller.current;
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(measureEdges) : null;
+    if (ro) ro.observe(el);
+    window.addEventListener('resize', measureEdges);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', measureEdges); };
+  }, [measureEdges, count]);
 
   const targetLeft = useCallback((i) => {
     const el = scroller.current;
     const card = el?.children[i];
     if (!el || !card) return 0;
     const max = el.scrollWidth - el.clientWidth;
-    return Math.min(Math.max(card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2, 0), max);
+    const left = isWide()
+      ? card.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft || '0')
+      : card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2;
+    return Math.min(Math.max(left, 0), max);
   }, []);
 
   const goTo = useCallback((i) => {
     scroller.current?.scrollTo({ left: targetLeft(i), behavior: 'smooth' });
   }, [targetLeft]);
 
-  // Which card is "current" = the one whose centre is nearest the viewport centre (edges clamp).
+  // One card at a time on wide screens.
+  const nudge = useCallback((dir) => {
+    const el = scroller.current;
+    const card = el?.children[0];
+    if (!el || !card) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap || '12') || 12;
+    el.scrollBy({ left: dir * (card.offsetWidth + gap), behavior: 'smooth' });
+  }, []);
+
+  // Phone: the "current" dot is the card whose centre is nearest the viewport centre (edges clamp).
   const onScroll = useCallback(() => {
     const el = scroller.current;
-    if (!el || count < 2) return;
-    if (el.scrollLeft <= 2) return setActive(0);
-    if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 2) return setActive(count - 1);
+    if (!el) return;
+    measureEdges();
+    if (count < 2) return;
+    if (el.scrollLeft <= 2) { setActive(0); return; }
+    if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 2) { setActive(count - 1); return; }
     const mid = el.scrollLeft + el.clientWidth / 2;
     let best = 0;
     let bestDist = Infinity;
@@ -43,16 +76,23 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
       if (d < bestDist) { bestDist = d; best = i; }
     });
     setActive(best);
-  }, [count]);
+  }, [count, measureEdges]);
 
   useEffect(() => {
     if (count < 2) return undefined;
     const timer = setInterval(() => {
-      if (paused.current || document.hidden) return;
+      const el = scroller.current;
+      if (paused.current || document.hidden || !el) return;
+      if (isWide()) {
+        if (el.scrollWidth <= el.clientWidth + 4) return; // everything already fits
+        if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 4) el.scrollTo({ left: 0, behavior: 'smooth' });
+        else nudge(1);
+        return;
+      }
       goTo((active + 1) % count);
     }, AUTOPLAY_MS);
     return () => clearInterval(timer);
-  }, [count, active, goTo]);
+  }, [count, active, goTo, nudge]);
 
   if (!count) return null;
   const single = count === 1;
@@ -84,15 +124,17 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
               tabIndex={clickable ? 0 : undefined}
               onClick={() => clickable && onOpen?.(b.linkUrl)}
               onKeyDown={(e) => { if (clickable && e.key === 'Enter') onOpen?.(b.linkUrl); }}
-              className={`relative flex-shrink-0 snap-center aspect-[3/4] overflow-hidden rounded-[18px] bg-slate-100 border border-black/5 shadow-sm ${
-                single ? 'w-full md:w-[340px] md:mx-auto' : 'w-[72%] sm:w-[48%] md:w-[300px] lg:w-[320px]'
+              className={`relative flex-shrink-0 snap-center md:snap-start aspect-[3/4] overflow-hidden rounded-[18px] bg-slate-100 border border-black/5 shadow-sm ${
+                single
+                  ? 'w-[80%] mx-auto md:w-[300px]'
+                  : 'w-[58%] sm:w-[38%] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-2.25rem)/4)] xl:w-[calc((100%-3rem)/5)]'
               } ${clickable ? 'cursor-pointer' : ''}`}
             >
               <img
                 src={getImageUrl(src)}
                 alt={b.title || ''}
                 className="w-full h-full object-cover"
-                loading={i < 2 ? 'eager' : 'lazy'}
+                loading={i < 5 ? 'eager' : 'lazy'}
                 decoding="async"
                 draggable={false}
                 onError={handleImageError}
@@ -114,13 +156,17 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
 
       {!single && (
         <>
-          <button type="button" aria-label="Previous banner" onClick={() => goTo(Math.max(active - 1, 0))} className="hidden md:flex absolute left-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/95 shadow items-center justify-center hover:bg-white" style={{ color: accent }}>
-            <ChevronLeft size={18} />
-          </button>
-          <button type="button" aria-label="Next banner" onClick={() => goTo(Math.min(active + 1, count - 1))} className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/95 shadow items-center justify-center hover:bg-white" style={{ color: accent }}>
-            <ChevronRight size={18} />
-          </button>
-          <div className="flex justify-center gap-1.5 mt-2" data-testid="landing-banner-dots">
+          {edges.left && (
+            <button type="button" aria-label="Previous banner" data-testid="landing-banner-prev" onClick={() => nudge(-1)} className="hidden md:flex absolute left-1 top-1/2 -translate-y-1/2 w-10 h-14 rounded-r-xl bg-white/95 shadow-md items-center justify-center hover:bg-white" style={{ color: accent }}>
+              <ChevronLeft size={22} />
+            </button>
+          )}
+          {edges.right && (
+            <button type="button" aria-label="Next banner" data-testid="landing-banner-next" onClick={() => nudge(1)} className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 w-10 h-14 rounded-l-xl bg-white/95 shadow-md items-center justify-center hover:bg-white" style={{ color: accent }}>
+              <ChevronRight size={22} />
+            </button>
+          )}
+          <div className="flex md:hidden justify-center gap-1.5 mt-2" data-testid="landing-banner-dots">
             {banners.map((b, i) => (
               <button
                 key={b.id || i}
