@@ -8,6 +8,10 @@ export const getFlowHome = (flow) => customerApi.get(`/storefront/${flow}/home`)
 export const getBanners = (commerceFlow) =>
   customerApi.get('/storefront/banners', { params: commerceFlow ? { commerceFlow } : {} });
 
+/** Portrait top-of-page banners of the Quick Shop ('quick_shop') / Fresh & Groceries ('fresh_grocery') home. */
+export const getTabTopBanners = (commerceFlow) =>
+  customerApi.get('/storefront/banners', { params: { commerceFlow, placement: 'tab_top' } });
+
 export const getCmsPage = (slug) => customerApi.get(`/cms/${slug}`);
 
 export const getLegalPage = (type) => customerApi.get(`/cms/legal/${type}`);
