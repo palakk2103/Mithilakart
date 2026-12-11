@@ -189,7 +189,7 @@ const BannerManager = () => {
                 </button>
               </div>
               <div className="p-4 space-y-2">
-                <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">{banner.title}{banner.placement === 'cart' && <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-black uppercase">Cart</span>}</h3>
+                <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">{banner.title}{banner.placement === 'cart' && <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-black uppercase">Cart</span>}{banner.placement === 'tab_top' && <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[9px] font-black uppercase">Top banner</span>}</h3>
                 <p className="text-[10px] text-slate-400 truncate">{banner.linkUrl || '—'}</p>
                 <div className="flex gap-2 pt-2">
                   <button onClick={() => openEdit(banner)} className="flex-1 py-2 bg-slate-50 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1">
@@ -225,7 +225,15 @@ const BannerManager = () => {
             <select value={form.placement} onChange={(e) => setForm((p) => ({ ...p, placement: e.target.value }))} className="mt-1 w-full border rounded-xl px-4 py-3 text-sm font-bold outline-none">
               <option value="home">Tab home page</option>
               <option value="cart">Cart page carousel</option>
+              {['quick_shop', 'fresh_grocery'].includes(form.commerceFlow) && (
+                <option value="tab_top">Top banner - very top of the page, portrait 3:4 slider</option>
+              )}
             </select>
+            {form.placement === 'tab_top' && (
+              <span className="block mt-1.5 text-[11px] font-semibold normal-case text-slate-500">
+                Portrait image 3:4 (for example 900 x 1200 px). Shown as a slider above everything else on the {form.commerceFlow === 'fresh_grocery' ? 'Fresh & Groceries' : 'Quick Shop'} home; sort order decides the sequence.
+              </span>
+            )}
           </label>
           <input type="number" value={form.sortOrder} onChange={(e) => setForm((p) => ({ ...p, sortOrder: e.target.value }))} placeholder="Sort order" className="w-full border rounded-xl px-4 py-3 text-sm font-bold outline-none" />
           <label className="flex items-center gap-2 text-sm font-bold">

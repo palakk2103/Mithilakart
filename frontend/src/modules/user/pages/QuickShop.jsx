@@ -40,6 +40,7 @@ import ScrollRow from '../components/vendor/home/ScrollRow';
 import AddToCartButton from '../components/common/AddToCartButton';
 import { useTranslation } from 'react-i18next';
 import SurgeBanner from '../components/vendor/SurgeBanner';
+import TabTopBanners from '../components/vendor/landing/TabTopBanners';
 import { scrollToExplore } from '../utils/scrollToExplore';
 import { tName } from '../../../shared/utils/translateName';
 
@@ -565,6 +566,7 @@ const QuickShop = () => {
         />
 
         <div className="relative z-10 flex flex-col">
+          <TabTopBanners commerceFlow="fresh_grocery" accent="#D9A21B" />
           <SurgeBanner marketplaceTab={marketplaceTab} />
           {/* Banner Section */}
           <div className="mx-4 my-4 p-5 rounded-3xl border border-[#F6C453]/35 flex items-center justify-between shadow-xs overflow-hidden relative" style={{ backgroundImage: 'linear-gradient(135deg, #FFFDF8 0%, #FFF9F2 100%)' }}>
@@ -896,6 +898,7 @@ const QuickShop = () => {
       />
 
       <div className="relative z-10 flex flex-col">
+          <TabTopBanners commerceFlow="quick_shop" accent="#F26522" />
           <SurgeBanner marketplaceTab={marketplaceTab} />
         <SeasonalHero className="mx-4 mt-4" />
         {/* ── HERO BANNER SECTION ── */}
