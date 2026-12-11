@@ -14,7 +14,8 @@ const bannerSchema = new mongoose.Schema(
     commerceFlow: { type: String, enum: COMMERCE_FLOW_VALUES, default: 'standard' },
     // CART-1: 'cart' banners show in the carousel at the top of the cart, not on home.
     // 'listing' banners sit on a category listing page (Mithilak sidebar page) and may target ANY category level.
-    placement: { type: String, enum: ['home', 'cart', 'listing'], default: 'home' },
+    // 'tab_top' banners are the portrait (3:4) slider at the very top of the Quick Shop / Fresh & Groceries home.
+    placement: { type: String, enum: ['home', 'cart', 'listing', 'tab_top'], default: 'home' },
     startDate: { type: Date, default: null },
     endDate: { type: Date, default: null },
     sortOrder: { type: Number, default: 0 },

@@ -164,7 +164,7 @@ const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
               type="button"
               aria-label={`Banner ${i + 1}`}
               onClick={() => goTo(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-4 bg-[color:var(--ml-primary,#207C8A)]' : 'w-1.5 bg-slate-300'}`}
+              className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-4 bg-(--ml-primary,#207C8A)' : 'w-1.5 bg-slate-300'}`}
             />
           ))}
         </div>

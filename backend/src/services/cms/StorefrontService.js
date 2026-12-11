@@ -32,7 +32,7 @@ class StorefrontService extends BaseService {
     if (cached) return cached;
 
     const [banners, chips, categories, sections] = await Promise.all([
-      this.bannerRepository.findActive({ commerceFlow, categoryId: null, placement: { $ne: 'cart' } }, { sort: { sortOrder: 1 } }),
+      this.bannerRepository.findActive({ commerceFlow, categoryId: null, placement: { $nin: ['cart', 'tab_top'] } }, { sort: { sortOrder: 1 } }),
       this.categoryChipRepository.findActive({ commerceFlow }, { sort: { sortOrder: 1 } }),
       this.categoryService.listPublicTree(commerceFlow, null, lang),
       this.homeSectionRepository.findByFlow(commerceFlow),
@@ -125,7 +125,7 @@ class StorefrontService extends BaseService {
 
   async getBanners(commerceFlow = COMMERCE_FLOWS.STANDARD, placement = 'home') {
     const banners = await this.bannerRepository.findActive(
-      { commerceFlow, categoryId: null, placement: placement === 'cart' ? 'cart' : { $ne: 'cart' } },
+      { commerceFlow, categoryId: null, placement: ['cart', 'tab_top'].includes(placement) ? placement : { $nin: ['cart', 'tab_top'] } },
       { sort: { sortOrder: 1 } }
     );
 
@@ -176,6 +176,7 @@ class StorefrontService extends BaseService {
       id: banner._id,
       title: banner.title,
       imageUrl: banner.imageUrl,
+      mobileImageUrl: banner.mobileImageUrl || null,
       linkUrl: banner.linkUrl,
       commerceFlow: banner.commerceFlow,
       sortOrder: banner.sortOrder,

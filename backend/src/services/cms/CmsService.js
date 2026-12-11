@@ -50,6 +50,7 @@ class CmsService extends BaseService {
   /** Normalises the optional category link (category banners are matched by categoryId, not by flow). */
   async _prepareBannerPayload(data) {
     const payload = { ...data };
+    if (payload.placement === 'tab_top') payload.categoryId = null; // flow-level banner, never tied to a category
     if ('categoryId' in payload) {
       payload.categoryId = payload.categoryId && String(payload.categoryId).trim() !== '' ? payload.categoryId : null;
       if (payload.categoryId) {
