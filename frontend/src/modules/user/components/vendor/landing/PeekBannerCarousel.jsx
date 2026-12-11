@@ -18,6 +18,8 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
   const paused = useRef(false);
   const [active, setActive] = useState(0);
   const [edges, setEdges] = useState({ left: false, right: false });
+  // Tablet/desktop page dots: only when there are more banners than fit (pages > 1).
+  const [pager, setPager] = useState({ pages: 1, page: 0 });
   const count = banners.length;
 
   const measureEdges = useCallback(() => {
@@ -25,6 +27,17 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
     if (!el) return;
     const max = el.scrollWidth - el.clientWidth;
     setEdges({ left: el.scrollLeft > 4, right: max > 4 && el.scrollLeft < max - 4 });
+    const pages = max > 4 ? Math.max(2, Math.ceil(el.scrollWidth / el.clientWidth - 0.05)) : 1;
+    const page = pages > 1 ? Math.round((el.scrollLeft / max) * (pages - 1)) : 0;
+    setPager((p) => (p.pages === pages && p.page === page ? p : { pages, page }));
+  }, []);
+
+  const goToPage = useCallback((p) => {
+    const el = scroller.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const pages = Math.max(2, Math.ceil(el.scrollWidth / el.clientWidth - 0.05));
+    el.scrollTo({ left: (p / (pages - 1)) * max, behavior: 'smooth' });
   }, []);
 
   useEffect(() => {
@@ -165,6 +178,20 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
             <button type="button" aria-label="Next banner" data-testid="landing-banner-next" onClick={() => nudge(1)} className="hidden md:flex absolute right-1 top-1/2 -translate-y-1/2 w-10 h-14 rounded-l-xl bg-white/95 shadow-md items-center justify-center hover:bg-white" style={{ color: accent }}>
               <ChevronRight size={22} />
             </button>
+          )}
+          {pager.pages > 1 && (
+            <div className="hidden md:flex justify-center gap-1.5 mt-2" data-testid="landing-banner-pages">
+              {Array.from({ length: pager.pages }, (_, p) => (
+                <button
+                  key={p}
+                  type="button"
+                  aria-label={`Page ${p + 1}`}
+                  onClick={() => goToPage(p)}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${p === pager.page ? 'w-4' : 'w-1.5 bg-slate-300'}`}
+                  style={p === pager.page ? { backgroundColor: accent } : undefined}
+                />
+              ))}
+            </div>
           )}
           <div className="flex md:hidden justify-center gap-1.5 mt-2" data-testid="landing-banner-dots">
             {banners.map((b, i) => (

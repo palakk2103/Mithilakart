@@ -17,6 +17,7 @@ const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
   const paused = useRef(false);
   const [active, setActive] = useState(0);
   const [edges, setEdges] = useState({ left: false, right: false });
+  const [pager, setPager] = useState({ pages: 1, page: 0 });
   const key = categoryId ? String(categoryId) : null;
 
   useEffect(() => {
@@ -46,6 +47,18 @@ const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
     const left = el.scrollLeft > 4;
     const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
     setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+    const max = el.scrollWidth - el.clientWidth;
+    const pages = max > 4 ? Math.max(2, Math.ceil(el.scrollWidth / el.clientWidth - 0.05)) : 1;
+    const page = pages > 1 ? Math.round((el.scrollLeft / max) * (pages - 1)) : 0;
+    setPager((p) => (p.pages === pages && p.page === page ? p : { pages, page }));
+  }, []);
+
+  const goToPage = useCallback((p) => {
+    const el = scroller.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const pages = Math.max(2, Math.ceil(el.scrollWidth / el.clientWidth - 0.05));
+    el.scrollTo({ left: (p / (pages - 1)) * max, behavior: 'smooth' });
   }, []);
 
   // one card + gap on tablet/desktop
@@ -129,6 +142,19 @@ const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
           className="hidden md:flex absolute right-2 top-[calc(50%-0.75rem)] -translate-y-1/2 h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-800 shadow-md hover:bg-white">
           <ChevronRight size={20} />
         </button>
+      )}
+      {pager.pages > 1 && (
+        <div className="hidden md:flex justify-center gap-1.5 mt-1.5" data-testid="listing-banner-pages">
+          {Array.from({ length: pager.pages }, (_, p) => (
+            <button
+              key={p}
+              type="button"
+              aria-label={`Page ${p + 1}`}
+              onClick={() => goToPage(p)}
+              className={`h-1.5 rounded-full transition-all duration-300 ${p === pager.page ? 'w-4 bg-[color:var(--ml-primary,#207C8A)]' : 'w-1.5 bg-slate-300'}`}
+            />
+          ))}
+        </div>
       )}
       {count > 1 && (
         <div className="flex md:hidden justify-center gap-1.5 mt-1.5" data-testid="listing-banner-dots">
