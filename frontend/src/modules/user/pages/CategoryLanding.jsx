@@ -17,19 +17,25 @@ import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils'
 const CategoryProductsSection = lazy(() => import('../components/vendor/CategoryProductsSection'));
 
 // ───────────────────────── Subcategory slider ─────────────────────────
-const SubcategorySlider = ({ items, onSelect, title }) => (
+// `wrap` (Mithilak): no side scrolling - as many tiles as fit go in one row, the rest wrap to the next rows.
+const SubcategorySlider = ({ items, onSelect, title, wrap = false }) => {
+  const Row = wrap ? 'div' : ScrollRow;
+  const rowClass = wrap
+    ? 'grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1'
+    : 'flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1';
+  return (
   <section data-testid="landing-subcategories">
     {title && <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">{title}</h2>}
-    <ScrollRow className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
+    <Row className={rowClass} {...(wrap ? { 'data-testid': 'landing-subcategory-grid' } : {})}>
       {items.map((item) => (
         <button
           type="button"
           key={item.id}
           data-testid="landing-subcategory"
           onClick={() => onSelect(item)}
-          className="flex-shrink-0 w-[72px] md:w-[88px] flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none"
+          className={`flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none ${wrap ? 'min-w-0' : 'flex-shrink-0 w-[72px] md:w-[88px]'}`}
         >
-          <div className="w-[64px] h-[64px] md:w-[80px] md:h-[80px] rounded-[16px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-0.5">
+          <div className={`${wrap ? 'w-full max-w-[88px] aspect-square' : 'w-[64px] h-[64px] md:w-[80px] md:h-[80px]'} rounded-[16px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-0.5`}>
             <img
               src={getImageUrl(item.imageUrl || item.iconUrl)}
               alt={item.name}
@@ -44,9 +50,10 @@ const SubcategorySlider = ({ items, onSelect, title }) => (
           </span>
         </button>
       ))}
-    </ScrollRow>
+    </Row>
   </section>
-);
+  );
+};
 
 // ───────────────────────── Promotional product section ─────────────────────────
 const ProductSection = ({ block, onProduct, onAdd, onCta }) => (
@@ -391,6 +398,7 @@ const CategoryLanding = () => {
                   <Fragment key="subcategories">
                   <SubcategorySlider
                     title={isMithilakRoute ? null : landing.category.name}
+                    wrap={isMithilakRoute}
                     items={block.items}
                     onSelect={(sub) => {
                       if (isMithilakRoute) {
