@@ -11,6 +11,7 @@ import { getWishlist, removeFromWishlist as removeWishlistApi } from '../../serv
 import { getCartRecommendationRail } from '../../services/cartApi';
 import { extractList, mapWishlistItem } from '../../utils/mappers';
 import { fetchCartCount } from '../../utils/cartUtils';
+import { mergeWishlistLive, wishlistEntries } from '../../utils/wishlistTabs';
 import RailCard from '../../components/checkout/RailCard';
 import CartRails, { MoveToCart, DestinationCartPopup } from '../../components/checkout/CartRails';
 import SafePayments from '../../components/checkout/SafePayments';
@@ -29,13 +30,6 @@ const FILTERS = [
   { key: 'groceries_fresh', label: 'Fresh & Groceries' },
 ];
 
-// Tabs a wishlist item can be bought in: every tab it has a listing in, else the one it was saved from.
-const TAB_KEYS = FILTERS.filter((f) => f.key !== 'all').map((f) => f.key);
-const tabsOf = (i) => {
-  const tabs = (i.listingsByTab ? Object.keys(i.listingsByTab) : []).filter((t) => TAB_KEYS.includes(t));
-  if (tabs.length) return tabs;
-  return i.marketplaceTab && TAB_KEYS.includes(i.marketplaceTab) ? [i.marketplaceTab] : [];
-};
 
 /**
  * One wishlist per account, whatever tab an item was saved from; the chips only
@@ -107,20 +101,11 @@ const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart"
     return () => { alive = false; window.removeEventListener('cartUpdated', update); };
   }, [filter, viewTab]);
 
-  const items = useMemo(() => (Array.isArray(wishlist) ? wishlist : []).map((w) => {
-    const id = String(w.productId || w.id);
-    return live[id] ? { ...live[id], image: live[id].image || w.image } : { ...w, productId: id, unavailable: status === 'ready' };
-  }), [wishlist, live, status]);
+  const items = useMemo(() => mergeWishlistLive(wishlist, live, status), [wishlist, live, status]);
 
   // A product sold in several tabs is listed under each of them (with that tab's own price and cart).
   // One entry per (product, tab it is sold in). "All" lists every entry, so its number is the sum of the tab numbers.
-  const entries = useMemo(() => items
-    .flatMap((i) => {
-      const tabs = tabsOf(i);
-      if (!tabs.length) return [i];
-      return tabs.map((t) => (i.listingsByTab?.[t] ? { ...i, ...i.listingsByTab[t], marketplaceTab: t } : { ...i, marketplaceTab: t }));
-    })
-    .sort((a, b) => TAB_KEYS.indexOf(a.marketplaceTab) - TAB_KEYS.indexOf(b.marketplaceTab)), [items]);
+  const entries = useMemo(() => wishlistEntries(items), [items]);
   const counts = useMemo(() => {
     const out = { all: entries.length };
     entries.forEach((e) => { if (e.marketplaceTab) out[e.marketplaceTab] = (out[e.marketplaceTab] || 0) + 1; });

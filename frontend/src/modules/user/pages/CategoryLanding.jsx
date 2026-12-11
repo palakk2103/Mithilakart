@@ -19,7 +19,7 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 // ───────────────────────── Subcategory slider ─────────────────────────
 const SubcategorySlider = ({ items, onSelect, title }) => (
   <section data-testid="landing-subcategories">
-    <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">{title}</h2>
+    {title && <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">{title}</h2>}
     <ScrollRow className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
       {items.map((item) => (
         <button
@@ -293,6 +293,7 @@ const CategoryLanding = () => {
   const packagesRow = (
     <PackagePromo marketplaceTab={activeTabKey} categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
   );
+  const pageHeading = landing?.category?.name || fallbackCategoryName || location.state?.category || '';
   const hasSubcategoriesBlock = Boolean(landing?.blocks?.some((b) => b.type === 'subcategories'));
 
   const accentVar = isMithilakRoute ? 'var(--ml-primary,#207C8A)' : 'var(--mk-dark,#3E5A44)';
@@ -330,7 +331,11 @@ const CategoryLanding = () => {
         }}
       />
 
-      <div className="px-4 pt-3 max-w-[1400px] mx-auto flex items-center justify-between gap-2">
+      <div className="px-4 pt-3 max-w-[1400px] mx-auto flex flex-col items-start gap-2">
+        {/* Mithilak: the category name comes first, then the back button, then banner, then sub-categories */}
+        {isMithilakRoute && pageHeading && (
+          <h2 data-testid="landing-heading" className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] px-1 leading-snug">{pageHeading}</h2>
+        )}
         <button
           type="button"
           onClick={() => navigate(homeRoute)}
@@ -385,7 +390,7 @@ const CategoryLanding = () => {
                 return (
                   <Fragment key="subcategories">
                   <SubcategorySlider
-                    title={landing.category.name}
+                    title={isMithilakRoute ? null : landing.category.name}
                     items={block.items}
                     onSelect={(sub) => {
                       if (isMithilakRoute) {

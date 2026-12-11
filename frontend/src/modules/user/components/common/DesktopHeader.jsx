@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -21,6 +21,8 @@ import { tName } from '../../../../shared/utils/translateName';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getUser } from '../../../../shared/api/tokenStorage';
 import useAccountStore from '../../../../store/useAccountStore';
+import { getCartRecommendationRail } from '../../services/cartApi';
+import { wishlistCountForTab } from '../../utils/wishlistTabs';
 import HeaderTabs from './HeaderTabs';
 import LanguageSelector from './LanguageSelector';
 import toast from 'react-hot-toast';
@@ -43,7 +45,6 @@ const DesktopHeader = React.forwardRef(({
   const fileInputRef = useRef(null);
 
   const wishlist = useAccountStore((state) => state.wishlist) || [];
-  const wishlistCount = Array.isArray(wishlist) ? wishlist.length : 0;
   const userProfile = useAccountStore((state) => state.userProfile);
   const customerUser = getUser('customer') || userProfile;
 
@@ -54,6 +55,20 @@ const DesktopHeader = React.forwardRef(({
       : effectiveFlow === 'mithilak'
         ? 'mithilak'
         : 'mithilakart';
+
+  // The badge shows what the Wishlist page's chip for this tab shows (a product sold in several tabs counts once
+  // per tab, and one that is sold nowhere counts in no tab), not the raw number of saved products.
+  const wishlistLen = Array.isArray(wishlist) ? wishlist.length : 0;
+  const [wishlistLive, setWishlistLive] = useState(null);
+  useEffect(() => {
+    if (!wishlistLen) return undefined;
+    let cancelled = false;
+    getCartRecommendationRail('wishlist', currentTab)
+      .then((rail) => { if (!cancelled) setWishlistLive(Object.fromEntries((rail?.items || []).map((i) => [String(i.productId), i]))); })
+      .catch(() => { if (!cancelled) setWishlistLive(null); });
+    return () => { cancelled = true; };
+  }, [wishlistLen, currentTab]);
+  const wishlistCount = !wishlistLen ? 0 : wishlistLive ? wishlistCountForTab(wishlist, wishlistLive, currentTab) : 0;
 
   const handleSearchSubmit = (e) => {
     e?.preventDefault();
