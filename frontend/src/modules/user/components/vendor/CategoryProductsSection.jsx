@@ -14,6 +14,8 @@ import { useTranslation } from 'react-i18next';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import { getFashionFallbackImage } from './home/SubCategoryGrid';
 import CategoryLandingBlocks from './landing/CategoryLandingBlocks';
+import ListingBannerSlider from './landing/ListingBannerSlider';
+import useTabTheme from '../../../../shared/hooks/useTabTheme';
 
 // Fallback images for subcategories when admin hasn't set an image yet
 import FashionHero from '../../../../assets/products/product06.jpg';
@@ -54,6 +56,7 @@ const hasMoreFromMeta = (data, count, limit) => {
 
 const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const { t } = useTranslation();
+  const tabTheme = useTabTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSubcategory = searchParams.get('subcategory');
   // Id of the parent the shopper entered a child category through. A category can have
@@ -845,6 +848,17 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           part="after"
           onNavigate={navigate}
           renderProduct={renderLandingProduct}
+        />
+      )}
+
+      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Listing Page) of the picked sub-category / child category.
+          Only that exact category's own banners show (a child without its own banner shows none). */}
+      {getCurrentMarketplaceTab() === 'mithilakart' && (activeChildSub?.id || activeParentSub?.id) && (
+        <ListingBannerSlider
+          className="mb-5"
+          accent={tabTheme.primaryHex}
+          categoryId={activeChildSub?.id || activeParentSub?.id}
+          onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
         />
       )}
 

@@ -11,7 +11,7 @@ const AUTOPLAY_MS = 4500;
  * side, the rest slide in (arrows + autoplay + swipe) so every banner stays small and fully visible.
  * Shows ONLY the selected category's own banners (no fallback to the parent); with none, renders nothing.
  */
-const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
+const ListingBannerSlider = ({ categoryId, onOpen, className = '', accent = null }) => {
   const [state, setState] = useState({ key: null, banners: [] });
   const scroller = useRef(null);
   const paused = useRef(false);
@@ -151,7 +151,8 @@ const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
               type="button"
               aria-label={`Page ${p + 1}`}
               onClick={() => goToPage(p)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${p === pager.page ? 'w-4 bg-[color:var(--ml-primary,#207C8A)]' : 'w-1.5 bg-slate-300'}`}
+              style={p === pager.page && accent ? { backgroundColor: accent } : undefined}
+              className={`h-1.5 rounded-full transition-all duration-300 ${p === pager.page ? `w-4 ${accent ? '' : 'bg-[color:var(--ml-primary,#207C8A)]'}` : 'w-1.5 bg-slate-300'}`}
             />
           ))}
         </div>
@@ -164,7 +165,8 @@ const ListingBannerSlider = ({ categoryId, onOpen, className = '' }) => {
               type="button"
               aria-label={`Banner ${i + 1}`}
               onClick={() => goTo(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? 'w-4 bg-(--ml-primary,#207C8A)' : 'w-1.5 bg-slate-300'}`}
+              style={i === active && accent ? { backgroundColor: accent } : undefined}
+              className={`h-1.5 rounded-full transition-all duration-300 ${i === active ? `w-4 ${accent ? '' : 'bg-(--ml-primary,#207C8A)'}` : 'w-1.5 bg-slate-300'}`}
             />
           ))}
         </div>

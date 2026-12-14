@@ -92,6 +92,8 @@ const ImageField = ({ value, onChange }) => {
 };
 
 const ListingBannerManager = () => {
+  // Which tab's categories to pick from: Mithilakart (Fashion > Men's Wear > Jeans) or Mithilak.
+  const [flow, setFlow] = useState('mithilakart');
   const [tree, setTree] = useState([]);
   // Chosen ids from main category downwards: [main, sub, child, ...]. The banner target is the deepest one below main.
   const [path, setPath] = useState([]);
@@ -124,17 +126,25 @@ const ListingBannerManager = () => {
   }, [tree, path]);
   const pickLevel = (i, id) => setPath((p) => (id ? [...p.slice(0, i), id] : p.slice(0, i)));
 
-  // Only the Mithilak tab's own categories (the public tree already applies per-tab visibility).
+  // The chosen tab's own categories (the public tree already applies per-tab visibility).
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data, error } = await categoriesApi.publicTree('mithilak');
+      const { data, error } = await categoriesApi.publicTree(flow);
       if (cancelled) return;
       if (error) return toast.error(error);
       setTree(extractList(data));
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [flow]);
+
+  const switchFlow = (id) => {
+    if (id === flow) return;
+    setFlow(id);
+    setTree([]);
+    setPath([]);
+    setBanners([]);
+  };
 
   const load = useCallback(async (id) => {
     if (!id) { setBanners([]); return; }
@@ -196,16 +206,30 @@ const ListingBannerManager = () => {
   return (
     <div className="space-y-6" data-testid="listing-banners-panel">
       <p className="text-xs text-slate-500 font-bold max-w-2xl">
-        Banner shown at the top of a sub-category page (the page with the left sidebar). Live after save.
+        Banner shown below the sub-category strip on a Mithilakart page (for example Fashion, Men's Wear, Jeans) and at the top of a Mithilak sub-category page (the page with the left sidebar). Live after save.
       </p>
 
-      <div className="inline-flex items-center px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white">Mithilak</div>
+      <div className="flex flex-wrap gap-2" data-testid="listing-flow-switch">
+        {[['mithilakart', 'Mithilakart'], ['mithilak', 'Mithilak']].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            data-testid={`listing-flow-${id}`}
+            onClick={() => switchFlow(id)}
+            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border-2 transition-all ${
+              flow === id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-500 border-slate-200'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl" data-testid="listing-category-pickers">
         {levels.map((lv, i) => {
           return (
             <div key={i} className="space-y-1">
-              <span className={labelCls}>{i === 0 ? 'Main category' : i === 1 ? 'Sub-category (sidebar page)' : 'Child category (optional)'}</span>
+              <span className={labelCls}>{i === 0 ? 'Main category' : i === 1 ? "Sub-category (e.g. Men's Wear)" : 'Child category (optional)'}</span>
               <ThemedSelect
                 testId={`listing-level-${i}`}
                 value={lv.selected}
@@ -222,7 +246,7 @@ const ListingBannerManager = () => {
       </div>
       {pathNames.length > 0 && <p className="text-[11px] text-slate-400 font-bold">{pathNames.join(' › ')}</p>}
       <p className="text-xs text-slate-500 font-bold max-w-xl">
-        Banners show only on the exact category you pick: the sub-category's own "All" view, or one child category. A child with no banner of its own shows no banner.
+        Banners show only on the exact category you pick: the sub-category's own view (for example Men's Wear), or one child category (for example Jeans). A child with no banner of its own shows no banner.
       </p>
       {!categoryId && <p className="text-sm font-bold text-slate-400">Choose a sub-category to manage its banners.</p>}
 
@@ -256,7 +280,7 @@ const ListingBannerManager = () => {
           </div>
         </section>
       )}
-      {tree.length > 0 && levels.length === 0 && <div className="text-sm text-slate-400 font-bold">No Mithilak sub-categories found.</div>}
+      {tree.length > 0 && levels.length === 0 && <div className="text-sm text-slate-400 font-bold">No sub-categories found for this tab.</div>}
 
       <Modal isOpen={modal} onClose={() => setModal(false)} title={editing ? 'Edit Banner' : 'Add Banner'} size="lg">
         <div className="space-y-3">
