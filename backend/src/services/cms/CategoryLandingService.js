@@ -126,7 +126,13 @@ class CategoryLandingService extends BaseService {
         })),
       });
     }
-    if (subcategories.length) blockMap.set('subcategories', { type: 'subcategories', items: subcategories });
+    if (subcategories.length) {
+      blockMap.set('subcategories', {
+        type: 'subcategories',
+        title: String((config && config.subcategoriesTitle) || '').trim(),
+        items: subcategories,
+      });
+    }
     resolved.forEach((block, id) => blockMap.set(`section:${id}`, block));
 
     const payload = {
@@ -229,6 +235,7 @@ class CategoryLandingService extends BaseService {
       categoryId,
       enabled: config ? config.enabled : true,
       blockOrder: (config && config.blockOrder) || [],
+      subcategoriesTitle: (config && config.subcategoriesTitle) || '',
       sections,
       banners,
     };
@@ -238,6 +245,7 @@ class CategoryLandingService extends BaseService {
     await this._assertMainCategory(categoryId);
     const patch = {};
     if (data.enabled !== undefined) patch.enabled = data.enabled;
+    if (data.subcategoriesTitle !== undefined) patch.subcategoriesTitle = String(data.subcategoriesTitle || '').trim().slice(0, 80);
     if (data.blockOrder !== undefined) {
       if (data.blockOrder.some((k) => !BLOCK_KEY_PATTERN.test(k))) {
         throw AppError.validation('Invalid block order');

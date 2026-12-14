@@ -50,6 +50,7 @@ const landingSectionUpdateSchema = landingSectionSchema.fork(['title'], (f) => f
 const landingConfigSchema = Joi.object({
   enabled: Joi.boolean().optional(),
   blockOrder: Joi.array().items(Joi.string().max(60)).max(60).optional(),
+  subcategoriesTitle: Joi.string().trim().max(80).allow('').optional(),
 }).min(1);
 
 const chipSchema = Joi.object({

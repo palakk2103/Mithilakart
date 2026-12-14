@@ -397,7 +397,7 @@ const CategoryLanding = () => {
                 return (
                   <Fragment key="subcategories">
                   <SubcategorySlider
-                    title={isMithilakRoute ? null : landing.category.name}
+                    title={block.title || (isMithilakRoute ? null : landing.category.name)}
                     wrap={isMithilakRoute}
                     items={block.items}
                     onSelect={(sub) => {

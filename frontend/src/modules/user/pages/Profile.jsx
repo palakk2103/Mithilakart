@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { getImageUrl } from '../../../shared/utils/imageUtils';
 import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
 import toast from 'react-hot-toast';
+import { useFlowHome } from '../utils/flowHome';
 
 const mapStoredUser = (stored) => ({
   customerId: stored?.customerId || '',
@@ -47,6 +48,7 @@ const formatContact = (profile) => {
 const VendorProfile = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const flowHome = useFlowHome(); // the tab's own home, not always Mithilakart's
   const { userProfile, updateProfile } = useAccountStore();
   const [authed, setAuthed] = useState(() => isAuthenticated('customer'));
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -101,7 +103,7 @@ const VendorProfile = () => {
     clearTokens('customer');
     updateProfile({ customerId: '', name: '', email: '', phone: '', gender: '', dob: '', avatar: null });
     localStorage.removeItem('userWishlist');
-    navigate('/home', { replace: true });
+    navigate(flowHome, { replace: true });
   };
 
   const handleLogin = () => {
@@ -141,7 +143,7 @@ const VendorProfile = () => {
     return (
       <div className="min-h-screen pb-28 md:pb-16 font-sans text-slate-800 bg-bg-cream">
         <div className="sticky top-0 z-40 border-b px-4 py-4 flex items-center gap-3 bg-[#FCF7EE]/90 border-[#F3E3CD]/60 backdrop-blur-md">
-          <button type="button" onClick={() => navigate('/home')} className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center" aria-label={t('auto.goBack')}>
+          <button type="button" onClick={() => navigate(flowHome)} className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center" aria-label={t('auto.goBack')}>
             <ChevronRight size={22} className="text-slate-800 rotate-180" />
           </button>
           <span className="text-[17px] font-black tracking-tight text-slate-800">{t('profile.title')}</span>
@@ -173,7 +175,7 @@ const VendorProfile = () => {
               : 'bg-[#FCF7EE]/90 border-[#F3E3CD]/60 backdrop-blur-md'
       }`}>
         <motion.button
-          onClick={() => navigate('/home', { replace: false })}
+          onClick={() => navigate(flowHome, { replace: false })}
           whileTap={{ scale: 0.88 }}
           className="p-1 rounded-full hover:bg-white/10 transition-colors"
           aria-label={t('auto.goBack')}

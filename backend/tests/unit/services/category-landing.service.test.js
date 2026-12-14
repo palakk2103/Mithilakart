@@ -169,3 +169,34 @@ describe('CategoryLandingService (tabs)', () => {
     await expect(service.getPublicLanding(CAT, 'en', 'not_a_tab')).rejects.toMatchObject({ statusCode: 422 });
   });
 });
+
+describe('sub-category heading', () => {
+  it('is empty by default and comes through on the subcategories block once set', async () => {
+    const a = build();
+    const none = await a.service.getPublicLanding(CAT, 'en');
+    expect(none.blocks.find((b) => b.type === 'subcategories').title).toBe('');
+
+    const b = build();
+    b.deps.configRepository.findByCategory.mockResolvedValue({ enabled: true, blockOrder: [], subcategoriesTitle: '  Vivah Sub Categories ' });
+    const out = await b.service.getPublicLanding(CAT, 'en');
+    expect(out.blocks.find((x) => x.type === 'subcategories').title).toBe('Vivah Sub Categories');
+  });
+
+  it('is saved (trimmed, max 80) by updateConfig and returned to the admin', async () => {
+    const { service, deps } = build();
+    await service.updateConfig(CAT, { subcategoriesTitle: '  More Sub Categories  ' });
+    expect(deps.configRepository.upsertByCategory).toHaveBeenCalledWith(CAT, { subcategoriesTitle: 'More Sub Categories' });
+    await service.updateConfig(CAT, { subcategoriesTitle: '' });
+    expect(deps.configRepository.upsertByCategory).toHaveBeenLastCalledWith(CAT, { subcategoriesTitle: '' });
+    deps.configRepository.findByCategory.mockResolvedValue({ enabled: true, blockOrder: [], subcategoriesTitle: 'X' });
+    const admin = await service.getAdminLanding(CAT);
+    expect(admin.subcategoriesTitle).toBe('X');
+  });
+
+  it('the validator accepts it (also empty) and rejects over-long text', () => {
+    const { landingConfigSchema } = require('../../../src/validators/cms/cms.validator');
+    expect(landingConfigSchema.validate({ subcategoriesTitle: 'Vivah' }).error).toBeUndefined();
+    expect(landingConfigSchema.validate({ subcategoriesTitle: '' }).error).toBeUndefined();
+    expect(landingConfigSchema.validate({ subcategoriesTitle: 'x'.repeat(81) }).error).toBeDefined();
+  });
+});

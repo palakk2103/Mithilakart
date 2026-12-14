@@ -29,6 +29,7 @@ import ImageBanner4 from '../../../../assets/TopBanner/ImageBanner4.jpg';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../shared/utils/translateName';
+import { useFlowHome } from '../../utils/flowHome';
 
 const BannerCarousel = () => {
   const { t } = useTranslation();
@@ -156,6 +157,7 @@ const BannerCarousel = () => {
 const MyOrdersPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const flowHome = useFlowHome();
   const { orders, setOrders } = useAccountStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilterSheet, setShowFilterSheet] = useState(false);
@@ -507,7 +509,7 @@ const MyOrdersPage = () => {
                     {searchQuery ? t('orders.noMatch') : t('orders.noRecent')}
                   </p>
                   <button 
-                    onClick={() => navigate('/home')}
+                    onClick={() => navigate(flowHome)}
                     className={`mt-10 ${primaryBg} text-white px-12 py-4 rounded-2xl font-black uppercase tracking-widest text-[12px] shadow-xl ${primaryShadow} active:scale-95 transition-transform`}
                   >
                     {t('auto.startShopping')}

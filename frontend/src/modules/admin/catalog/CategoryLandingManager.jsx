@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, ArrowUp, ArrowDown, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { clearPublicCache } from '../../../shared/api/publicCache';
 
 const idOf = (o) => String(o?._id || o?.id || '');
 const toLocalInput = (d) => (d ? new Date(d).toISOString().slice(0, 16) : '');
@@ -72,6 +73,38 @@ const ScheduleFields = ({ form, setForm }) => (
     </label>
   </div>
 );
+
+// Heading shown above the sub-category tiles on the customer's category page (optional).
+const SubcategoryHeadingField = ({ initial, onSave }) => {
+  const [value, setValue] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const dirty = value.trim() !== initial.trim();
+  return (
+    <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-2" data-testid="subcategory-heading-field">
+      <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
+      <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on this page, for example "Vivah Sub Categories". Leave empty for no heading.</p>
+      <div className="flex gap-2">
+        <input
+          value={value}
+          maxLength={80}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="e.g. Vivah Sub Categories"
+          data-testid="subcategory-heading-input"
+          className="flex-1 border rounded-xl px-4 py-2.5 text-sm font-bold outline-none focus:border-slate-900"
+        />
+        <button
+          type="button"
+          disabled={!dirty || saving}
+          data-testid="subcategory-heading-save"
+          onClick={async () => { setSaving(true); await onSave(value.trim()); setSaving(false); }}
+          className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 flex items-center gap-1.5"
+        >
+          {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
+        </button>
+      </div>
+    </section>
+  );
+};
 
 const CategoryLandingManager = () => {
   const [tab, setTab] = useState('mithilakart');
@@ -358,6 +391,18 @@ const CategoryLandingManager = () => {
               </div>
             ))}
           </section>
+
+          <SubcategoryHeadingField
+            key={`${categoryId}-${landing.subcategoriesTitle || ''}`}
+            initial={landing.subcategoriesTitle || ''}
+            onSave={async (value) => {
+              const { error } = await categoryLandingApi.updateConfig(categoryId, { subcategoriesTitle: value });
+              if (error) return toast.error(error);
+              clearPublicCache();
+              toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading removed');
+              load(categoryId);
+            }}
+          />
 
           {/* Banners */}
           <section className="space-y-3">

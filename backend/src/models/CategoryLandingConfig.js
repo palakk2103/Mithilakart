@@ -7,6 +7,8 @@ const categoryLandingConfigSchema = new mongoose.Schema(
     enabled: { type: Boolean, default: true },
     // e.g. ["banner", "subcategories", "section:<id>", ...]
     blockOrder: { type: [String], default: [] },
+    // Optional heading shown above the sub-category tiles on this category's landing page (blank = none).
+    subcategoriesTitle: { type: String, default: '', trim: true, maxlength: 80 },
   },
   { timestamps: true, collection: 'category_landing_configs' }
 );
