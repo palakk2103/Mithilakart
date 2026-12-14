@@ -4,6 +4,7 @@ import { extractList } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
+import { clearPublicCache } from '../../../shared/api/publicCache';
 import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, ChevronDown, Check, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -172,6 +173,7 @@ const ListingBannerManager = () => {
     const result = editing ? await bannersApi.update(idOf(editing), payload) : await bannersApi.create(payload);
     setSaving(false);
     if (result.error) return toast.error(result.error);
+    clearPublicCache();
     toast.success(editing ? 'Banner updated' : 'Banner added');
     setModal(false);
     load(categoryId);
@@ -179,25 +181,23 @@ const ListingBannerManager = () => {
 
   const toggle = async (banner) => {
     const { error } = await bannersApi.update(idOf(banner), { isActive: banner.isActive === false });
-    if (error) toast.error(error); else load(categoryId);
+    if (error) toast.error(error); else { clearPublicCache(); load(categoryId); }
   };
 
   const remove = async () => {
     const { error } = await bannersApi.delete(idOf(deleteTarget));
     if (error) return toast.error(error);
+    clearPublicCache();
     toast.success('Banner deleted');
     setDeleteTarget(null);
     load(categoryId);
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Listing Page Banners</h1>
-        <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">
-          Banner shown at the top of a sub-category page (the page with the left sidebar). Live after save.
-        </p>
-      </div>
+    <div className="space-y-6" data-testid="listing-banners-panel">
+      <p className="text-xs text-slate-500 font-bold max-w-2xl">
+        Banner shown at the top of a sub-category page (the page with the left sidebar). Live after save.
+      </p>
 
       <div className="inline-flex items-center px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest bg-slate-900 text-white">Mithilak</div>
 

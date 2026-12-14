@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { categoriesApi, bannersApi, categoryLandingApi, productsApi } from '../services/api';
+import { Link } from 'react-router-dom';
+import { categoriesApi, categoryLandingApi, productsApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -20,10 +21,6 @@ const SECTION_TYPES = [
   { id: 'category_products', label: 'All category products (auto)' },
 ];
 
-const EMPTY_BANNER = {
-  title: '', subtitle: '', ctaText: '', linkUrl: '', imageUrl: '', mobileImageUrl: '',
-  sortOrder: 0, isActive: true, startDate: '', endDate: '',
-};
 const EMPTY_SECTION = {
   title: '', subtitle: '', sectionType: 'manual', productLimit: 8, productIds: [],
   imageUrl: '', ctaText: '', ctaLink: '', isActive: true, startDate: '', endDate: '',
@@ -113,10 +110,6 @@ const CategoryLandingManager = () => {
   const [landing, setLanding] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const [bannerModal, setBannerModal] = useState(false);
-  const [bannerEditing, setBannerEditing] = useState(null);
-  const [bannerForm, setBannerForm] = useState(EMPTY_BANNER);
-
   const [sectionModal, setSectionModal] = useState(false);
   const [sectionEditing, setSectionEditing] = useState(null);
   const [sectionForm, setSectionForm] = useState(EMPTY_SECTION);
@@ -191,45 +184,6 @@ const CategoryLandingManager = () => {
     if (error) return toast.error(error);
     toast.success(landing.enabled ? 'Landing page disabled' : 'Landing page enabled');
     load(categoryId);
-  };
-
-  // ── Banners ──────────────────────────────────────────────────
-  const openBanner = (banner = null) => {
-    setBannerEditing(banner);
-    setBannerForm(banner ? {
-      title: banner.title || '', subtitle: banner.subtitle || '', ctaText: banner.ctaText || '',
-      linkUrl: banner.linkUrl || '', imageUrl: banner.imageUrl || '', mobileImageUrl: banner.mobileImageUrl || '',
-      sortOrder: banner.sortOrder ?? 0, isActive: banner.isActive !== false,
-      startDate: banner.startDate || '', endDate: banner.endDate || '',
-    } : { ...EMPTY_BANNER, sortOrder: landing?.banners?.length || 0 });
-    setBannerModal(true);
-  };
-
-  const saveBanner = async () => {
-    if (!bannerForm.title.trim() || !bannerForm.imageUrl.trim()) return toast.error('Title and image are required');
-    setSaving(true);
-    const payload = {
-      ...bannerForm,
-      categoryId,
-      sortOrder: Number(bannerForm.sortOrder) || 0,
-      linkUrl: bannerForm.linkUrl || null,
-      mobileImageUrl: bannerForm.mobileImageUrl || null,
-      startDate: bannerForm.startDate || null,
-      endDate: bannerForm.endDate || null,
-    };
-    const result = bannerEditing
-      ? await bannersApi.update(idOf(bannerEditing), payload)
-      : await bannersApi.create(payload);
-    setSaving(false);
-    if (result.error) return toast.error(result.error);
-    toast.success(bannerEditing ? 'Banner updated' : 'Banner added');
-    setBannerModal(false);
-    load(categoryId);
-  };
-
-  const toggleBanner = async (banner) => {
-    const { error } = await bannersApi.update(idOf(banner), { isActive: banner.isActive === false });
-    if (error) toast.error(error); else load(categoryId);
   };
 
   // ── Sections ─────────────────────────────────────────────────
@@ -313,12 +267,10 @@ const CategoryLandingManager = () => {
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
-    const { kind, item } = deleteTarget;
-    const { error } = kind === 'banner'
-      ? await bannersApi.delete(idOf(item))
-      : await categoryLandingApi.deleteSection(idOf(item));
+    const { item } = deleteTarget;
+    const { error } = await categoryLandingApi.deleteSection(idOf(item));
     if (error) return toast.error(error);
-    toast.success(kind === 'banner' ? 'Banner deleted' : 'Section deleted');
+    toast.success('Section deleted');
     setDeleteTarget(null);
     load(categoryId);
   };
@@ -330,7 +282,7 @@ const CategoryLandingManager = () => {
       <div>
         <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Category Landing Pages</h1>
         <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">
-          MithilaKart main categories — banners, sections and layout order. Live after save.
+          MithilaKart main categories — sections, sub-category heading and layout order (banners are in Banner Manager). Live after save.
         </p>
       </div>
 
@@ -404,32 +356,13 @@ const CategoryLandingManager = () => {
             }}
           />
 
-          {/* Banners */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
+          {/* Banners now live in Banner Manager */}
+          <section className="bg-white border border-slate-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" data-testid="landing-banners-moved">
+            <div>
               <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Banners ({landing.banners.length})</h2>
-              <button onClick={() => openBanner()} className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest"><Plus size={14} /> Add Banner</button>
+              <p className="text-[11px] text-slate-400 font-bold">Add, edit or hide this page's banners in Banner Manager.</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {landing.banners.map((banner) => (
-                <div key={idOf(banner)} className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
-                  <div className="relative h-28 bg-slate-100">
-                    <img src={banner.imageUrl} alt={banner.title} className="w-full h-full object-cover" />
-                    <button onClick={() => toggleBanner(banner)} aria-label="Toggle banner" className={`absolute top-2 right-2 p-1.5 rounded-lg ${banner.isActive !== false ? 'bg-green-500 text-white' : 'bg-slate-400 text-white'}`}>
-                      {banner.isActive !== false ? <Eye size={14} /> : <EyeOff size={14} />}
-                    </button>
-                  </div>
-                  <div className="p-3 space-y-2">
-                    <h3 className="font-black text-sm text-slate-900">{banner.title}</h3>
-                    <div className="flex gap-2">
-                      <button onClick={() => openBanner(banner)} className="flex-1 py-2 bg-slate-50 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1"><Edit2 size={12} /> Edit</button>
-                      <button onClick={() => setDeleteTarget({ kind: 'banner', item: banner })} aria-label="Delete banner" className="p-2 bg-red-50 text-red-500 rounded-lg"><Trash2 size={14} /></button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              {landing.banners.length === 0 && <div className="col-span-full py-8 text-center text-slate-400 text-sm font-bold">No banners — the page simply skips the banner area.</div>}
-            </div>
+            <Link to="/admin/storefront/banners?section=category" className="px-4 py-2 bg-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest">Open Banner Manager</Link>
           </section>
 
           {/* Sections */}
@@ -464,26 +397,6 @@ const CategoryLandingManager = () => {
           </p>
         </>
       )}
-
-      {/* Banner modal */}
-      <Modal isOpen={bannerModal} onClose={() => setBannerModal(false)} title={bannerEditing ? 'Edit Banner' : 'Add Banner'} size="lg">
-        <div className="space-y-3">
-          <input value={bannerForm.title} onChange={(e) => setBannerForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title" className={inputCls} />
-          <input value={bannerForm.subtitle} onChange={(e) => setBannerForm((p) => ({ ...p, subtitle: e.target.value }))} placeholder="Subtitle (optional)" className={inputCls} />
-          <div className="grid grid-cols-2 gap-3">
-            <input value={bannerForm.ctaText} onChange={(e) => setBannerForm((p) => ({ ...p, ctaText: e.target.value }))} placeholder="Button text (optional)" className={inputCls} />
-            <input value={bannerForm.linkUrl} onChange={(e) => setBannerForm((p) => ({ ...p, linkUrl: e.target.value }))} placeholder="Link e.g. /vendor/product-detail/…" className={inputCls} />
-          </div>
-          <ImageField label="Desktop / default image" value={bannerForm.imageUrl} onChange={(v) => setBannerForm((p) => ({ ...p, imageUrl: v }))} />
-          <ImageField label="Mobile image (optional)" value={bannerForm.mobileImageUrl} onChange={(v) => setBannerForm((p) => ({ ...p, mobileImageUrl: v }))} />
-          <ScheduleFields form={bannerForm} setForm={setBannerForm} />
-          <input type="number" value={bannerForm.sortOrder} onChange={(e) => setBannerForm((p) => ({ ...p, sortOrder: e.target.value }))} placeholder="Sort order" className={inputCls} />
-          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={bannerForm.isActive} onChange={(e) => setBannerForm((p) => ({ ...p, isActive: e.target.checked }))} /> Active</label>
-          <button onClick={saveBanner} disabled={saving} className="w-full py-3 bg-blue-600 text-white rounded-xl text-xs font-black uppercase flex items-center justify-center gap-2">
-            {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />} Save Banner
-          </button>
-        </div>
-      </Modal>
 
       {/* Section modal */}
       <Modal isOpen={sectionModal} onClose={() => setSectionModal(false)} title={sectionEditing ? 'Edit Section' : 'Add Section'} size="lg">
@@ -542,7 +455,7 @@ const CategoryLandingManager = () => {
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
         type="delete"
-        message={deleteTarget?.kind === 'banner' ? 'Delete this banner?' : 'Delete this section?'}
+        message="Delete this section?"
       />
     </div>
   );
