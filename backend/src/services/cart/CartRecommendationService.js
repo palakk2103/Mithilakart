@@ -17,6 +17,8 @@ const toIds = (list) => [...new Set((list || []).map(String).filter(isId))];
  * listings, never something already in the cart, no product repeated in two
  * rails, and a rail with nothing to show is left out rather than padded.
  */
+// The cart's "My Wishlist" rail slides through the WHOLE wishlist (same cap as the wishlist page), not just itemsPerRail.
+const WISHLIST_RAIL_MAX = 200;
 const WISHLIST_TAB_ORDER = ['mithilakart', 'quick_shop', 'mithilak', 'groceries_fresh'];
 
 class CartRecommendationService extends BaseService {
@@ -118,12 +120,15 @@ class CartRecommendationService extends BaseService {
     };
   }
 
-  async _railItems(rail, ctx, { dedupe }) {
+  async _railItems(rail, baseCtx, { dedupe }) {
+    // "My Wishlist" is the customer's own list: it must match the wishlist page, so nothing
+    // is dropped for being in another rail, the cart, another tab or out of stock - and it is
+    // not cut to itemsPerRail like the suggestion rails (a copy keeps the other rails' limit).
+    const own = rail.source === 'wishlist';
+    const ctx = own ? { ...baseCtx, limit: WISHLIST_RAIL_MAX } : baseCtx;
     let productIds = await this._source(rail.source, rail, ctx);
     if (!productIds.length && rail.fallbackSource) productIds = await this._source(rail.fallbackSource, rail, ctx);
-    // "My Wishlist" is the customer's own list: it must match the wishlist page, so nothing
-    // is dropped for being in another rail, the cart, another tab or out of stock.
-    const own = rail.source === 'wishlist';
+    if (own && ctx.savedTab) baseCtx.savedTab = ctx.savedTab;
     const wanted = own ? productIds : productIds.filter((id) => !ctx.cart.has(id) && (!dedupe || !ctx.used.has(id)));
     const cards = await this._cards(wanted, ctx, { anyTab: own, keepOutOfStock: own });
     const picked = cards.slice(0, ctx.limit);
