@@ -73,7 +73,7 @@ class CartRecommendationService extends BaseService {
         for (const sub of rail.subTabs) {
           if (!sub || sub.enabled === false) continue;
           // eslint-disable-next-line no-await-in-loop
-          const items = await this._railItems(sub, ctx, { dedupe: false });
+          const items = await this._railItems(sub, ctx, { dedupe: false, tabOnly: true });
           if (items.length) tabs.push({ key: sub.key, title: sub.title, source: sub.source, items });
         }
         if (tabs.length) {
@@ -83,7 +83,7 @@ class CartRecommendationService extends BaseService {
         continue;
       }
       // eslint-disable-next-line no-await-in-loop
-      const items = await this._railItems(rail, ctx, { dedupe: true });
+      const items = await this._railItems(rail, ctx, { dedupe: true, tabOnly: true });
       if (items.length) out.push({ key: rail.key, title: rail.title, source: rail.source, items });
     }
     return { marketplaceTab, rails: out };
@@ -120,7 +120,7 @@ class CartRecommendationService extends BaseService {
     };
   }
 
-  async _railItems(rail, baseCtx, { dedupe }) {
+  async _railItems(rail, baseCtx, { dedupe, tabOnly = false }) {
     // "My Wishlist" is the customer's own list: it must match the wishlist page, so nothing
     // is dropped for being in another rail, the cart, another tab or out of stock - and it is
     // not cut to itemsPerRail like the suggestion rails (a copy keeps the other rails' limit).
@@ -131,7 +131,13 @@ class CartRecommendationService extends BaseService {
     if (own && ctx.savedTab) baseCtx.savedTab = ctx.savedTab;
     const wanted = own ? productIds : productIds.filter((id) => !ctx.cart.has(id) && (!dedupe || !ctx.used.has(id)));
     const cards = await this._cards(wanted, ctx, { anyTab: own, keepOutOfStock: own });
-    const picked = cards.slice(0, ctx.limit);
+    // The cart of a tab lists only the wishlist items sold in THAT tab (the number on that tab's chip of the
+    // wishlist page), each with that tab's own listing/price - so Move to cart goes straight into this cart.
+    // The wishlist page itself (getRail) gets every tab and filters by chip.
+    const forTab = own && tabOnly
+      ? cards.filter((c) => c.listingsByTab && c.listingsByTab[ctx.tab]).map((c) => ({ ...c, ...c.listingsByTab[ctx.tab], marketplaceTab: ctx.tab }))
+      : cards;
+    const picked = forTab.slice(0, ctx.limit);
     if (dedupe && !own) picked.forEach((c) => ctx.used.add(c.productId));
     return picked;
   }
