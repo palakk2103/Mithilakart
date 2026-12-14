@@ -6,12 +6,15 @@ import ElectronicsImg from '../../../assets/products/product04.jpg';
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
+import useTabTheme from '../../../shared/hooks/useTabTheme';
+import SnakeGame from '../components/common/SnakeGame';
 const dateLocale = () => ((i18n.language || 'en').split('-')[0] === 'en' ? 'en-GB' : 'hi-IN');
 
 const OrderConfirmation = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
+  const theme = useTabTheme(); // the snake takes the tab's colour (admin Tab Themes)
 
   const isMithilakFlow = localStorage.getItem('isMithilakFlow') === 'true';
   const isQuickShopFlow = localStorage.getItem('isQuickShopFlow') === 'true';
@@ -72,7 +75,7 @@ const OrderConfirmation = () => {
   });
 
   return (
-    <div className={`min-h-screen flex flex-col items-center justify-center w-full px-4 py-6 overflow-y-auto transition-colors duration-300 ${
+    <div className={`min-h-screen flex flex-col items-center justify-center gap-4 w-full px-4 py-6 overflow-y-auto transition-colors duration-300 ${
       isFreshGroceryFlow ? 'bg-gradient-to-b from-[color:var(--fg-light,#FFF0A0)]/45 via-[#FFFDF3]/95 to-white' : 'bg-[#f0f3f6]'
     }`}>
       {/* Background Texture */}
@@ -136,6 +139,8 @@ const OrderConfirmation = () => {
           </button>
         </div>
       </div>
+
+      <SnakeGame color={theme.primaryHex} title={t('orders.playWhileYouWait', 'Play a quick game while you wait')} />
     </div>
   );
 };
