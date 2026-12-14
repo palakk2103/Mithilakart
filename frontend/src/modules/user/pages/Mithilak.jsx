@@ -27,6 +27,7 @@ import bannerIllustration from '../../../assets/banner_illustration.png';
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import FitLabel from '../../../shared/components/FitLabel';
 import ScrollRow from '../components/vendor/home/ScrollRow';
+import PeekBannerCarousel from '../components/vendor/landing/PeekBannerCarousel';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
 
@@ -337,16 +338,16 @@ const Mithilak = () => {
   const [mithilaCategories, setMithilaCategories] = useState([]);
   const { fetchHomeSections, homeSections, bannersByFlow } = useVendorStore();
   const homeBanners = bannersByFlow.mithilak;
-  const [bannerIndex, setBannerIndex] = useState(0);
   // Header categories (chips) created by admin for the Mithilak tab
   const [headerChips, setHeaderChips] = useState([]);
   const adminBanners = (Array.isArray(homeBanners) ? homeBanners : [])
     .filter((b) => b?.imageUrl || b?.image)
     .map((b, idx) => ({
+      ...b,
       id: b.id || b._id || `banner-${idx}`,
-      image: b.imageUrl || b.image,
+      imageUrl: b.imageUrl || b.image,
       title: b.title || '',
-      link: b.linkUrl || b.link || '',
+      linkUrl: b.linkUrl || b.link || '',
     }));
 
   useEffect(() => {
@@ -356,12 +357,6 @@ const Mithilak = () => {
       setSelectedCategory('You Buy');
     }
   }, [categoryParam]);
-
-  useEffect(() => {
-    if (adminBanners.length <= 1) return undefined;
-    const timer = setInterval(() => setBannerIndex((i) => (i + 1) % adminBanners.length), 3500);
-    return () => clearInterval(timer);
-  }, [adminBanners.length]);
 
   useEffect(() => {
     localStorage.setItem('isMithilakFlow', 'true');
@@ -598,28 +593,12 @@ const Mithilak = () => {
           <div className="px-4 py-5">
             {/* Hero Promotional Banner */}
             {adminBanners.length > 0 ? (
-              <div className="mb-6 relative rounded-2xl overflow-hidden shadow-sm h-[165px] md:h-[300px] bg-[#EAF4F6]">
-                {adminBanners.map((banner, idx) => (
-                  <div
-                    key={banner.id}
-                    onClick={() => banner.link && navigate(banner.link)}
-                    className={`absolute inset-0 transition-opacity duration-500 ${idx === bannerIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'} ${banner.link ? 'cursor-pointer' : ''}`}
-                  >
-                    <img src={banner.image} alt={banner.title} className="w-full h-full object-cover" loading="lazy" decoding="async" onError={handleImageError} />
-                  </div>
-                ))}
-                {adminBanners.length > 1 && (
-                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 z-10">
-                    {adminBanners.map((banner, idx) => (
-                      <button
-                        key={banner.id}
-                        onClick={() => setBannerIndex(idx)}
-                        aria-label={`Banner ${idx + 1}`}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${idx === bannerIndex ? 'w-4 bg-white' : 'w-1.5 bg-white/60'}`}
-                      />
-                    ))}
-                  </div>
-                )}
+              <div className="mb-6" data-testid="mithilak-home-banners">
+                <PeekBannerCarousel
+                  banners={adminBanners}
+                  accent="var(--ml-primary,#207C8A)"
+                  onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+                />
               </div>
             ) : (
               <div className="mb-6 bg-gradient-to-r from-[color:var(--ml-primary,#207C8A)] to-[#5DB6C3] rounded-2xl p-4 text-white relative overflow-hidden shadow-sm flex items-center justify-between h-[165px]">
