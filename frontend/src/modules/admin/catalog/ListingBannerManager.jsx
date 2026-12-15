@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { categoriesApi, bannersApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
-import BannerGroup from './BannerGroup';
+import { BannerBox, AddBannersDialog } from './BannerKit';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
-import { Save, Loader2, Upload, ChevronDown, Check, Search } from 'lucide-react';
+import { Save, Loader2, Upload, ChevronDown, Check, Search, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const idOf = (o) => String(o?._id || o?.id || '');
@@ -99,6 +99,7 @@ const ListingBannerManager = () => {
   const [path, setPath] = useState([]);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
@@ -123,6 +124,19 @@ const ListingBannerManager = () => {
     path.forEach((id) => { const n = nodes.find((x) => idOf(x) === id); if (n) { names.push(n.name); nodes = n.children || []; } });
     return names;
   }, [tree, path]);
+  // Every sub-category and child category of the tab as one list ("Fashion › Men's Wear › Jeans"), for the Add banner dropdown.
+  const flat = useMemo(() => {
+    const out = [];
+    const walk = (nodes, ids, names) => nodes.forEach((n) => {
+      const nextIds = [...ids, idOf(n)]; const nextNames = [...names, n.name];
+      if (nextIds.length >= 2) out.push({ id: idOf(n), ids: nextIds, label: nextNames.join(' › ') });
+      walk(n.children || [], nextIds, nextNames);
+    });
+    walk(tree, [], []);
+    return out;
+  }, [tree]);
+  const pickFlat = (id) => { const f = flat.find((x) => x.id === id); if (f) setPath(f.ids); };
+  const openAdd = () => { if (!categoryId && flat.length) setPath(flat[0].ids); setAddOpen(true); };
   const pickLevel = (i, id) => setPath((p) => (id ? [...p.slice(0, i), id] : p.slice(0, i)));
 
   // The chosen tab's own categories (the public tree already applies per-tab visibility).
@@ -145,9 +159,9 @@ const ListingBannerManager = () => {
     setBanners([]);
   };
 
-  const load = useCallback(async (id) => {
+  const load = useCallback(async (id, silent = false) => {
     if (!id) { setBanners([]); return; }
-    setLoading(true);
+    if (!silent) setLoading(true);
     const { data, error } = await bannersApi.getAll({ categoryId: id, placement: 'listing' });
     if (error) { toast.error(error); setBanners([]); } else { setBanners(extractList(data)); }
     setLoading(false);
@@ -235,23 +249,43 @@ const ListingBannerManager = () => {
       </p>
       {!categoryId && <p className="text-sm font-bold text-slate-400">Choose a sub-category to manage its banners.</p>}
 
+      <div className="flex justify-end">
+        <button onClick={openAdd} disabled={!flat.length} data-testid="listing-add-banner" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40">
+          <Plus size={14} /> Add banner
+        </button>
+      </div>
+
       {loading && <div className="flex justify-center py-12 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>}
 
       {!loading && categoryId && (
-        <BannerGroup
-          key={categoryId}
+        <BannerBox
           testId="listing-group"
           title={`${pathNames[pathNames.length - 1] || 'Sub-category'} — banners`}
-          hint="Shown only on this exact category. All banners are shown together in the shape you pick."
+          hint="Shown only on this exact category."
           banners={banners}
           defaultRatio="16:9"
-          makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || null, categoryId, placement: 'listing', sortOrder: order, isActive: true })}
-          onChanged={() => load(categoryId)}
+          onChanged={() => load(categoryId, true)}
           onEdit={open}
-          linkPlaceholder="Link when tapped (optional) e.g. /mithilak/c/…"
         />
       )}
       {tree.length > 0 && levels.length === 0 && <div className="text-sm text-slate-400 font-bold">No sub-categories found for this tab.</div>}
+
+      <AddBannersDialog
+        testId="listing-add"
+        isOpen={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add banner — sub-category page"
+        targetLabel="Which category?"
+        targetOptions={flat.map((f) => ({ value: f.id, label: f.label }))}
+        targetValue={categoryId}
+        onTargetChange={pickFlat}
+        loading={loading}
+        banners={banners}
+        defaultRatio="16:9"
+        makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || null, categoryId, placement: 'listing', sortOrder: order, isActive: true })}
+        onChanged={() => load(categoryId, true)}
+        linkPlaceholder="Link when tapped (optional) e.g. /mithilak/c/…"
+      />
 
       <Modal isOpen={modal} onClose={() => setModal(false)} title="Edit Banner" size="lg">
         <div className="space-y-3">
