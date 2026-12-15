@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { groupRatio } from '../../../../shared/utils/bannerRatio';
+import PeekBannerCarousel from './landing/PeekBannerCarousel';
 import { tName } from '../../../../shared/utils/translateName';
 
 const FALLBACK_IMAGE = '/hero_banner.png';
@@ -14,6 +17,7 @@ const slideClasses = (idx, currentIndex, prevIndex, leftShift, rightShift) => {
 
 const BannerCarousel = ({ banners = [] }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState(-1);
   const [isHovered, setIsHovered] = useState(false);
@@ -76,6 +80,20 @@ const BannerCarousel = ({ banners = [] }) => {
   }, [nextSlide, totalBanners, isHovered, banners, currentIndex]);
 
   if (!banners || totalBanners === 0) return null;
+
+  // The admin chose a shape (3:4, 16:9 ...) for this set of banners: show them in exactly that shape.
+  // Without a chosen shape the original hero layout below is used.
+  if (groupRatio(banners)) {
+    return (
+      <div data-testid="home-ratio-banners">
+        <PeekBannerCarousel
+          banners={banners.map((b) => ({ ...b, imageUrl: b.imageUrl || b.image, linkUrl: b.linkUrl || b.link }))}
+          accent="#3E5A44"
+          onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div 

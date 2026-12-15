@@ -1,6 +1,6 @@
 const Joi = require('joi');
 const { objectIdSchema } = require('../common.validator');
-const { COMMERCE_FLOW_VALUES, HOME_SECTION_KEYS, UPLOAD_CONTEXTS, HEADER_CHIP_ICON_KEYS } = require('../../constants/catalog');
+const { COMMERCE_FLOW_VALUES, BANNER_ASPECT_RATIOS, HOME_SECTION_KEYS, UPLOAD_CONTEXTS, HEADER_CHIP_ICON_KEYS } = require('../../constants/catalog');
 
 const mediaUrlSchema = Joi.string().trim().custom((value, helpers) => {
   if (!value) return value;
@@ -20,6 +20,7 @@ const bannerSchema = Joi.object({
   ctaText: Joi.string().trim().max(40).optional().allow(''),
   commerceFlow: Joi.string().valid(...COMMERCE_FLOW_VALUES).optional(),
   placement: Joi.string().valid('home', 'cart', 'listing', 'tab_top').optional(),
+  aspectRatio: Joi.string().valid(...BANNER_ASPECT_RATIOS).optional().allow(null, ''),
   startDate: Joi.date().iso().optional().allow(null),
   endDate: Joi.date().iso().optional().allow(null),
   sortOrder: Joi.number().integer().min(0).optional(),

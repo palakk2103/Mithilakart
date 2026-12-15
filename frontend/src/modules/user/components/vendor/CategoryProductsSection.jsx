@@ -649,6 +649,20 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
         />
       )}
 
+      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Sub-category Page).
+          ONE slot, in the same place as the category's main banners (above the sub-category row). Picking a
+          sub-category (Men's Wear) swaps in its banners; picking a child (Jeans) swaps in the child's banners
+          (or the parent's when the child has none). Position never moves, only the banners change. */}
+      {getCurrentMarketplaceTab() === 'mithilakart' && selectedSubcategory && (activeChildSub?.id || activeParentSub?.id) && (
+        <ListingBannerSlider
+          className="mb-5"
+          accent={tabTheme.primaryHex}
+          categoryId={activeChildSub?.id || activeParentSub?.id}
+          fallbackCategoryId={activeChildSub?.id ? activeParentSub?.id : null}
+          onOpen={openBannerLink}
+        />
+      )}
+
       {/* ── SECTION 1: Subcategories Horizontal Row (100% Dynamic & Clickable) ── */}
       {subcategoriesToDisplay.length > 0 && (
         <div className="mb-6">
@@ -730,20 +744,6 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             })}
           </ScrollRow>
         </div>
-      )}
-
-      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Sub-category Page).
-          1) The picked sub-category's (e.g. Men's Wear) banner sits right under the sub-category row, ABOVE the "Collections" child strip,
-             and stays there when a child (e.g. Jeans) is picked.
-          2) The picked child's own banner (e.g. Jeans) is shown BELOW the Collections strip (see SECTION 2).
-          Each shows only its exact category's own banners (no parent fallback). */}
-      {getCurrentMarketplaceTab() === 'mithilakart' && activeParentSub?.id && (
-        <ListingBannerSlider
-          className="mb-5"
-          accent={tabTheme.primaryHex}
-          categoryId={activeParentSub.id}
-          onOpen={openBannerLink}
-        />
       )}
 
       {/* ── SECTION 1B: Secondary / Nested Subcategories Strip (e.g. Men's Wear -> Casual Shirts, Jeans, Denim, Festive, etc.) ── */}
@@ -863,16 +863,6 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           part="after"
           onNavigate={navigate}
           renderProduct={renderLandingProduct}
-        />
-      )}
-
-      {/* Picked child category's own banner (e.g. Jeans): under the Collections strip, above the heading + sort/filters. */}
-      {getCurrentMarketplaceTab() === 'mithilakart' && activeChildSub?.id && (
-        <ListingBannerSlider
-          className="mb-5"
-          accent={tabTheme.primaryHex}
-          categoryId={activeChildSub.id}
-          onOpen={openBannerLink}
         />
       )}
 

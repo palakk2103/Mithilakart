@@ -64,6 +64,7 @@ class StorefrontService extends BaseService {
             originalTitle: banner.title,
             imageUrl: banner.imageUrl,
             mobileImageUrl: banner.mobileImageUrl || null,
+            aspectRatio: banner.aspectRatio || null,
             subtitle: banner.subtitle || null,
             ctaText: banner.ctaText || null,
             linkUrl: banner.linkUrl,
@@ -146,6 +147,7 @@ class StorefrontService extends BaseService {
       title: b.title,
       imageUrl: b.imageUrl,
       mobileImageUrl: b.mobileImageUrl || null,
+      aspectRatio: b.aspectRatio || null,
       linkUrl: b.linkUrl || null,
     }));
   }
@@ -180,6 +182,7 @@ class StorefrontService extends BaseService {
       title: banner.title,
       imageUrl: banner.imageUrl,
       mobileImageUrl: banner.mobileImageUrl || null,
+      aspectRatio: banner.aspectRatio || null,
       linkUrl: banner.linkUrl,
       commerceFlow: banner.commerceFlow,
       sortOrder: banner.sortOrder,

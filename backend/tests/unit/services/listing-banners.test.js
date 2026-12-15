@@ -55,6 +55,31 @@ describe('listing page banners', () => {
     ]) };
     const out = await svc.getCategoryListingBanners(SUB);
     expect(svc.bannerRepository.findActive).toHaveBeenCalledWith({ categoryId: SUB, placement: 'listing' }, { sort: { sortOrder: 1 } });
-    expect(out).toEqual([{ id: 'x1', title: 'One', imageUrl: '/u/1.png', mobileImageUrl: null, linkUrl: null }]);
+    expect(out).toEqual([{ id: 'x1', title: 'One', imageUrl: '/u/1.png', mobileImageUrl: null, aspectRatio: null, linkUrl: null }]);
+  });
+});
+
+describe('banner aspect ratio', () => {
+  it('validator accepts the offered shapes, null and empty, and rejects others', () => {
+    const base = { title: 'Ratio test', imageUrl: '/uploads/a.png' };
+    ['3:4', '16:9', '4:3', '1:1', '2:1', '4:1'].forEach((r) => expect(bannerSchema.validate({ ...base, aspectRatio: r }).error).toBeUndefined());
+    expect(bannerSchema.validate({ ...base, aspectRatio: null }).error).toBeUndefined();
+    expect(bannerSchema.validate({ ...base, aspectRatio: '' }).error).toBeUndefined();
+    expect(bannerSchema.validate({ ...base, aspectRatio: '7:5' }).error).toBeDefined();
+  });
+
+  it('an empty ratio is stored as null (section default)', async () => {
+    const svc = makeCms();
+    await expect(svc._prepareBannerPayload({ aspectRatio: '' })).resolves.toMatchObject({ aspectRatio: null });
+    await expect(svc._prepareBannerPayload({ aspectRatio: '16:9' })).resolves.toMatchObject({ aspectRatio: '16:9' });
+  });
+
+  it('storefront banner payloads carry the ratio', async () => {
+    const svc = Object.create(StorefrontService.prototype);
+    svc.bannerRepository = { findActive: jest.fn(async () => [{ _id: 'x1', title: 'One', imageUrl: '/u/1.png', aspectRatio: '3:4', commerceFlow: 'mithilak', sortOrder: 0 }]) };
+    const home = await svc.getBanners('mithilak', 'home');
+    expect(home[0].aspectRatio).toBe('3:4');
+    const listing = await svc.getCategoryListingBanners(SUB);
+    expect(listing[0].aspectRatio).toBe('3:4');
   });
 });

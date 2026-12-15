@@ -121,6 +121,7 @@ class CategoryLandingService extends BaseService {
           subtitle: b.subtitle || '',
           imageUrl: b.imageUrl,
           mobileImageUrl: b.mobileImageUrl || null,
+          aspectRatio: b.aspectRatio || null,
           linkUrl: b.linkUrl || null,
           ctaText: b.ctaText || '',
         })),

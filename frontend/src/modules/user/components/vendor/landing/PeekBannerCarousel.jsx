@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getImageUrl, handleImageError } from '../../../../../shared/utils/imageUtils';
+import { groupRatio, isPortraitRatio, ratioCss } from '../../../../../shared/utils/bannerRatio';
+import BannerStrip from './BannerStrip';
 
 const AUTOPLAY_MS = 4500;
 const isWide = () => typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches;
@@ -108,6 +110,9 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
   }, [count, active, goTo, nudge]);
 
   if (!count) return null;
+  // The admin picked a landscape / square shape for this set: show it as a strip in that shape instead of portrait cards.
+  const ratio = groupRatio(banners);
+  if (ratio && !isPortraitRatio(ratio)) return <BannerStrip banners={banners} onOpen={onOpen} accent={accent} ratio={ratio} />;
   const single = count === 1;
 
   return (
@@ -137,7 +142,8 @@ const PeekBannerCarousel = ({ banners = [], onOpen, accent = '#3E5A44' }) => {
               tabIndex={clickable ? 0 : undefined}
               onClick={() => clickable && onOpen?.(b.linkUrl)}
               onKeyDown={(e) => { if (clickable && e.key === 'Enter') onOpen?.(b.linkUrl); }}
-              className={`relative flex-shrink-0 snap-center md:snap-start aspect-[3/4] overflow-hidden rounded-[18px] bg-slate-100 border border-black/5 shadow-sm ${
+              style={{ aspectRatio: ratioCss(ratio || '3:4') }}
+              className={`relative flex-shrink-0 snap-center md:snap-start overflow-hidden rounded-[18px] bg-slate-100 border border-black/5 shadow-sm ${
                 single
                   ? 'w-[80%] mx-auto md:w-[300px]'
                   : 'w-[58%] sm:w-[38%] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-2.25rem)/4)] xl:w-[calc((100%-3rem)/5)]'

@@ -68,6 +68,7 @@ class CmsService extends BaseService {
       throw AppError.validation('A listing banner needs a category');
     }
     if ('mobileImageUrl' in payload && !payload.mobileImageUrl) payload.mobileImageUrl = null;
+    if ('aspectRatio' in payload && !payload.aspectRatio) payload.aspectRatio = null;
     return payload;
   }
 

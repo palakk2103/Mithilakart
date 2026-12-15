@@ -535,6 +535,8 @@ export const mapHomeBanners = (banners, fallback = []) => {
       image: b.imageUrl || b.image || b.mobileImageUrl || '/Gemini_Generated_Image_pxcb6vpxcb6vpxcb.png',
       title: b.title || b.name || 'Mithilakart Special',
       link: b.linkUrl || b.link || b.actionUrl || '',
+      aspectRatio: b.aspectRatio || null,
+      mobileImageUrl: b.mobileImageUrl || null,
     }));
   }
   if (Array.isArray(fallback) && fallback.length > 0) {

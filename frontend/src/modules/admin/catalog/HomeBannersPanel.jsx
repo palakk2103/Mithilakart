@@ -2,10 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { bannersApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
-import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
-import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload } from 'lucide-react';
+import BannerGroup from './BannerGroup';
+import { Save, Loader2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const COMMERCE_FLOWS = [
@@ -34,7 +34,6 @@ const HomeBannersPanel = () => {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const loadBanners = useCallback(async () => {
     setLoading(true);
@@ -50,16 +49,16 @@ const HomeBannersPanel = () => {
 
   useEffect(() => { loadBanners(); }, [loadBanners]);
 
-  const flowBanners = banners
-    // Category-page and listing-page banners have their own sections in Banner Manager.
-    .filter((b) => !b.categoryId && (b.commerceFlow || 'standard') === activeFlow)
-    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-
-  const openCreate = () => {
-    setEditing(null);
-    setForm({ ...EMPTY, commerceFlow: activeFlow, sortOrder: flowBanners.length });
-    setModalOpen(true);
-  };
+  // Category-page and listing-page banners have their own sections in Banner Manager.
+  const flowBanners = banners.filter((b) => !b.categoryId && (b.commerceFlow || 'standard') === activeFlow);
+  const flowLabel = COMMERCE_FLOWS.find((f) => f.id === activeFlow)?.label || '';
+  const isTopFlow = ['quick_shop', 'fresh_grocery'].includes(activeFlow);
+  const GROUPS = [
+    { id: 'home', title: `${flowLabel} — Home slider`, hint: `Banners at the top of the ${flowLabel} home page.`, defaultRatio: activeFlow === 'mithilak' ? '3:4' : null, defaultLabel: 'Original home layout' },
+    { id: 'cart', title: `${flowLabel} — Cart page slider`, hint: `Banners at the top of the cart when the ${flowLabel} cart is open.`, defaultRatio: '4:1', defaultLabel: 'Slim strip' },
+    ...(isTopFlow ? [{ id: 'tab_top', title: `${flowLabel} — Top banner`, hint: 'Very top of the page, above everything else.', defaultRatio: '3:4', defaultLabel: 'Portrait' }] : []),
+  ];
+  const inGroup = (id) => flowBanners.filter((b) => (b.placement || 'home') === id || (id === 'home' && b.placement === 'listing'));
 
   const openEdit = (banner) => {
     setEditing(banner);
@@ -97,55 +96,24 @@ const HomeBannersPanel = () => {
     }
     setSaving(true);
     const payload = { ...form, sortOrder: Number(form.sortOrder) || 0 };
-    const result = editing
-      ? await bannersApi.update(editing._id || editing.id, payload)
-      : await bannersApi.create(payload);
+    const result = await bannersApi.update(editing._id || editing.id, payload);
     setSaving(false);
     if (result.error) {
       toast.error(result.error);
       return;
     }
     clearPublicCache(); // storefront tabs opened in this browser must show the edit right away
-    toast.success(editing ? 'Banner updated' : 'Banner created');
+    toast.success('Banner updated');
     setModalOpen(false);
     loadBanners();
-  };
-
-  const toggleActive = async (banner) => {
-    const id = banner._id || banner.id;
-    const hiding = banner.isActive !== false;
-    // One mis-click here silently took every home banner off the storefront — ask first.
-    if (hiding && !window.confirm(`Hide "${banner.title}" from the storefront?`)) return;
-    const { error } = await bannersApi.update(id, { isActive: !hiding });
-    if (error) toast.error(error);
-    else {
-      clearPublicCache();
-      toast.success(hiding ? 'Banner hidden' : 'Banner is live again');
-      loadBanners();
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    const { error } = await bannersApi.delete(deleteTarget._id || deleteTarget.id);
-    if (error) toast.error(error);
-    else {
-      clearPublicCache();
-      toast.success('Banner deleted');
-      setDeleteTarget(null);
-      loadBanners();
-    }
   };
 
   return (
     <div className="space-y-6" data-testid="home-banners-panel">
       <div className="flex flex-wrap justify-between gap-4 items-center">
         <p className="text-xs text-slate-500 font-bold max-w-2xl">
-          Home page carousels, cart page carousels and the Quick Shop / Fresh Grocery top banners for each tab. Live after save.
+          Pick a tab, then manage each of its banner boxes: all banners of a box are shown together, and you pick one shape (3:4, 16:9 …) for the whole box. Live after save.
         </p>
-        <button onClick={openCreate} data-testid="home-add-banner" className="flex items-center gap-2 px-5 py-2.5 bg-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest">
-          <Plus size={14} /> Add Banner
-        </button>
       </div>
 
       <div className="flex gap-2 flex-wrap">
@@ -171,43 +139,26 @@ const HomeBannersPanel = () => {
       {loading ? (
         <div className="flex justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {flowBanners.map((banner) => (
-            <div key={banner._id || banner.id} className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
-              <div className="relative h-32 bg-slate-100">
-                <img src={banner.imageUrl} alt={banner.title} className="w-full h-full object-cover" />
-                {banner.isActive === false && (
-                  <span className="absolute top-2 left-2 px-2 py-1 rounded-lg bg-slate-800/80 text-white text-[9px] font-black uppercase tracking-widest">Hidden</span>
-                )}
-                <button
-                  onClick={() => toggleActive(banner)}
-                  title={banner.isActive !== false ? 'Live — click to hide' : 'Hidden — click to show'}
-                  className={`absolute top-2 right-2 p-1.5 rounded-lg ${banner.isActive !== false ? 'bg-green-500 text-white' : 'bg-slate-400 text-white'}`}
-                >
-                  {banner.isActive !== false ? <Eye size={14} /> : <EyeOff size={14} />}
-                </button>
-              </div>
-              <div className="p-4 space-y-2">
-                <h3 className="font-black text-sm text-slate-900 flex items-center gap-2">{banner.title}{banner.placement === 'cart' && <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-black uppercase">Cart</span>}{banner.placement === 'tab_top' && <span className="px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[9px] font-black uppercase">Top banner</span>}</h3>
-                <p className="text-[10px] text-slate-400 truncate">{banner.linkUrl || '—'}</p>
-                <div className="flex gap-2 pt-2">
-                  <button onClick={() => openEdit(banner)} className="flex-1 py-2 bg-slate-50 rounded-lg text-[10px] font-black uppercase flex items-center justify-center gap-1">
-                    <Edit2 size={12} /> Edit
-                  </button>
-                  <button onClick={() => setDeleteTarget(banner)} className="p-2 bg-red-50 text-red-500 rounded-lg">
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            </div>
+        <div className="space-y-5">
+          {GROUPS.map((g) => (
+            <BannerGroup
+              key={`${activeFlow}-${g.id}`}
+              testId={`home-group-${g.id}`}
+              title={g.title}
+              hint={g.hint}
+              banners={inGroup(g.id)}
+              defaultRatio={g.defaultRatio}
+              defaultLabel={g.defaultLabel}
+              confirmHide
+              makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || '/vendor/home', commerceFlow: activeFlow, placement: g.id, sortOrder: order, isActive: true })}
+              onChanged={loadBanners}
+              onEdit={openEdit}
+            />
           ))}
-          {flowBanners.length === 0 && (
-            <div className="col-span-full py-12 text-center text-slate-400 text-sm font-bold">No banners for this flow yet</div>
-          )}
         </div>
       )}
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Banner' : 'Create Banner'} size="lg">
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Edit Banner" size="lg">
         <div className="space-y-4">
           <input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} placeholder="Banner title" className="w-full border rounded-xl px-4 py-3 text-sm font-bold outline-none" />
           <input value={form.linkUrl} onChange={(e) => setForm((p) => ({ ...p, linkUrl: e.target.value }))} placeholder="Link URL e.g. /vendor/home" className="w-full border rounded-xl px-4 py-3 text-sm font-bold outline-none" />
@@ -246,7 +197,6 @@ const HomeBannersPanel = () => {
         </div>
       </Modal>
 
-      <ConfirmDialog isOpen={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} onConfirm={handleDelete} type="delete" message="Delete this banner?" />
     </div>
   );
 };

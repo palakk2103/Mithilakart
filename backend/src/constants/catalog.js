@@ -7,6 +7,9 @@ const COMMERCE_FLOWS = {
 
 const COMMERCE_FLOW_VALUES = Object.values(COMMERCE_FLOWS);
 
+// Shapes the admin can pick for a set of banners (width:height). null on a banner = the section's built-in layout.
+const BANNER_ASPECT_RATIOS = ['3:4', '16:9', '4:3', '1:1', '2:1', '4:1'];
+
 const PRODUCT_STATUS = {
   PENDING: 'pending',
   APPROVED: 'approved',
@@ -100,6 +103,7 @@ const HEADER_CHIP_ICON_KEYS = [
 module.exports = {
   COMMERCE_FLOWS,
   COMMERCE_FLOW_VALUES,
+  BANNER_ASPECT_RATIOS,
   PRODUCT_STATUS,
   PRODUCT_STATUS_VALUES,
   HOME_SECTION_KEYS,
