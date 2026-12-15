@@ -731,6 +731,18 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
         </div>
       )}
 
+      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Sub-category Page) of the picked sub-category / child category.
+          Shown right under the sub-category row and ABOVE the "Collections" child strip. Only that exact category's own banners
+          show (a child without its own banner shows none). */}
+      {getCurrentMarketplaceTab() === 'mithilakart' && (activeChildSub?.id || activeParentSub?.id) && (
+        <ListingBannerSlider
+          className="mb-5"
+          accent={tabTheme.primaryHex}
+          categoryId={activeChildSub?.id || activeParentSub?.id}
+          onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+        />
+      )}
+
       {/* ── SECTION 1B: Secondary / Nested Subcategories Strip (e.g. Men's Wear -> Casual Shirts, Jeans, Denim, Festive, etc.) ── */}
       {activeParentSub && Array.isArray(activeParentSub.children) && activeParentSub.children.length > 0 && (
         <div ref={childStripRef} className="mb-6 bg-[#FAF9F5] border border-[#EADCC9]/80 rounded-2xl p-3 shadow-xs">
@@ -848,17 +860,6 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           part="after"
           onNavigate={navigate}
           renderProduct={renderLandingProduct}
-        />
-      )}
-
-      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Listing Page) of the picked sub-category / child category.
-          Only that exact category's own banners show (a child without its own banner shows none). */}
-      {getCurrentMarketplaceTab() === 'mithilakart' && (activeChildSub?.id || activeParentSub?.id) && (
-        <ListingBannerSlider
-          className="mb-5"
-          accent={tabTheme.primaryHex}
-          categoryId={activeChildSub?.id || activeParentSub?.id}
-          onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
         />
       )}
 
