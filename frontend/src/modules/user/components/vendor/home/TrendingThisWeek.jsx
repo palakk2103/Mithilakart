@@ -1,10 +1,10 @@
 import React, { useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useVendorStore from '../../../../../store/useVendorStore';
-import { handleImageError, getProductImage } from '../../../../../shared/utils/imageUtils';
+import { getProductImage } from '../../../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
-import AddToCartButton from '../../common/AddToCartButton';
 import { useLanguage } from '../../../../../shared/context/LanguageContext';
+import SectionProductRow from './SectionProductRow';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
 
 const HeaderFlower = ({ isMithilak }) => (
@@ -26,33 +26,6 @@ const ViewAllIcon = ({ isMithilak }) => (
   <svg width="9" height="9" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="inline-block ml-0.5 align-middle">
     <path d="M6 4L14 12L6 20" stroke={isMithilak ? "#207C8A" : "#4B6C36"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     <path d="M13 4L21 12L13 20" stroke={isMithilak ? "#207C8A" : "#4B6C36"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.6" />
-  </svg>
-);
-
-const CardFlowerGarland = ({ isMithilak }) => (
-  <svg viewBox="0 0 120 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="my-0.5 select-none w-[52px] min-[375px]:w-[62px] md:w-[75px] h-auto">
-    <path d="M60 12 C48 15, 34 16, 22 11" stroke={isMithilak ? "#207C8A" : "#4B6C36"} strokeWidth="1.5" strokeLinecap="round" fill="none" />
-    <path d="M48 13.5 C46.5 10.5, 42.5 10.5, 41 13" fill={isMithilak ? "#207C8A" : "#4B6C36"} />
-    <path d="M36 12.5 C34.5 9.5, 30.5 9.5, 29 12" fill={isMithilak ? "#207C8A" : "#4B6C36"} />
-    <path d="M60 12 C72 15, 86 16, 98 11" stroke={isMithilak ? "#207C8A" : "#4B6C36"} strokeWidth="1.5" strokeLinecap="round" fill="none" />
-    <path d="M72 13.5 C73.5 10.5, 77.5 10.5, 79 13" fill={isMithilak ? "#207C8A" : "#4B6C36"} />
-    <path d="M84 12.5 C85.5 9.5, 89.5 9.5, 91 12" fill={isMithilak ? "#207C8A" : "#4B6C36"} />
-    <circle cx="43" cy="15" r="1.5" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="31" cy="14.5" r="1.5" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="77" cy="15" r="1.5" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="89" cy="14.5" r="1.5" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="60" cy="12" r="3.5" fill={isMithilak ? "#207C8A" : "#E67E22"} />
-    <circle cx="60" cy="5.5" r="2.2" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="60" cy="18.5" r="2.2" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="53.5" cy="12" r="2.2" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-    <circle cx="66.5" cy="12" r="2.2" fill={isMithilak ? "#5DB6C3" : "#D35400"} />
-  </svg>
-);
-
-const ViewStoreDivider = ({ isMithilak }) => (
-  <svg viewBox="0 0 24 6" fill="none" xmlns="http://www.w3.org/2000/svg" className="opacity-50 mt-0.5 w-[12px] md:w-[15px] h-auto">
-    <path d="M2 3H9M15 3H22" stroke={isMithilak ? "#5DB6C3" : "#E67E22"} strokeWidth="1" strokeLinecap="round" />
-    <circle cx="12" cy="3" r="1.5" fill={isMithilak ? "#207C8A" : "#4B6C36"} />
   </svg>
 );
 
@@ -145,64 +118,13 @@ const TrendingThisWeek = ({ theme, maxItems }) => {
           </button>
         </div>
 
-        <div className={`flex overflow-x-auto no-scrollbar pb-1 ${isMithilak ? 'gap-2.5 md:gap-3.5' : 'gap-2'}`}>
-          {trendingItems.map((item) => (
-            <div
-              key={item.id}
-              onClick={() => handleProductClick(item)}
-              className={`relative flex-shrink-0 flex flex-col items-center cursor-pointer transition-all duration-300 group ${
-                isMithilak
-                  ? 'w-[126px] min-[375px]:w-[136px] md:w-[168px] bg-gradient-to-b from-white to-[#F2FAFB] rounded-t-[75px] md:rounded-t-[90px] rounded-b-[16px] md:rounded-b-[20px] px-3 pb-2 pt-7 md:px-3 md:pt-9 border border-[#BCE3E8] shadow-[0_3px_10px_rgba(32,124,138,0.12)] hover:border-[color:var(--ml-primary,#207C8A)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(32,124,138,0.22)]'
-                  : 'w-[126px] min-[375px]:w-[136px] md:w-[168px] bg-gradient-to-b from-white to-[#FCF7EE] rounded-t-[75px] md:rounded-t-[90px] rounded-b-[16px] md:rounded-b-[20px] px-3 pb-2 pt-7 md:px-3 md:pt-9 border border-[#F1E1CE] shadow-[0_3px_10px_rgba(211,84,0,0.10)] hover:border-[#E5D2BA] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(211,84,0,0.18)]'
-              }`}
-            >
-              <span className={`font-black text-center mb-1 transition-colors duration-200 line-clamp-2 w-full leading-snug break-words ${
-                isMithilak
-                  ? 'text-[11px] md:text-[13px] min-h-[30px] md:min-h-[36px] px-1 text-[#0F3D45] group-hover:text-[color:var(--ml-primary,#207C8A)]'
-                  : 'text-[11px] md:text-[13px] min-h-[30px] md:min-h-[36px] px-1 text-[#3C2415] group-hover:text-[#D35400]'
-              }`}>
-                {item.name}
-              </span>
-
-              <div className={`relative aspect-[1/1.25] flex items-center justify-center mb-0.5 ${
-                isMithilak ? 'w-[70px] min-[375px]:w-[76px] md:w-[100px]' : 'w-[70px] min-[375px]:w-[76px] md:w-[100px]'
-              }`}>
-                <svg className="absolute inset-0 w-full h-full pointer-events-none select-none" viewBox="0 0 100 125">
-                  <ellipse cx="50" cy="62.5" rx="45" ry="56" fill="none" stroke={isMithilak ? "#207C8A" : "#D35400"} strokeWidth="1.2" strokeDasharray="2, 5" />
-                  <ellipse cx="50" cy="62.5" rx="41" ry="51" fill="none" stroke={isMithilak ? "#5DB6C3" : "#7A5A44"} strokeWidth="0.8" strokeDasharray="1, 3.5" />
-                </svg>
-
-                <div className={`w-[76%] h-[82%] rounded-[50%/50%] overflow-hidden bg-white flex items-center justify-center p-1 shadow-inner group-hover:scale-102 transition-transform duration-300 border ${
-                  isMithilak ? 'border-[#BCE3E8]/40' : 'border-[#F3E3CD]/30'
-                }`}>
-                  <img
-                    src={item.img}
-                    alt={item.name}
-                    className="w-full h-full object-contain mix-blend-multiply rounded-[50%/50%]"
-                    loading="lazy"
-                    onError={handleImageError}
-                  />
-                </div>
-              </div>
-
-              <CardFlowerGarland isMithilak={isMithilak} />
-
-              <span className={`font-black uppercase transition-colors duration-200 ${
-                isMithilak
-                  ? 'text-[9px] md:text-[11px] tracking-wider mt-0.5 text-[color:var(--ml-primary,#207C8A)] group-hover:text-[#165A64]'
-                  : 'text-[9px] md:text-[11px] tracking-wider mt-0.5 text-[#4B6C36] group-hover:text-[#D35400]'
-              }`}>
-                {item.price ? `₹${item.price}` : t('product.viewProduct', { defaultValue: t('auto.viewProduct') })}
-              </span>
-              {item.price > 0 && (
-                <div className="w-full mt-1 px-0.5">
-                  <AddToCartButton product={item} className={isMithilak ? '!py-1 !text-[11px] md:!text-[12px] !font-bold' : '!py-1 !text-[11px] md:!text-[12px] !font-bold'} />
-                </div>
-              )}
-              <ViewStoreDivider isMithilak={isMithilak} />
-            </div>
-          ))}
-        </div>
+        <SectionProductRow
+          testId="trending-card"
+          items={trendingItems}
+          getTitle={(i) => i.name}
+          variant={isMithilak ? 'mithilak' : 'default'}
+          onOpen={handleProductClick}
+        />
       </div>
     </div>
   );
