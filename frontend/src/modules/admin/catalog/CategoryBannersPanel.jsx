@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback } from 'react';
 import { categoriesApi, bannersApi, categoryLandingApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
-import BannerGroup from './BannerGroup';
+import { BannerBox, AddBannersDialog } from './BannerKit';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
-import { Save, Loader2, Upload } from 'lucide-react';
+import { Save, Loader2, Upload, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 // Banners shown at the top of a main-category page (Mithilakart / Mithilak tabs).
@@ -57,6 +57,7 @@ const CategoryBannersPanel = () => {
   const [categoryId, setCategoryId] = useState('');
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const [modal, setModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -79,9 +80,9 @@ const CategoryBannersPanel = () => {
     return () => { cancelled = true; };
   }, [tab]);
 
-  const load = useCallback(async (id) => {
+  const load = useCallback(async (id, silent = false) => {
     if (!id) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     const { data, error } = await categoryLandingApi.get(id);
     if (error) {
       toast.error(error);
@@ -162,22 +163,42 @@ const CategoryBannersPanel = () => {
         {categories.length === 0 && <span className="text-sm text-slate-400 font-bold">No main categories yet — create one in Categories first.</span>}
       </div>
 
+      <div className="flex justify-end">
+        <button onClick={() => setAddOpen(true)} disabled={!categoryId} data-testid="category-add-banner" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40">
+          <Plus size={14} /> Add banner
+        </button>
+      </div>
+
       {loading && <div className="flex justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>}
 
       {!loading && categoryId && (
-        <BannerGroup
-          key={categoryId}
+        <BannerBox
           testId="category-group"
           title={`${categories.find((c) => idOf(c) === categoryId)?.name || 'Category'} — page banners`}
-          hint="Slider at the top of this category's page. All banners are shown together in the shape you pick."
+          hint="Slider at the top of this category's page."
           banners={banners}
           defaultRatio="3:4"
-          makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || null, categoryId, sortOrder: order, isActive: true })}
-          onChanged={() => load(categoryId)}
+          onChanged={() => load(categoryId, true)}
           onEdit={open}
-          linkPlaceholder="Link when tapped (optional) e.g. /vendor/product-detail/…"
         />
       )}
+
+      <AddBannersDialog
+        testId="category-add"
+        isOpen={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add banner — category page"
+        targetLabel="Which category page?"
+        targetOptions={categories.map((c) => ({ value: idOf(c), label: c.name }))}
+        targetValue={categoryId}
+        onTargetChange={setCategoryId}
+        loading={loading}
+        banners={banners}
+        defaultRatio="3:4"
+        makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || null, categoryId, sortOrder: order, isActive: true })}
+        onChanged={() => load(categoryId, true)}
+        linkPlaceholder="Link when tapped (optional) e.g. /vendor/product-detail/…"
+      />
 
       <Modal isOpen={modal} onClose={() => setModal(false)} title="Edit Banner" size="lg">
         <div className="space-y-3">

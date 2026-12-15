@@ -4,8 +4,8 @@ import { extractList } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
-import BannerGroup from './BannerGroup';
-import { Save, Loader2, Upload } from 'lucide-react';
+import { BannerBox, AddBannersDialog } from './BannerKit';
+import { Save, Loader2, Upload, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const COMMERCE_FLOWS = [
@@ -34,9 +34,11 @@ const HomeBannersPanel = () => {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [target, setTarget] = useState('home');
 
-  const loadBanners = useCallback(async () => {
-    setLoading(true);
+  const loadBanners = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const { data, error } = await bannersApi.getAll();
     if (error) {
       toast.error(error);
@@ -112,8 +114,11 @@ const HomeBannersPanel = () => {
     <div className="space-y-6" data-testid="home-banners-panel">
       <div className="flex flex-wrap justify-between gap-4 items-center">
         <p className="text-xs text-slate-500 font-bold max-w-2xl">
-          Pick a tab, then manage each of its banner boxes: all banners of a box are shown together, and you pick one shape (3:4, 16:9 …) for the whole box. Live after save.
+          Pick a tab. Each box below shows every banner already added for that place (Home slider, Cart slider …). Use “Add banner” to pick a place, see what is already there and add more. Live after save.
         </p>
+        <button onClick={() => { setTarget('home'); setAddOpen(true); }} data-testid="home-add-banner" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest">
+          <Plus size={14} /> Add banner
+        </button>
       </div>
 
       <div className="flex gap-2 flex-wrap">
@@ -139,24 +144,39 @@ const HomeBannersPanel = () => {
       {loading ? (
         <div className="flex justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {GROUPS.map((g) => (
-            <BannerGroup
+            <BannerBox
               key={`${activeFlow}-${g.id}`}
               testId={`home-group-${g.id}`}
               title={g.title}
               hint={g.hint}
               banners={inGroup(g.id)}
               defaultRatio={g.defaultRatio}
-              defaultLabel={g.defaultLabel}
               confirmHide
-              makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || '/vendor/home', commerceFlow: activeFlow, placement: g.id, sortOrder: order, isActive: true })}
-              onChanged={loadBanners}
+              onChanged={() => loadBanners(true)}
               onEdit={openEdit}
             />
           ))}
         </div>
       )}
+
+      <AddBannersDialog
+        testId="home-add"
+        isOpen={addOpen}
+        onClose={() => setAddOpen(false)}
+        title={`Add banner — ${flowLabel}`}
+        targetLabel="Where should these banners show?"
+        targetOptions={GROUPS.map((g) => ({ value: g.id, label: g.title }))}
+        targetValue={target}
+        onTargetChange={setTarget}
+        banners={inGroup(target)}
+        defaultRatio={GROUPS.find((g) => g.id === target)?.defaultRatio || null}
+        defaultLabel={GROUPS.find((g) => g.id === target)?.defaultLabel}
+        confirmHide
+        makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || '/vendor/home', commerceFlow: activeFlow, placement: target, sortOrder: order, isActive: true })}
+        onChanged={() => loadBanners(true)}
+      />
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Edit Banner" size="lg">
         <div className="space-y-4">
