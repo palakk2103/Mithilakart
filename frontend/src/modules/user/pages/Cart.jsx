@@ -27,7 +27,8 @@ import CartRails from '../components/checkout/CartRails';
 import SafePayments from '../components/checkout/SafePayments';
 import CartBannerCarousel from '../components/checkout/CartBannerCarousel';
 import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
-import { usePublicConfig } from '../../../shared/config/publicConfig';
+import { usePublicConfig, refreshPublicConfig } from '../../../shared/config/publicConfig';
+import { clearPublicCache } from '../../../shared/api/publicCache';
 import OpensInTimer from '../components/vendor/OpensInTimer';
 import {
   CART_TAB_LABELS, CartOptionsMenu, MergeCartsModal, CartBulkConfirmModal,
@@ -614,7 +615,15 @@ const Cart = () => {
       const cartLabel = mergedTabs.length
         ? `Merged Cart (${[activeCartTab, ...mergedTabs].map((t) => CART_TAB_LABELS[t] || t).join(' + ')})`
         : `${CART_TAB_LABELS[activeCartTab] || activeCartTab} Cart`;
-      await downloadShoppingListPdf(effectiveItems, bill, { settings: shoppingListPdf, tab: activeCartTab, cartLabel });
+      // Use the admin's settings as they are right now. The copy this screen holds can be a few minutes old
+      // (saved in the browser, re-read only now and then), so an admin who just changed the banners would still get the old PDF.
+      let settings = shoppingListPdf;
+      try {
+        clearPublicCache();
+        const fresh = await refreshPublicConfig({ force: true });
+        if (fresh?.shoppingListPdf) settings = fresh.shoppingListPdf;
+      } catch { /* offline: print with the copy we have */ }
+      await downloadShoppingListPdf(effectiveItems, bill, { settings, tab: activeCartTab, cartLabel });
       toast.success('Shopping list downloaded (Mithilakart_Shopping_List.pdf)', { id });
     } catch (err) {
       console.error('Shopping list PDF failed', err);
