@@ -86,6 +86,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const allPaging = useRef({ catId: null, page: 1, hasMore: false, busy: false, gen: 0 });
   const subPaging = useRef({ catId: null, page: 1, hasMore: false, busy: false, gen: 0 });
   const navigate = useNavigate();
+  const openBannerLink = (link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); };
 
   // Keep selectedSubcategory in sync when URL changes or category changes
   useEffect(() => {
@@ -731,15 +732,17 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
         </div>
       )}
 
-      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Sub-category Page) of the picked sub-category / child category.
-          Shown right under the sub-category row and ABOVE the "Collections" child strip. Only that exact category's own banners
-          show (a child without its own banner shows none). */}
-      {getCurrentMarketplaceTab() === 'mithilakart' && (activeChildSub?.id || activeParentSub?.id) && (
+      {/* Mithilakart: admin-managed 16:9 banners (Banner Manager > Sub-category Page).
+          1) The picked sub-category's (e.g. Men's Wear) banner sits right under the sub-category row, ABOVE the "Collections" child strip,
+             and stays there when a child (e.g. Jeans) is picked.
+          2) The picked child's own banner (e.g. Jeans) is shown BELOW the Collections strip (see SECTION 2).
+          Each shows only its exact category's own banners (no parent fallback). */}
+      {getCurrentMarketplaceTab() === 'mithilakart' && activeParentSub?.id && (
         <ListingBannerSlider
           className="mb-5"
           accent={tabTheme.primaryHex}
-          categoryId={activeChildSub?.id || activeParentSub?.id}
-          onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+          categoryId={activeParentSub.id}
+          onOpen={openBannerLink}
         />
       )}
 
@@ -860,6 +863,16 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           part="after"
           onNavigate={navigate}
           renderProduct={renderLandingProduct}
+        />
+      )}
+
+      {/* Picked child category's own banner (e.g. Jeans): under the Collections strip, above the heading + sort/filters. */}
+      {getCurrentMarketplaceTab() === 'mithilakart' && activeChildSub?.id && (
+        <ListingBannerSlider
+          className="mb-5"
+          accent={tabTheme.primaryHex}
+          categoryId={activeChildSub.id}
+          onOpen={openBannerLink}
         />
       )}
 
