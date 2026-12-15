@@ -128,3 +128,81 @@ describe('public config', () => {
     expect(cfg.shoppingListPdf.disclaimer.enabled).toBe(true);
   });
 });
+
+describe('full-width header / footer banners', () => {
+  const svc = new AdminPlatformSettingsService({}, {}, null);
+  const ok = (shoppingListPdf) => expect(() => svc._validateCheckoutSettings({ shoppingListPdf })).not.toThrow();
+  const bad = (shoppingListPdf) => expect(() => svc._validateCheckoutSettings({ shoppingListPdf })).toThrow();
+
+  it('the standard PDF has no banners', () => {
+    const d = normalizeShoppingListPdf(undefined);
+    expect(d.headerBanner).toBeNull();
+    expect(d.footerBanner).toBeNull();
+  });
+
+  it('keeps a saved top and bottom banner (one picture each), drops unsafe ones', () => {
+    const d = normalizeShoppingListPdf({ headerBanner: { url: '/uploads/cms/top.png' }, footerBanner: { url: 'https://cdn.example.com/bottom.jpg' } });
+    expect(d.headerBanner).toEqual({ url: '/uploads/cms/top.png' });
+    expect(d.footerBanner).toEqual({ url: 'https://cdn.example.com/bottom.jpg' });
+    const e = normalizeShoppingListPdf({ headerBanner: { url: 'javascript:alert(1)' }, footerBanner: { url: '' } });
+    expect(e.headerBanner).toBeNull();
+    expect(e.footerBanner).toBeNull();
+    expect(normalizeShoppingListPdf({ headerBanner: null }).headerBanner).toBeNull();
+  });
+
+  it('an old full-width image line becomes the banner (first of the header, last of the footer) without re-saving', () => {
+    const d = normalizeShoppingListPdf({
+      headerLines: [{ type: 'image', url: '/uploads/cms/old-top.png', size: 'banner', align: 'center' }, { text: 'Hello' }],
+      footerLines: [{ text: 'Thanks' }, { type: 'image', url: '/uploads/cms/old-bottom.png', size: 'banner', align: 'left' }],
+    });
+    expect(d.headerBanner).toEqual({ url: '/uploads/cms/old-top.png' });
+    expect(d.headerLines.map((l) => l.text)).toEqual(['Hello']);
+    expect(d.footerBanner).toEqual({ url: '/uploads/cms/old-bottom.png' });
+    expect(d.footerLines.map((l) => l.text)).toEqual(['Thanks']);
+  });
+
+  it('old small logos stay as lines, and a saved banner choice is never overridden by the old image lines', () => {
+    const logo = normalizeShoppingListPdf({ headerLines: [{ type: 'image', url: '/uploads/cms/logo.png', size: 'sm', align: 'left' }] });
+    expect(logo.headerBanner).toBeNull();
+    expect(logo.headerLines).toHaveLength(1);
+    const chosen = normalizeShoppingListPdf({ headerBanner: null, headerLines: [{ type: 'image', url: '/uploads/cms/x.png', size: 'banner' }] });
+    expect(chosen.headerBanner).toBeNull();
+    expect(chosen.headerLines).toHaveLength(1);
+  });
+
+  it('every cart can have its own title, banners, lines, disclaimer and switches', () => {
+    const d = normalizeShoppingListPdf({
+      tabs: {
+        quick_shop: {
+          title: 'Quick Shop — Shopping List',
+          headerBanner: { url: '/uploads/cms/q-top.png' },
+          footerBanner: null,
+          show: { totals: false, bogus: true },
+          footerLines: [{ text: '10 minute delivery' }],
+        },
+        mithilak: { headerLines: [{ type: 'image', url: '/uploads/cms/m.png', size: 'banner' }] },
+      },
+    });
+    expect(d.tabs.quick_shop).toMatchObject({ title: 'Quick Shop — Shopping List', headerBanner: { url: '/uploads/cms/q-top.png' }, footerBanner: null, show: { totals: false } });
+    expect(d.tabs.quick_shop.show.bogus).toBeUndefined();
+    expect(d.tabs.quick_shop.footerLines).toHaveLength(1);
+    // legacy per-cart header image also upgrades inside the cart's own layer
+    expect(d.tabs.mithilak.headerBanner).toEqual({ url: '/uploads/cms/m.png' });
+    expect(d.tabs.mithilak.headerLines).toEqual([]);
+    // a cart that overrides nothing stays out
+    expect(d.tabs.mithilakart).toBeUndefined();
+  });
+
+  it('is validated for the admin save', () => {
+    ok({ headerBanner: { url: '/uploads/cms/a.png' }, footerBanner: null });
+    ok({ tabs: { quick_shop: { title: 'Quick', headerBanner: { url: 'https://x.com/a.png' }, footerBanner: null, show: { totals: false } } } });
+    bad({ headerBanner: 'a.png' });
+    bad({ headerBanner: { url: 'javascript:alert(1)' } });
+    bad({ footerBanner: { url: '' } });
+    bad({ headerBanner: [] });
+    bad({ tabs: { quick_shop: { headerBanner: { url: 'ftp://x/a.png' } } } });
+    bad({ tabs: { quick_shop: { title: '<b>' } } });
+    bad({ tabs: { quick_shop: { show: { bogus: true } } } });
+    bad({ tabs: { quick_shop: { show: { totals: 'no' } } } });
+  });
+});

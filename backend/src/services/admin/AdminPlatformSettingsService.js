@@ -261,7 +261,20 @@ class AdminPlatformSettingsService extends BaseService {
       if (x.enabled !== undefined && typeof x.enabled !== 'boolean') bad(`${where}.enabled must be true or false`);
       text(x.text ?? '', C.MAX_DISCLAIMER_LENGTH, `${where}.text`);
     };
+    const banner = (b, where) => {
+      if (b === null) return;
+      if (!b || typeof b !== 'object' || Array.isArray(b) || typeof b.url !== 'string' || b.url.length > C.MAX_IMAGE_URL_LENGTH || !C.IMAGE_URL_RE.test(b.url.trim())) bad(`${where} must be empty or an uploaded image (/uploads/…) or an https:// image link`);
+    };
+    const showFlags = (sh, where) => {
+      if (!sh || typeof sh !== 'object' || Array.isArray(sh)) bad(`${where} must be an object`);
+      Object.entries(sh).forEach(([k, v]) => {
+        if (!C.SHOW_FLAGS.includes(k)) bad(`${where} has an unknown switch: ${k}`);
+        if (typeof v !== 'boolean') bad(`${where}.${k} must be true or false`);
+      });
+    };
     if (d.title !== undefined) text(d.title, C.MAX_TITLE_LENGTH, 'shoppingListPdf.title');
+    if (d.headerBanner !== undefined) banner(d.headerBanner, 'shoppingListPdf.headerBanner');
+    if (d.footerBanner !== undefined) banner(d.footerBanner, 'shoppingListPdf.footerBanner');
     if (d.headerLines !== undefined) lines(d.headerLines, 'shoppingListPdf.headerLines');
     if (d.footerLines !== undefined) lines(d.footerLines, 'shoppingListPdf.footerLines');
     if (d.disclaimer !== undefined) disclaimer(d.disclaimer, 'shoppingListPdf.disclaimer');
@@ -277,6 +290,10 @@ class AdminPlatformSettingsService extends BaseService {
       Object.entries(d.tabs).forEach(([tab, o]) => {
         if (!C.TABS.includes(tab)) bad(`shoppingListPdf.tabs has an unknown tab: ${tab}`);
         if (!o || typeof o !== 'object' || Array.isArray(o)) bad(`shoppingListPdf.tabs.${tab} must be an object`);
+        if (o.title !== undefined) text(o.title, C.MAX_TITLE_LENGTH, `shoppingListPdf.tabs.${tab}.title`);
+        if (o.headerBanner !== undefined) banner(o.headerBanner, `shoppingListPdf.tabs.${tab}.headerBanner`);
+        if (o.footerBanner !== undefined) banner(o.footerBanner, `shoppingListPdf.tabs.${tab}.footerBanner`);
+        if (o.show !== undefined) showFlags(o.show, `shoppingListPdf.tabs.${tab}.show`);
         if (o.headerLines !== undefined) lines(o.headerLines, `shoppingListPdf.tabs.${tab}.headerLines`);
         if (o.footerLines !== undefined) lines(o.footerLines, `shoppingListPdf.tabs.${tab}.footerLines`);
         if (o.disclaimer !== undefined) disclaimer(o.disclaimer, `shoppingListPdf.tabs.${tab}.disclaimer`);

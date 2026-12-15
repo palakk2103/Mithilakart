@@ -50,8 +50,10 @@ const newPage = () => {
 
 const FALLBACK_SETTINGS = {
   title: 'Mithilakart — Shopping List',
+  headerBanner: null,
   headerLines: [],
   footerLines: [{ text: 'Mithilakart', size: 'sm', bold: false, align: 'center', color: '' }],
+  footerBanner: null,
   disclaimer: { enabled: true, text: 'Disclaimer: Product prices, discounts, stock availability, and applicable charges are subject to change. Displayed total is an estimate and may vary at checkout.' },
   show: { sourceCart: true, generatedAt: true, itemCount: true, availability: true, totals: true, pageNumbers: true },
   tabs: {},
@@ -60,16 +62,44 @@ const FALLBACK_SETTINGS = {
 const LINE_SIZE = { sm: 9, md: 11, lg: 15 };
 const LINE_COLOR = '#334155';
 
-/** Admin settings (common + this cart's override) -> what to print. Missing settings = the standard PDF. */
+const bannerOf = (b) => (b && typeof b.url === 'string' && b.url ? { url: b.url } : null);
+
+/**
+ * Settings saved before the full-width banners existed kept the banner as an image line (first image of the header,
+ * last image of the footer). A full-width ("banner" size) one becomes the new banner. Does nothing once the banner
+ * field has been saved. (The server does the same for the public settings; this keeps the admin page and any stale
+ * copy right too.)
+ */
+export const upgradeLegacyBanners = (o) => {
+  const out = { ...o };
+  const h = Array.isArray(out.headerLines) ? out.headerLines : null;
+  if (!('headerBanner' in out) && h && h[0]?.type === 'image' && h[0].size === 'banner') {
+    out.headerBanner = { url: h[0].url };
+    out.headerLines = h.slice(1);
+  }
+  const f = Array.isArray(out.footerLines) ? out.footerLines : null;
+  const last = f && f[f.length - 1];
+  if (!('footerBanner' in out) && last?.type === 'image' && last.size === 'banner') {
+    out.footerBanner = { url: last.url };
+    out.footerLines = f.slice(0, -1);
+  }
+  return out;
+};
+
+/** Admin settings (common + this cart's own design, if it has one) -> what to print. Missing settings = the standard PDF. */
 export const resolvePdfSettings = (settings, tab) => {
-  const s = settings && typeof settings === 'object' ? settings : FALLBACK_SETTINGS;
-  const o = (tab && s.tabs?.[tab]) || {};
+  const base = upgradeLegacyBanners(settings && typeof settings === 'object' ? settings : FALLBACK_SETTINGS);
+  const raw = (tab && base.tabs?.[tab]) || null;
+  const o = raw ? upgradeLegacyBanners(raw) : {};
+  const pick = (key, fallback) => (key in o ? o[key] : (key in base ? base[key] : fallback));
   return {
-    title: typeof s.title === 'string' ? s.title : FALLBACK_SETTINGS.title,
-    headerLines: o.headerLines || s.headerLines || [],
-    footerLines: o.footerLines || s.footerLines || [],
-    disclaimer: o.disclaimer || s.disclaimer || FALLBACK_SETTINGS.disclaimer,
-    show: { ...FALLBACK_SETTINGS.show, ...(s.show || {}) },
+    title: typeof o.title === 'string' ? o.title : (typeof base.title === 'string' ? base.title : FALLBACK_SETTINGS.title),
+    headerBanner: bannerOf(pick('headerBanner', null)),
+    headerLines: o.headerLines || base.headerLines || [],
+    footerLines: o.footerLines || base.footerLines || [],
+    footerBanner: bannerOf(pick('footerBanner', null)),
+    disclaimer: o.disclaimer || base.disclaimer || FALLBACK_SETTINGS.disclaimer,
+    show: { ...FALLBACK_SETTINGS.show, ...(base.show || {}), ...(o.show || {}) },
   };
 };
 
@@ -116,17 +146,22 @@ const loadPicture = (url) => {
   return pictureCache.get(url);
 };
 
-/** Loads every picture the (resolved) header/footer uses. `failed` lists the ones that would be left out. */
+/**
+ * Loads every picture the (resolved) header/footer uses. `failed` lists the ones that would be left out;
+ * `tall` lists banners too tall to reach both page edges (use a wider picture, about 4:1).
+ */
 export const loadPdfImages = async (settings, tab) => {
   const cfg = resolvePdfSettings(settings, tab);
-  const urls = [...new Set([...cfg.headerLines, ...cfg.footerLines].filter(isImageLine).map((l) => l.url))];
+  const bannerUrls = [cfg.headerBanner?.url, cfg.footerBanner?.url].filter(Boolean);
+  const urls = [...new Set([...bannerUrls, ...[...cfg.headerLines, ...cfg.footerLines].filter(isImageLine).map((l) => l.url)])];
   const images = new Map();
   const failed = [];
   await Promise.all(urls.map(async (u) => {
     const pic = await loadPicture(u);
     if (pic) images.set(u, pic); else failed.push(u);
   }));
-  return { images, failed };
+  const tall = bannerUrls.filter((u) => images.has(u) && images.get(u).height * PAGE_W > images.get(u).width * BANNER_MAX_H);
+  return { images, failed, tall };
 };
 
 const CONTENT_W = PAGE_W - MARGIN * 2;
@@ -134,12 +169,28 @@ const CONTENT_W = PAGE_W - MARGIN * 2;
 const IMAGE_WIDTH = { banner: 1, lg: 0.7, md: 0.45, sm: 0.25 };
 const IMAGE_MAX_H = 200; // a very tall image is scaled down (never cropped) to fit this
 const IMAGE_GAP = 8;
+// Full-width banners: edge to edge (no margin). Taller than this and the picture is scaled down (never cropped) and centred.
+export const BANNER_MAX_H = 220;
 const HEADER_MAX_H = 380; // header / footer blocks may not eat the page
 const FOOTER_MAX_H = 300;
 
 const lineHeight = (size) => Math.round(size * 1.4);
 
 export const isImageLine = (l) => l?.type === 'image';
+
+/** Where a full-width banner is drawn: the whole page width, natural proportions (shrunk only if taller than BANNER_MAX_H). */
+const bannerBox = (pic) => {
+  const natural = (pic.height / pic.width) * PAGE_W;
+  if (natural <= BANNER_MAX_H) return { w: PAGE_W, h: natural, x: 0 };
+  const scale = BANNER_MAX_H / pic.height;
+  return { w: pic.width * scale, h: BANNER_MAX_H, x: (PAGE_W - pic.width * scale) / 2 };
+};
+
+const drawBanner = (ctx, pic, box, y) => {
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(pic.source, box.x, y, box.w, box.h);
+};
 
 const blockHeight = (p) => (p.kind === 'image' ? p.h + IMAGE_GAP : lineHeight(p.size));
 const totalHeight = (laid) => laid.reduce((sum, p) => sum + blockHeight(p), 0);
@@ -234,10 +285,18 @@ export const renderShoppingListPages = ({ items = [], bill = null, generatedAt =
   let page = startPage();
   let { ctx } = page;
 
+  // Full-width banners: the header one touches the top of the first page, the footer one the bottom of every page.
+  const headerPic = cfg.headerBanner ? images?.get(cfg.headerBanner.url) : null;
+  const footerPic = cfg.footerBanner ? images?.get(cfg.footerBanner.url) : null;
+  const headerBox = headerPic ? bannerBox(headerPic) : null;
+  const footerBox = footerPic ? bannerBox(footerPic) : null;
+
   // Footer block (admin lines + page number) is the same height on every page, so reserve it up front.
   const footerLaid = layoutLines(ctx, cfg.footerLines, images, FOOTER_MAX_H);
   const footerH = totalHeight(footerLaid) + (cfg.show.pageNumbers ? 16 : 0);
-  const bottom = PAGE_H - 24 - footerH - 14; // lowest y the body may reach
+  // Above the footer banner (or the page edge): the footer lines and the page number.
+  const footerBottomY = footerBox ? PAGE_H - footerBox.h - 8 : PAGE_H - 24;
+  const bottom = footerBottomY - footerH - 14; // lowest y the body may reach
 
   // Header: pictures placed before the first text line print above the title (logo / banner),
   // everything after them goes under the title, in the order the admin set.
@@ -246,7 +305,9 @@ export const renderShoppingListPages = ({ items = [], bill = null, generatedAt =
   const topLaid = layoutLines(ctx, cfg.headerLines.slice(0, topCount), images, HEADER_MAX_H);
   const restLaid = layoutLines(ctx, cfg.headerLines.slice(topCount), images, Math.max(0, HEADER_MAX_H - totalHeight(topLaid)));
 
-  let y = topLaid.length ? drawLines(ctx, topLaid, MARGIN - 14) + 4 : MARGIN;
+  if (headerBox) drawBanner(ctx, headerPic, headerBox, 0);
+  const bodyTop = headerBox ? headerBox.h + 18 : MARGIN;
+  let y = topLaid.length ? drawLines(ctx, topLaid, headerBox ? bodyTop - 4 : MARGIN - 14) + 4 : bodyTop;
   if (cfg.title) {
     ctx.fillStyle = '#15803d';
     ctx.font = `bold 20px ${FONT}`;
@@ -341,7 +402,8 @@ export const renderShoppingListPages = ({ items = [], bill = null, generatedAt =
   }
 
   pages.forEach(({ ctx: c }, i) => {
-    let fy = PAGE_H - 24 - footerH;
+    if (footerBox) drawBanner(c, footerPic, footerBox, PAGE_H - footerBox.h);
+    let fy = footerBottomY - footerH;
     fy = drawLines(c, footerLaid, fy);
     if (cfg.show.pageNumbers) {
       c.fillStyle = '#94a3b8';
