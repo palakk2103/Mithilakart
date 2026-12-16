@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, Trash2, ChevronDown, Check, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import usePujaBookingStore from '../../../../features/purohit/usePujaBookingStore';
@@ -17,10 +17,11 @@ const Detail = ({ label, value }) => (
  * booking through its lifecycle here. Booking status and payment status are separate fields.
  */
 const BookingsPanel = () => {
-  const bookings = usePujaBookingStore((st) => st.bookings);
+  const bookings = usePujaBookingStore((st) => st.adminBookings);
   const setBookingStatus = usePujaBookingStore((st) => st.setBookingStatus);
   const setPaymentStatus = usePujaBookingStore((st) => st.setPaymentStatus);
   const deleteBooking = usePujaBookingStore((st) => st.deleteBooking);
+  useEffect(() => { usePujaBookingStore.getState().loadAdminBookings(); }, []);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState(null);
@@ -34,8 +35,8 @@ const BookingsPanel = () => {
   const needsApproval = bookings.filter((b) => b.status === 'pending_approval').length;
   const reschedules = bookings.filter((b) => b.status === 'reschedule_requested').length;
 
-  const move = (b, next, note) => { setBookingStatus(b.id, next, note); toast.success(`${b.id}: ${BOOKING_STATUS[next].label}`); };
-  const remove = (b) => { if (window.confirm(`Delete booking ${b.id}? This cannot be undone.`)) { deleteBooking(b.id); toast.success('Booking deleted'); } };
+  const move = async (b, next, note) => { if (await setBookingStatus(b.id, next, note)) toast.success(`${b.id}: ${BOOKING_STATUS[next].label}`); };
+  const remove = async (b) => { if (window.confirm(`Delete booking ${b.id}? This cannot be undone.`) && await deleteBooking(b.id)) toast.success('Booking deleted'); };
 
   return (
     <div className="space-y-4">

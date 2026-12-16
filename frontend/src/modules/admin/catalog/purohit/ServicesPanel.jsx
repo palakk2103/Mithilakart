@@ -54,7 +54,9 @@ const CardEditor = ({ initial, onClose }) => {
   const ritual = rituals.find((r) => r.id === form.ritualId);
   const [autoB1, autoB2] = badgeLines({}, ritual);
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
     if (!form.panditId) { toast.error('Choose the pandit for this card'); return; }
     if (!form.ritualId) { toast.error('Choose the puja category for this card'); return; }
     if (form.price === '' || !(Number(form.price) >= 0)) { toast.error('Enter a valid price'); return; }
@@ -62,7 +64,8 @@ const CardEditor = ({ initial, onClose }) => {
     if (!form.inPerson && !form.online) { toast.error('Offer at least one service type (in-person or online)'); return; }
     if (form.online && pandit && !pandit.onlineAvailable) { toast.error(`${pandit.name} is not marked as able to perform online pujas — enable it in the Pandits tab first`); return; }
     if ((form.travelCharge !== '' && !(Number(form.travelCharge) >= 0)) || (form.samagriPrice !== '' && !(Number(form.samagriPrice) >= 0))) { toast.error('Travel charge and samagri price must be valid amounts'); return; }
-    const res = saveService({
+    setSaving(true);
+    const res = await saveService({
       ...form,
       id: form.id || undefined,
       price: Number(form.price),
@@ -73,7 +76,8 @@ const CardEditor = ({ initial, onClose }) => {
       travelCharge: form.travelCharge === '' ? null : Number(form.travelCharge),
       samagriPrice: form.samagriPrice === '' ? null : Number(form.samagriPrice),
     });
-    if (!res.ok) { toast.error(`${pandit?.name} already has a card for ${ritual?.name} — edit that card instead`); return; }
+    setSaving(false);
+    if (!res.ok) { if (res.reason === 'duplicate') toast.error(`${pandit?.name} already has a card for ${ritual?.name} — edit that card instead`); return; }
     toast.success(form.id ? 'Card updated' : 'Card created');
     onClose();
   };
@@ -171,7 +175,7 @@ const CardEditor = ({ initial, onClose }) => {
 
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onClose} className={btnGhost}>Cancel</button>
-        <button type="button" onClick={save} className={btnPrimary} data-testid="card-save"><Save size={15} /> Save card</button>
+        <button type="button" onClick={save} disabled={saving} className={btnPrimary} data-testid="card-save"><Save size={15} /> Save card</button>
       </div>
     </div>
   );
@@ -199,10 +203,9 @@ const ServicesPanel = () => {
     return !q || pandit.name.toLowerCase().includes(q) || ritual.name.toLowerCase().includes(q);
   });
 
-  const remove = ({ service, pandit, ritual }) => {
+  const remove = async ({ service, pandit, ritual }) => {
     if (!window.confirm(`Delete the card for ${pandit.name} – ${ritual.name}? The pandit profile is kept.`)) return;
-    deleteService(service.id);
-    toast.success('Card deleted');
+    if (await deleteService(service.id)) toast.success('Card deleted');
   };
 
   const openEdit = (service) => setEditing({

@@ -18,7 +18,7 @@ const SettingsForm = () => {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const dirty = JSON.stringify(form) !== JSON.stringify(settings);
 
-  const save = () => {
+  const save = async () => {
     if (!String(form.heading || '').trim()) { toast.error('The section heading cannot be empty'); return; }
     const { timeSlotsText, ...rest } = form;
     const slots = timeSlotsText === undefined ? form.timeSlots : String(timeSlotsText).split(String.fromCharCode(10)).map((x) => x.trim()).filter(Boolean);
@@ -26,7 +26,7 @@ const SettingsForm = () => {
     const lead = Math.max(0, Number(form.minLeadDays) || 0);
     const advance = Math.max(1, Number(form.maxAdvanceDays) || 90);
     if (advance <= lead) { toast.error('The bookable range must end after it starts'); return; }
-    updateSettings({
+    const saved = await updateSettings({
       ...rest,
       timeSlots: slots,
       minLeadDays: lead,
@@ -40,7 +40,7 @@ const SettingsForm = () => {
       maxHomeRituals: Math.max(1, Number(form.maxHomeRituals) || 12),
       maxHomeServices: Math.max(1, Number(form.maxHomeServices) || 12),
     });
-    toast.success('Section settings saved');
+    if (saved) toast.success('Section settings saved');
   };
 
   return (
@@ -52,7 +52,7 @@ const SettingsForm = () => {
         </div>
         <Toggle
           checked={settings.sectionVisible}
-          onChange={(sectionVisible) => { updateSettings({ sectionVisible }); toast.success(sectionVisible ? 'Section is now visible' : 'Section hidden'); }}
+          onChange={async (sectionVisible) => { if (await updateSettings({ sectionVisible })) toast.success(sectionVisible ? 'Section is now visible' : 'Section hidden'); }}
           label="Show Purohit section"
           testId="section-visible-toggle"
         />

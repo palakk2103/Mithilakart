@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronRight, CalendarCheck, CircleCheck } from 'lucide-react';
 import SEO from '../../../shared/components/SEO';
@@ -22,6 +22,7 @@ const PurohitBookings = () => {
   const [params] = useSearchParams();
   const placed = Number(params.get('placed')) || 0;
   const bookings = usePujaBookingStore((st) => st.bookings);
+  useEffect(() => { usePujaBookingStore.getState().loadBookings({ force: true }); }, []);
   const [tab, setTab] = useState('upcoming');
 
   const group = GROUPS.find((g) => g.id === tab);

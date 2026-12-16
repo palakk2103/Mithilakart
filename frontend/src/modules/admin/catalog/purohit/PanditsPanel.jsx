@@ -32,7 +32,9 @@ const PanditForm = ({ initial, initialAssignments, onClose }) => {
   });
   const setAssignField = (ritualId, patch) => setAssign((a) => ({ ...a, [ritualId]: { ...a[ritualId], ...patch } }));
 
-  const save = () => {
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
     const name = form.name.trim();
     if (!name) { toast.error('Enter the pandit name'); return; }
     if (!form.workingDays.length) { toast.error('Choose at least one working day'); return; }
@@ -46,7 +48,8 @@ const PanditForm = ({ initial, initialAssignments, onClose }) => {
     const badMrp = entries.find(([, v]) => v.mrp !== '' && Number(v.mrp) < Number(v.price));
     if (badMrp) { toast.error('Original price (MRP) should not be lower than the service price'); return; }
 
-    savePandit({
+    setSaving(true);
+    const savedId = await savePandit({
       id: form.id || undefined,
       name,
       image: form.image,
@@ -67,6 +70,8 @@ const PanditForm = ({ initial, initialAssignments, onClose }) => {
       verified: form.verified,
       active: form.active,
     }, entries.map(([ritualId, v]) => ({ ritualId, price: Number(v.price), mrp: v.mrp === '' ? null : Number(v.mrp), duration: v.duration.trim() })));
+    setSaving(false);
+    if (!savedId) return;
     toast.success(form.id ? 'Pandit profile updated' : 'Pandit profile added');
     onClose();
   };
@@ -207,7 +212,7 @@ const PanditForm = ({ initial, initialAssignments, onClose }) => {
 
       <div className="flex justify-end gap-3">
         <button type="button" onClick={onClose} className={btnGhost}>Cancel</button>
-        <button type="button" onClick={save} className={btnPrimary} data-testid="pandit-save"><Save size={15} /> Save pandit</button>
+        <button type="button" onClick={save} disabled={saving} className={btnPrimary} data-testid="pandit-save"><Save size={15} /> Save pandit</button>
       </div>
     </div>
   );
@@ -248,11 +253,10 @@ const PanditsPanel = () => {
     });
   };
 
-  const remove = (p) => {
+  const remove = async (p) => {
     const n = servicesFor(p.id).length;
     if (!window.confirm(`Delete ${p.name}?${n ? ` This also removes their ${n} ritual listing${n > 1 ? 's' : ''}.` : ''}`)) return;
-    deletePandit(p.id);
-    toast.success('Pandit deleted');
+    if (await deletePandit(p.id)) toast.success('Pandit deleted');
   };
 
   if (editing) {

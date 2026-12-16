@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Flower2, BadgeCheck, CalendarDays, Clock, Info, ShoppingBag, Zap } from 'lucide-react';
@@ -53,10 +53,12 @@ const PurohitBook = () => {
   const { settings } = usePurohitCatalog();
   const listing = useLiveListing(serviceId);
   const cart = usePujaBookingStore((st) => st.cart);
-  const bookings = usePujaBookingStore((st) => st.bookings);
+  const busy = usePujaBookingStore((st) => st.busy);
   const holds = usePujaBookingStore((st) => st.holds);
   const addToCart = usePujaBookingStore((st) => st.addToCart);
   const updateCartItem = usePujaBookingStore((st) => st.updateCartItem);
+
+  useEffect(() => { usePujaBookingStore.getState().loadBusy({ force: true }); }, []);
 
   const editing = useMemo(() => cart.find((c) => c.id === editId && c.serviceId === serviceId) || null, [cart, editId, serviceId]);
   const range = useMemo(() => bookableRange(settings), [settings]);
@@ -116,7 +118,7 @@ const PurohitBook = () => {
   const ownHold = editing ? holds.find((h) => h.cartId === editing.id) : null;
   const slotTaken = (slot) => {
     if (!form.date) return false;
-    if (isSlotTaken({ bookings, holds }, { panditId: pandit.id, date: form.date, slot, ignoreHoldId: ownHold?.id })) return true;
+    if (isSlotTaken({ bookings: busy, holds }, { panditId: pandit.id, date: form.date, slot, ignoreHoldId: ownHold?.id })) return true;
     return cart.some((c) => c.id !== editing?.id && c.panditId === pandit.id && c.form.date === form.date && c.form.slot === slot);
   };
   const dateOk = form.date && !errors.date;

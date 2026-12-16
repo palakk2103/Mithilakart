@@ -1,12 +1,15 @@
 /**
- * Reads an image file chosen by the admin and returns a compressed data URL.
- * Kept frontend-only (no upload endpoint call); images are resized so localStorage
- * doesn't fill up. When a backend exists, swap this for the CMS upload service.
+ * Image helpers for the Purohit admin.
+ * `uploadCompressedImage` shrinks the chosen picture in the browser and uploads it to the shared image
+ * storage, returning its URL — so every device sees it. (`fileToCompressedDataUrl` is the same shrink step
+ * returning an inline data URL; it is only used for pictures from an old browser-only catalogue.)
  *
  * Images that can carry transparency (PNG / WebP / GIF / SVG) keep it — exported as WebP
  * (falls back to PNG where WebP encoding isn't supported) — so deity/altar cut-outs blend
  * into the pandit poster. Photos (JPEG etc.) are exported as JPEG on white.
  */
+import { uploadCmsImage } from '../../shared/services/uploadService';
+
 const MAY_HAVE_ALPHA = /^image\/(png|webp|gif|svg\+xml)$/i;
 
 export const fileToCompressedDataUrl = (file, { maxSize = 640, quality = 0.82 } = {}) => new Promise((resolve, reject) => {
@@ -37,3 +40,21 @@ export const fileToCompressedDataUrl = (file, { maxSize = 640, quality = 0.82 } 
   };
   reader.readAsDataURL(file);
 });
+
+const dataUrlToFile = async (dataUrl, name) => {
+  const blob = await (await fetch(dataUrl)).blob();
+  const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+  return new File([blob], `${name}.${ext}`, { type: blob.type || 'image/jpeg' });
+};
+
+/** Shrink the chosen picture and upload it; resolves to the stored image URL. */
+export const uploadCompressedImage = async (file, opts) => {
+  const dataUrl = await fileToCompressedDataUrl(file, opts);
+  return uploadCmsImage(await dataUrlToFile(dataUrl, (file.name || 'image').replace(/\.[^.]+$/, '') || 'image'));
+};
+
+/** An inline data URL (old browser-only data) -> an uploaded URL; any other value is returned unchanged. */
+export const ensureUploaded = async (value, name = 'image') => {
+  if (typeof value !== 'string' || !value.startsWith('data:')) return value;
+  return uploadCmsImage(await dataUrlToFile(value, name));
+};

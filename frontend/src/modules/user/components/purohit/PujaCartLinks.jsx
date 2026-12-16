@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingBag, CalendarCheck } from 'lucide-react';
 import usePujaBookingStore from '../../../../features/purohit/usePujaBookingStore';
@@ -11,6 +12,8 @@ const PujaCartLinks = ({ className = '', compact = false }) => {
   const navigate = useNavigate();
   const cartCount = usePujaBookingStore((st) => st.cart.length);
   const bookingCount = usePujaBookingStore((st) => st.bookings.length);
+  // Bookings come from the server; there is something to load only if this browser placed one (or the shopper is logged in).
+  useEffect(() => { usePujaBookingStore.getState().loadBookings(); }, []);
   if (!cartCount && !bookingCount) return null;
 
   const pill = 'inline-flex items-center gap-1.5 rounded-full font-black shadow-sm active:scale-95 transition-transform cursor-pointer whitespace-nowrap';

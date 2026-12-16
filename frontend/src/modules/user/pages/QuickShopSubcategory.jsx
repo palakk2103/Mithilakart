@@ -19,6 +19,7 @@ import { tName } from '../../../shared/utils/translateName';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import OpensInTimer from '../components/vendor/OpensInTimer';
 import PackagePromo from '../components/vendor/PackagePromo';
+import CategoryPurohits from '../components/purohit/CategoryPurohits';
 import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlider';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
@@ -180,6 +181,7 @@ const QuickShopSubcategory = () => {
   // Set by the overview load below; the product list itself is fetched (sorted/filtered/paged) by the API.
   const [rootId, setRootId] = useState(null);
   const [packageCount, setPackageCount] = useState(0);
+  const [purohitCount, setPurohitCount] = useState(0);
   const [sourceMode, setSourceMode] = useState(null); // 'nearby' | 'catalog'
   const [listTotal, setListTotal] = useState(null);
   const sidebarIdOfRef = useRef(new Map());
@@ -524,6 +526,14 @@ const QuickShopSubcategory = () => {
     return { params, categoryId };
   }, [sortBy, filterPriceMin, filterPriceMax, filterFastDelivery, filterDiscountOnly, filterType, activeSub, activeNode, subCategories, rootId]);
   // Mithilak listing banners: only the chosen sidebar category's own banners ("All" = the parent category itself).
+  // Purohits of the rituals linked to this category or any category below it ("All" = the whole parent).
+  const purohitCategoryIds = React.useMemo(() => {
+    const collect = (n) => [String(n.id), ...(n.children || []).flatMap(collect)];
+    if (activeSub === 'all') {
+      return [rootId || requestedId, ...subCategories.filter((s) => s.id !== 'all').flatMap(collect)].filter(Boolean).map(String);
+    }
+    return activeNode ? collect(activeNode) : [String(activeSub)];
+  }, [activeSub, activeNode, subCategories, rootId, requestedId]);
   const parentBannerId = rootId || requestedId;
   const bannerCategoryId = activeSub === 'all' ? parentBannerId : String((activeNode && activeNode.id) || activeSub);
   const listKey = JSON.stringify([listParams, sourceMode, effectiveLat.toFixed(3), effectiveLng.toFixed(3)]);
@@ -612,7 +622,10 @@ const QuickShopSubcategory = () => {
   const showsSubcategoryCards = !isAllItems && currentSubcategoriesToShow.length > 0;
   // Packages live inside their category (P36): the one open now, or a child of it.
   const packagesRow = isMithilakFlow ? (
-    <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} showAll={isAllItems} className="mb-4" onCount={setPackageCount} />
+    <>
+      <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} showAll={isAllItems} className="mb-4" onCount={setPackageCount} />
+      <CategoryPurohits categoryIds={purohitCategoryIds} className="mb-4" onCount={setPurohitCount} />
+    </>
   ) : null;
 
   return (
@@ -1014,7 +1027,7 @@ const QuickShopSubcategory = () => {
                   <span className="text-[10px] md:text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200/80 text-gray-500 shadow-3xs flex-shrink-0">
                     {!isAllItems && currentSubcategoriesToShow.length > 0
                       ? `${currentSubcategoriesToShow.length} categories`
-                      : (listLoading || loading ? '…' : `${listTotal ?? filteredProducts.length} items`)}
+                      : (listLoading || loading ? '…' : ((listTotal ?? filteredProducts.length) === 0 && purohitCount > 0 ? `${purohitCount} purohit${purohitCount === 1 ? '' : 's'}` : `${listTotal ?? filteredProducts.length} items`))}
                   </span>
                 </div>
 
@@ -1205,7 +1218,7 @@ const QuickShopSubcategory = () => {
                         </div>
                       )}
                     </>
-                  ) : packageCount > 0 ? null : (
+                  ) : (packageCount > 0 || purohitCount > 0) ? null : (
                     <div className="text-center py-10 px-4 bg-white/60 rounded-2xl border border-dashed border-gray-200 my-2">
                       <p className="text-[13px] font-bold text-gray-700">{t('auto.noProductsHereYet')}</p>
                       <p className="text-[11px] text-gray-500 mt-1">

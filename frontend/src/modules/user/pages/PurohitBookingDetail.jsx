@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CircleCheck, Printer, Phone, LifeBuoy, Star, CalendarClock, Ban, BadgeCheck, Flower2, Info } from 'lucide-react';
@@ -75,11 +75,18 @@ const PurohitBookingDetail = () => {
   useMithilakFlowFlags();
   const { settings, pandits } = usePurohitCatalog();
   const bookings = usePujaBookingStore((st) => st.bookings);
+  const loadedAt = usePujaBookingStore((st) => st.bookingsLoadedAt);
+  const busy = usePujaBookingStore((st) => st.busy);
   const holds = usePujaBookingStore((st) => st.holds);
   const cancelBooking = usePujaBookingStore((st) => st.cancelBooking);
   const requestReschedule = usePujaBookingStore((st) => st.requestReschedule);
   const confirmCompletion = usePujaBookingStore((st) => st.confirmCompletion);
   const addReview = usePujaBookingStore((st) => st.addReview);
+
+  useEffect(() => {
+    usePujaBookingStore.getState().loadBookings({ force: true });
+    usePujaBookingStore.getState().loadBusy({ force: true });
+  }, [bookingId]);
 
   const b = useMemo(() => bookings.find((x) => x.id === bookingId), [bookings, bookingId]);
   const [resched, setResched] = useState(null); // { date, slot } while open
@@ -87,6 +94,15 @@ const PurohitBookingDetail = () => {
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState('');
   const range = useMemo(() => bookableRange(settings), [settings]);
+
+  if (!b && !loadedAt) {
+    return (
+      <div className="bg-[#F5F9FA] min-h-screen" data-testid="purohit-booking-loading">
+        <PurohitTopBar title="Booking" />
+        <p className="text-center text-[13px] font-bold text-slate-400 py-20">Loading your booking…</p>
+      </div>
+    );
+  }
 
   if (!b) {
     return (
@@ -110,22 +126,21 @@ const PurohitBookingDetail = () => {
   const currentIdx = BOOKING_LIFECYCLE.indexOf(b.status);
   const slots = (settings.timeSlots || []).filter(Boolean);
   const reschedDateErr = resched?.date && (resched.date < range.min || resched.date > range.max ? 'Choose a date within the bookable range' : pandit && !worksOn(pandit, resched.date) ? `${b.panditName} is not available on this day` : '');
-  const slotTaken = (slot) => !resched?.date || isSlotTaken({ bookings, holds }, { panditId: b.panditId, date: resched.date, slot, ignoreBookingId: b.id });
+  const slotTaken = (slot) => !resched?.date || isSlotTaken({ bookings: busy, holds }, { panditId: b.panditId, date: resched.date, slot, ignoreBookingId: b.id });
 
-  const doCancel = () => {
+  const doCancel = async () => {
     if (!window.confirm('Cancel this booking?')) return;
-    cancelBooking(b.id, 'Cancelled by customer');
-    toast.success('Booking cancelled');
+    if (await cancelBooking(b.id, 'Cancelled by customer')) toast.success('Booking cancelled');
   };
-  const submitResched = () => {
+  const submitResched = async () => {
     if (!resched?.date || reschedDateErr || !resched.slot) { toast.error('Choose a valid new date and slot'); return; }
-    if (!requestReschedule(b.id, resched.date, resched.slot)) { toast.error('That slot is not available'); return; }
+    if (!await requestReschedule(b.id, resched.date, resched.slot)) return;
     toast.success('Reschedule requested — waiting for the purohit to approve');
     setResched(null);
   };
-  const submitReview = () => {
+  const submitReview = async () => {
     if (!rating) { toast.error('Please choose a rating'); return; }
-    addReview(b.id, rating, reviewText);
+    if (!await addReview(b.id, rating, reviewText)) return;
     toast.success('Thank you for your review');
     setReviewOpen(false);
   };
@@ -235,8 +250,8 @@ const PurohitBookingDetail = () => {
         {/* Contact */}
         <Card title="Contact" testId="booking-contact">
           {canSeeContact(b) ? (
-            pandit?.phone
-              ? <a href={`tel:${pandit.phone}`} className="inline-flex items-center gap-2 text-[14px] font-black text-[color:var(--ml-primary,#207C8A)]"><Phone size={15} /> Call {b.panditName} · {pandit.phone}</a>
+            b.panditPhone
+              ? <a href={`tel:${b.panditPhone}`} className="inline-flex items-center gap-2 text-[14px] font-black text-[color:var(--ml-primary,#207C8A)]"><Phone size={15} /> Call {b.panditName} · {b.panditPhone}</a>
               : <p className="text-[12.5px] font-semibold text-slate-500">The purohit&apos;s contact number will be shared here by MithilaKart support.</p>
           ) : (
             <p className="flex items-start gap-1.5 text-[12.5px] font-semibold text-slate-500"><Info size={14} className="flex-shrink-0 mt-[1px]" /> The purohit&apos;s contact is shown after the booking is confirmed.</p>
@@ -281,7 +296,7 @@ const PurohitBookingDetail = () => {
         {/* Actions */}
         <div className="flex flex-wrap gap-2 pt-1" data-testid="booking-actions">
           {canConfirmCompletion(b) && (
-            <button type="button" onClick={() => { confirmCompletion(b.id); toast.success('Thanks for confirming'); }} data-testid="confirm-completion" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-[12.5px] font-black cursor-pointer"><CircleCheck size={15} /> Confirm puja completed</button>
+            <button type="button" onClick={async () => { if (await confirmCompletion(b.id)) toast.success('Thanks for confirming'); }} data-testid="confirm-completion" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-[12.5px] font-black cursor-pointer"><CircleCheck size={15} /> Confirm puja completed</button>
           )}
           {canReview(b) && !reviewOpen && (
             <button type="button" onClick={() => setReviewOpen(true)} data-testid="write-review" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 text-white text-[12.5px] font-black cursor-pointer"><Star size={15} /> Write a review</button>

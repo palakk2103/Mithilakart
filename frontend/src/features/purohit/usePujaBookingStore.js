@@ -1,171 +1,202 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { newBookingId, isSlotTaken } from './booking';
+import toast from 'react-hot-toast';
+import { isSlotTaken } from './booking';
+import { purohitApi } from './purohitApi';
+import { isAuthenticated } from '../../shared/api/tokenStorage';
 
 /**
- * Puja cart + bookings — FRONTEND ONLY (this browser's localStorage).
+ * Puja cart + bookings.
  *
- * - cart:     configured bookings the customer added ("service items"); not yet booked.
- * - holds:    temporary slot holds created at checkout (expire after N minutes).
- * - bookings: placed bookings with booking status, payment status, history and review.
- *
- * Kept separate from the product cart (utils/cartUtils.js), which is server-backed and only
- * accepts backend products. Backend integration later: replace these actions with
- *   POST /service-bookings/hold, POST /service-bookings, POST /payments,
- *   POST /service-bookings/{id}/cancel | reschedule | approve, GET /customers/me/bookings.
+ * - cart:     configured bookings the customer added ("service items"); kept in this browser until checkout.
+ * - holds:    temporary slot holds while checking out (expire after N minutes); this browser's own guard —
+ *             the server is what really stops two customers taking the same slot, when the order is placed.
+ * - refs:     [{ id, token }] for every booking placed from this browser. The token is what lets a guest
+ *             (no login) open and change their booking; logged-in customers also get their account's bookings.
+ * - bookings: the customer's bookings, loaded from the server (`loadBookings`).
+ * - busy:     slots other customers already hold (no personal data), loaded from the server (`loadBusy`).
+ * - reviews:  public reviews, loaded from the server (`loadReviews`).
+ * - adminBookings: every booking, for the admin page (`loadAdminBookings`).
  */
 
 export const PUJA_BOOKING_KEY = 'mk_puja_bookings_v1';
 const now = () => Date.now();
 const newId = (p) => `${p}_${now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const historyEntry = (status, by, note = '') => ({ status, at: now(), by, note });
+// The API client rejects with an Error carrying the server's message, code, details and HTTP status.
+const apiError = (e) => ({ message: e?.message, code: e?.code, details: Array.isArray(e?.details) ? e.details : [] });
+const errMsg = (e) => e?.message || 'Something went wrong';
+const STALE_MS = 30 * 1000;
+
+const swap = (list, next) => (list.some((b) => b.id === next.id) ? list.map((b) => (b.id === next.id ? next : b)) : [next, ...list]);
 
 const usePujaBookingStore = create(
   persist(
-    (set, get) => ({
-      cart: [],
-      holds: [],
-      bookings: [],
+    (set, get) => {
+      const tokenOf = (id) => get().refs.find((r) => r.id === id)?.token || '';
+      // Run a customer action on one booking; the server answers with the updated booking.
+      const act = async (call) => {
+        try {
+          const booking = await call();
+          set((st) => ({ bookings: swap(st.bookings, booking) }));
+          get().loadBusy({ force: true });
+          return true;
+        } catch (e) {
+          toast.error(errMsg(e));
+          return false;
+        }
+      };
 
-      /* ------------------------------ cart ------------------------------ */
-      /** item: { serviceId, panditId, ritualId, panditName, ritualName, price, form, totals } */
-      addToCart: (item) => {
-        const id = newId('cart');
-        set((st) => ({ cart: [...st.cart, { ...item, id, addedAt: now() }] }));
-        return id;
-      },
-      updateCartItem: (id, patch) => set((st) => ({ cart: st.cart.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
-      removeFromCart: (id) => set((st) => ({ cart: st.cart.filter((x) => x.id !== id), holds: st.holds.filter((h) => h.cartId !== id) })),
-      clearCart: () => set({ cart: [], holds: [] }),
+      return {
+        cart: [],
+        holds: [],
+        refs: [],
+        bookings: [],
+        bookingsLoadedAt: 0,
+        busy: [],
+        busyLoadedAt: 0,
+        reviews: [],
+        reviewsLoadedAt: 0,
+        adminBookings: [],
 
-      /* ------------------------------ holds ----------------------------- */
-      /**
-       * Hold every cart item's slot for `minutes`. Returns { ok, conflicts: [cartId] }.
-       * Re-checks availability first (the slot may have been booked since it was added).
-       */
-      holdCart: (minutes = 10) => {
-        const st = get();
-        const live = st.holds.filter((h) => h.expiresAt > now());
-        const conflicts = [];
-        const newHolds = [];
-        st.cart.forEach((item) => {
-          const q = { panditId: item.panditId, date: item.form.date, slot: item.form.slot };
-          const mine = live.find((h) => h.cartId === item.id);
-          const taken = isSlotTaken({ bookings: st.bookings, holds: [...live, ...newHolds] }, { ...q, ignoreHoldId: mine?.id });
-          // Two items in the same cart for the same purohit/date/slot also conflict.
-          if (taken) { conflicts.push(item.id); return; }
-          newHolds.push({ id: mine?.id || newId('hold'), cartId: item.id, ...q, expiresAt: now() + minutes * 60 * 1000 });
-        });
-        if (conflicts.length) return { ok: false, conflicts };
-        set({ holds: [...live.filter((h) => !st.cart.some((c) => c.id === h.cartId)), ...newHolds] });
-        return { ok: true, conflicts: [], expiresAt: Math.min(...newHolds.map((h) => h.expiresAt)) };
-      },
-      releaseHolds: () => set((st) => ({ holds: st.holds.filter((h) => !st.cart.some((c) => c.id === h.cartId) && h.expiresAt > now()) })),
+        /* ------------------------------ cart ------------------------------ */
+        /** item: { serviceId, panditId, ritualId, panditName, ritualName, price, form, totals } */
+        addToCart: (item) => {
+          const id = newId('cart');
+          set((st) => ({ cart: [...st.cart, { ...item, id, addedAt: now() }] }));
+          return id;
+        },
+        updateCartItem: (id, patch) => set((st) => ({ cart: st.cart.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+        removeFromCart: (id) => set((st) => ({ cart: st.cart.filter((x) => x.id !== id), holds: st.holds.filter((h) => h.cartId !== id) })),
+        clearCart: () => set({ cart: [], holds: [] }),
 
-      /* ---------------------------- checkout ---------------------------- */
-      /**
-       * Turn the cart into bookings. Requires live holds for every item.
-       * Online methods can't be charged yet → booking stays "Pending Payment".
-       * Pay-on-service-day → goes straight to "Pending Purohit Approval".
-       */
-      placeOrder: ({ paymentMethod, customer }) => {
-        const st = get();
-        const t = now();
-        const missing = st.cart.filter((c) => !st.holds.some((h) => h.cartId === c.id && h.expiresAt > t));
-        if (missing.length) return { ok: false, reason: 'hold_expired', items: missing.map((m) => m.id) };
-        const online = paymentMethod !== 'pay_on_service';
-        const orderId = newId('order');
-        const created = st.cart.map((c) => {
-          const status = online ? 'pending_payment' : 'pending_approval';
-          return {
-            id: newBookingId(),
-            orderId,
-            serviceId: c.serviceId,
-            panditId: c.panditId,
-            ritualId: c.ritualId,
-            panditName: c.panditName,
-            ritualName: c.ritualName,
-            ...c.form,
-            customer: { ...customer, name: c.form.name, phone: c.form.phone },
-            totals: c.totals,
-            paymentMethod,
-            paymentStatus: online ? 'pending' : 'pay_on_service',
-            status,
-            statusHistory: [historyEntry(status, 'customer', 'Booking placed')],
-            createdAt: t,
-            review: null,
-          };
-        });
-        set((s2) => ({
-          bookings: [...created, ...s2.bookings],
-          cart: [],
-          holds: s2.holds.filter((h) => !st.cart.some((c) => c.id === h.cartId)),
-        }));
-        return { ok: true, ids: created.map((b) => b.id), orderId };
-      },
+        /* ------------------------------ loading ------------------------------ */
+        loadBusy: async ({ force = false } = {}) => {
+          if (!force && now() - get().busyLoadedAt < STALE_MS) return;
+          try { set({ busy: await purohitApi.availability(), busyLoadedAt: now() }); } catch { /* keep what we have */ }
+        },
+        loadBookings: async ({ force = false } = {}) => {
+          const st = get();
+          if (!force && now() - st.bookingsLoadedAt < STALE_MS) return;
+          // Nothing to ask for: no booking was placed from this browser and nobody is logged in.
+          if (!st.refs.length && !isAuthenticated('customer')) { set({ bookings: [], bookingsLoadedAt: now() }); return; }
+          try {
+            const bookings = await purohitApi.myBookings(st.refs);
+            set({ bookings, bookingsLoadedAt: now() });
+          } catch { /* keep what we have */ }
+        },
+        loadReviews: async ({ force = false } = {}) => {
+          if (!force && now() - get().reviewsLoadedAt < 60 * 1000) return;
+          try { set({ reviews: await purohitApi.reviews(), reviewsLoadedAt: now() }); } catch { /* keep what we have */ }
+        },
 
-      /* --------------------------- customer actions --------------------------- */
-      cancelBooking: (id, reason = '') => set((st) => ({
-        bookings: st.bookings.map((b) => (b.id !== id ? b : {
-          ...b,
-          status: 'cancelled_customer',
-          paymentStatus: b.paymentStatus === 'paid' ? 'refund_pending' : b.paymentStatus,
-          statusHistory: [...b.statusHistory, historyEntry('cancelled_customer', 'customer', reason)],
-        })),
-      })),
-      /** Returns false when the requested slot is not free. */
-      requestReschedule: (id, date, slot) => {
-        const st = get();
-        const b = st.bookings.find((x) => x.id === id);
-        if (!b || isSlotTaken({ bookings: st.bookings, holds: st.holds }, { panditId: b.panditId, date, slot, ignoreBookingId: id })) return false;
-        set({
-          bookings: st.bookings.map((x) => (x.id !== id ? x : {
-            ...x,
-            status: 'reschedule_requested',
-            requestedDate: date,
-            requestedSlot: slot,
-            statusHistory: [...x.statusHistory, historyEntry('reschedule_requested', 'customer', `Requested ${date}, ${slot}`)],
-          })),
-        });
-        return true;
-      },
-      confirmCompletion: (id) => set((st) => ({
-        bookings: st.bookings.map((b) => (b.id !== id ? b : {
-          ...b,
-          status: 'completed',
-          customerConfirmedAt: now(),
-          statusHistory: [...b.statusHistory, historyEntry('completed', 'customer', 'Customer confirmed completion')],
-        })),
-      })),
-      addReview: (id, rating, text) => set((st) => ({
-        bookings: st.bookings.map((b) => (b.id !== id ? b : { ...b, review: { rating, text: String(text || '').trim(), at: now() } })),
-      })),
+        /* ------------------------------ holds ----------------------------- */
+        /**
+         * Hold every cart item's slot for `minutes`. Returns { ok, conflicts: [cartId] }.
+         * Checks against the slots the server reports as taken (`busy`) and this browser's own holds.
+         */
+        holdCart: (minutes = 10) => {
+          const st = get();
+          const live = st.holds.filter((h) => h.expiresAt > now());
+          const conflicts = [];
+          const newHolds = [];
+          st.cart.forEach((item) => {
+            const q = { panditId: item.panditId, date: item.form.date, slot: item.form.slot };
+            const mine = live.find((h) => h.cartId === item.id);
+            const taken = isSlotTaken({ bookings: st.busy, holds: [...live, ...newHolds] }, { ...q, ignoreHoldId: mine?.id });
+            // Two items in the same cart for the same purohit/date/slot also conflict.
+            if (taken) { conflicts.push(item.id); return; }
+            newHolds.push({ id: mine?.id || newId('hold'), cartId: item.id, ...q, expiresAt: now() + minutes * 60 * 1000 });
+          });
+          if (conflicts.length) return { ok: false, conflicts };
+          set({ holds: [...live.filter((h) => !st.cart.some((c) => c.id === h.cartId)), ...newHolds] });
+          return { ok: true, conflicts: [], expiresAt: Math.min(...newHolds.map((h) => h.expiresAt)) };
+        },
+        releaseHolds: () => set((st) => ({ holds: st.holds.filter((h) => !st.cart.some((c) => c.id === h.cartId) && h.expiresAt > now()) })),
 
-      /* ---------------------- admin / purohit actions (demo) ---------------------- */
-      setBookingStatus: (id, status, note = '', by = 'admin') => set((st) => ({
-        bookings: st.bookings.map((b) => {
-          if (b.id !== id) return b;
-          const next = { ...b, status, statusHistory: [...b.statusHistory, historyEntry(status, by, note)] };
-          // Approving a reschedule moves the booking to the requested date/slot.
-          if (status === 'rescheduled' && b.requestedDate) {
-            next.date = b.requestedDate;
-            next.slot = b.requestedSlot;
-            next.requestedDate = null;
-            next.requestedSlot = null;
+        /* ---------------------------- checkout ---------------------------- */
+        /**
+         * Turn the cart into bookings on the server (it checks the slots and prices again).
+         * Online methods can't be charged yet → booking stays "Pending Payment".
+         * Pay-on-service-day → goes straight to "Pending Purohit Approval".
+         * Resolves { ok: true, ids, orderId } or { ok: false, reason: 'hold_expired' | 'slot_taken' | 'invalid' | 'error', items?, message? }.
+         */
+        placeOrder: async ({ paymentMethod, customer }) => {
+          const st = get();
+          const t = now();
+          const missing = st.cart.filter((c) => !st.holds.some((h) => h.cartId === c.id && h.expiresAt > t));
+          if (missing.length) return { ok: false, reason: 'hold_expired', items: missing.map((m) => m.id) };
+          try {
+            const res = await purohitApi.createBooking({
+              paymentMethod,
+              customer,
+              items: st.cart.map((c) => ({ serviceId: c.serviceId, form: c.form })),
+            });
+            const ids = res.bookings.map((b) => b.id);
+            set((s2) => ({
+              bookings: [...res.bookings, ...s2.bookings.filter((b) => !ids.includes(b.id))],
+              refs: [...res.bookings.map((b) => ({ id: b.id, token: b.token })), ...s2.refs],
+              cart: [],
+              holds: [],
+            }));
+            get().loadBusy({ force: true });
+            return { ok: true, ids, orderId: res.orderId };
+          } catch (e) {
+            const { details } = apiError(e);
+            const taken = details.find((d) => d.code === 'SLOT_TAKEN');
+            if (taken) {
+              get().loadBusy({ force: true });
+              return { ok: false, reason: 'slot_taken', items: (taken.itemIndexes || []).map((i) => st.cart[i]?.id).filter(Boolean), message: errMsg(e) };
+            }
+            if (e?.status === 422) return { ok: false, reason: 'invalid', message: errMsg(e) };
+            return { ok: false, reason: 'error', message: errMsg(e) };
           }
-          return next;
-        }),
-      })),
-      setPaymentStatus: (id, paymentStatus) => set((st) => ({
-        bookings: st.bookings.map((b) => (b.id === id ? { ...b, paymentStatus } : b)),
-      })),
-      deleteBooking: (id) => set((st) => ({ bookings: st.bookings.filter((b) => b.id !== id) })),
-    }),
+        },
+
+        /* --------------------------- customer actions --------------------------- */
+        cancelBooking: (id, reason = '') => act(() => purohitApi.cancelBooking(id, { token: tokenOf(id), reason })),
+        /** Resolves false when the requested slot is not free (the server says why). */
+        requestReschedule: (id, date, slot) => act(() => purohitApi.rescheduleBooking(id, { token: tokenOf(id), date, slot })),
+        confirmCompletion: (id) => act(() => purohitApi.completeBooking(id, { token: tokenOf(id) })),
+        addReview: async (id, rating, text) => {
+          const ok = await act(() => purohitApi.reviewBooking(id, { token: tokenOf(id), rating, text }));
+          if (ok) get().loadReviews({ force: true });
+          return ok;
+        },
+
+        /* ---------------------------- admin actions ---------------------------- */
+        loadAdminBookings: async () => {
+          try { set({ adminBookings: await purohitApi.adminBookings() }); } catch (e) { toast.error(errMsg(e)); }
+        },
+        setBookingStatus: async (id, status, note = '') => {
+          try {
+            const next = await purohitApi.setBookingStatus(id, { status, note });
+            set((st) => ({ adminBookings: swap(st.adminBookings, next) }));
+            return true;
+          } catch (e) { toast.error(errMsg(e)); return false; }
+        },
+        setPaymentStatus: async (id, paymentStatus) => {
+          try {
+            const next = await purohitApi.setPaymentStatus(id, { paymentStatus });
+            set((st) => ({ adminBookings: swap(st.adminBookings, next) }));
+            return true;
+          } catch (e) { toast.error(errMsg(e)); return false; }
+        },
+        deleteBooking: async (id) => {
+          try {
+            await purohitApi.deleteBooking(id);
+            set((st) => ({ adminBookings: st.adminBookings.filter((b) => b.id !== id) }));
+            return true;
+          } catch (e) { toast.error(errMsg(e)); return false; }
+        },
+      };
+    },
     {
       name: PUJA_BOOKING_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (st) => ({ cart: st.cart, holds: st.holds, bookings: st.bookings }),
+      // v1 kept the bookings themselves in this browser; they now live on the server.
+      migrate: (persisted) => ({ cart: persisted?.cart || [], holds: persisted?.holds || [], refs: [] }),
+      partialize: (st) => ({ cart: st.cart, holds: st.holds, refs: st.refs }),
     },
   ),
 );

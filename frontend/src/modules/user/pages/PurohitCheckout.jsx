@@ -24,7 +24,7 @@ const PurohitCheckout = () => {
   const { settings } = catalog;
   const cart = usePujaBookingStore((st) => st.cart);
   const holds = usePujaBookingStore((st) => st.holds);
-  const bookings = usePujaBookingStore((st) => st.bookings);
+  const busy = usePujaBookingStore((st) => st.busy);
   const holdCart = usePujaBookingStore((st) => st.holdCart);
   const releaseHolds = usePujaBookingStore((st) => st.releaseHolds);
   const updateCartItem = usePujaBookingStore((st) => st.updateCartItem);
@@ -57,7 +57,7 @@ const PurohitCheckout = () => {
   // Check availability + hold the slots when checkout opens.
   useEffect(() => {
     if (!cart.length) return undefined;
-    startHold();
+    usePujaBookingStore.getState().loadBusy({ force: true }).then(() => { if (!placedRef.current) startHold(); });
     return () => { if (!placedRef.current) releaseHolds(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on entry
   }, []);
@@ -72,7 +72,7 @@ const PurohitCheckout = () => {
   const expiresAt = allHeld ? Math.min(...myHolds.map((h) => h.expiresAt)) : 0;
   // A slot is "in conflict" when it isn't held by us and someone else has it (booked / held).
   const conflicts = cart.filter((c) => !myHolds.some((h) => h.cartId === c.id && h.expiresAt > now)
-    && isSlotTaken({ bookings, holds }, { panditId: c.panditId, date: c.form.date, slot: c.form.slot }));
+    && isSlotTaken({ bookings: busy, holds }, { panditId: c.panditId, date: c.form.date, slot: c.form.slot }));
   const expired = cart.length > 0 && conflicts.length === 0 && !allHeld;
 
   const validate = () => {
@@ -83,20 +83,25 @@ const PurohitCheckout = () => {
     return !Object.keys(e).length;
   };
 
-  const place = () => {
+  const place = async () => {
     if (placing) return;
     if (unavailable.length) { toast.error('Remove unavailable services first'); return; }
     if (!validate()) return;
     const m = PAYMENT_METHODS.find((x) => x.id === method);
     if (m?.online) { toast('Online payment will be available soon — please choose “Pay on service day”.'); return; }
     // Re-check availability right before booking.
+    await usePujaBookingStore.getState().loadBusy({ force: true });
     const res = startHold();
     if (!res.ok) { toast.error('A slot is no longer available'); return; }
     setPlacing(true);
     // Persist live prices on each item, then convert the cart into bookings.
     lines.forEach((l) => updateCartItem(l.item.id, { price: l.listing.service.price, totals: l.totals }));
-    const out = placeOrder({ paymentMethod: method, customer: { name: name.trim(), phone: normalizeMobile(phone) } });
-    if (!out.ok) { setPlacing(false); toast.error('Your slot hold expired. Please try again.'); return; }
+    const out = await placeOrder({ paymentMethod: method, customer: { name: name.trim(), phone: normalizeMobile(phone) } });
+    if (!out.ok) {
+      setPlacing(false);
+      toast.error(out.reason === 'hold_expired' ? 'Your slot hold expired. Please try again.' : (out.message || 'Could not place the booking. Please try again.'));
+      return;
+    }
     placedRef.current = true;
     toast.success(out.ids.length > 1 ? `${out.ids.length} bookings placed` : 'Booking placed');
     navigate(out.ids.length > 1 ? `${PUJA_BOOKINGS_PATH}?placed=${out.ids.length}` : `${bookingPath(out.ids[0])}?new=1`, { replace: true });

@@ -1,24 +1,14 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import usePujaBookingStore from './usePujaBookingStore';
 
 /**
- * Ratings & reviews come from completed bookings that the customer reviewed (frontend only).
- * Backend later: GET /providers/{id} returns rating + reviews.
+ * Ratings & reviews come from completed bookings that customers reviewed; the server lists them
+ * (first name only), and they are loaded once per minute at most.
  */
 export const useAllReviews = () => {
-  const bookings = usePujaBookingStore((st) => st.bookings);
-  return useMemo(() => bookings
-    .filter((b) => b.review && b.review.rating)
-    .map((b) => ({
-      id: b.id,
-      panditId: b.panditId,
-      ritualName: b.ritualName,
-      name: b.customer?.name || 'Customer',
-      rating: b.review.rating,
-      text: b.review.text,
-      at: b.review.at,
-    }))
-    .sort((a, b) => b.at - a.at), [bookings]);
+  const reviews = usePujaBookingStore((st) => st.reviews);
+  useEffect(() => { usePujaBookingStore.getState().loadReviews(); }, []);
+  return reviews;
 };
 
 /** Map panditId → { avg, count } */

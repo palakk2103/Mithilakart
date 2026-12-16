@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Upload, Loader2, X, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { fileToCompressedDataUrl } from '../../../../features/purohit/imageFile';
+import { uploadCompressedImage } from '../../../../features/purohit/imageFile';
 import { POSTER_ASSETS } from '../../../../features/purohit/purohitSeed';
 
 export const inputCls = 'w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm font-semibold outline-none focus:border-blue-500';
@@ -73,8 +73,7 @@ export const EmptyState = ({ icon: Icon, title, children }) => (
 );
 
 /**
- * Image picker: choose a file (resized + stored locally as a data URL) or paste a URL.
- * Frontend-only — no upload request is made.
+ * Image picker: choose a file (resized and uploaded to the shared image storage) or paste a URL.
  */
 /** Link + guidance for designers making a new pandit card template. */
 export const TemplateHelp = () => (
@@ -93,7 +92,7 @@ export const GalleryAdd = ({ onAdd, disabled }) => {
     e.target.value = '';
     if (!file) return;
     setBusy(true);
-    try { onAdd(await fileToCompressedDataUrl(file, { maxSize: 560 })); } catch (err) { toast.error(err?.message || 'Could not use that image'); } finally { setBusy(false); }
+    try { onAdd(await uploadCompressedImage(file, { maxSize: 560 })); } catch (err) { toast.error(err?.message || 'Could not use that image'); } finally { setBusy(false); }
   };
   return (
     <>
@@ -116,7 +115,7 @@ export const ImagePicker = ({ value, onChange, fallback, aspect = 'aspect-square
     if (!file) return;
     setBusy(true);
     try {
-      onChange(await fileToCompressedDataUrl(file, maxSize ? { maxSize } : undefined));
+      onChange(await uploadCompressedImage(file, maxSize ? { maxSize } : undefined));
     } catch (err) {
       toast.error(err?.message || 'Could not use that image');
     } finally {

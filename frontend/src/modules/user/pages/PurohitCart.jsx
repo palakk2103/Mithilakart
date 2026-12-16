@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShoppingBag, Trash2, Pencil, TriangleAlert, ChevronRight, CalendarDays, MapPin, Video, Info } from 'lucide-react';
@@ -16,10 +16,12 @@ const PurohitCart = () => {
   useMithilakFlowFlags();
   const catalog = usePurohitCatalog();
   const cart = usePujaBookingStore((st) => st.cart);
-  const bookings = usePujaBookingStore((st) => st.bookings);
+  const busy = usePujaBookingStore((st) => st.busy);
   const holds = usePujaBookingStore((st) => st.holds);
   const removeFromCart = usePujaBookingStore((st) => st.removeFromCart);
   const clearCart = usePujaBookingStore((st) => st.clearCart);
+
+  useEffect(() => { usePujaBookingStore.getState().loadBusy({ force: true }); }, []);
 
   const live = useMemo(() => new Map(buildListings(catalog).map((l) => [l.service.id, l])), [catalog]);
 
@@ -27,7 +29,7 @@ const PurohitCart = () => {
   const rows = cart.map((item) => {
     const listing = live.get(item.serviceId) || null;
     const ownHold = holds.find((h) => h.cartId === item.id);
-    const slotGone = isSlotTaken({ bookings, holds }, { panditId: item.panditId, date: item.form.date, slot: item.form.slot, ignoreHoldId: ownHold?.id });
+    const slotGone = isSlotTaken({ bookings: busy, holds }, { panditId: item.panditId, date: item.form.date, slot: item.form.slot, ignoreHoldId: ownHold?.id });
     const duplicateInCart = cart.some((c) => c.id !== item.id && c.id < item.id && c.panditId === item.panditId && c.form.date === item.form.date && c.form.slot === item.form.slot);
     const priceChanged = listing && listing.service.price !== item.price;
     let problem = '';

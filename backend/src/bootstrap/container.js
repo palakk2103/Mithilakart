@@ -237,6 +237,10 @@ const { createDealsRoutes } = require('../routes/v1/deals.routes');
 const { createPackageRoutes } = require('../routes/v1/packages.routes');
 const { PackageService } = require('../services/catalog/PackageService');
 const { PackageController } = require('../controllers/catalog/PackageController');
+const { createPurohitRoutes } = require('../routes/v1/purohit.routes');
+const { PurohitCatalogService } = require('../services/purohit/PurohitCatalogService');
+const { PurohitController } = require('../controllers/purohit/PurohitController');
+const { PurohitBookingService } = require('../services/purohit/PurohitBookingService');
 const { createEngagementRoutes } = require('../routes/v1/engagement.routes');
 const { createAdminPlatformRoutes } = require('../routes/v1/admin.platform.routes');
 const { createAdminPromotionRoutes } = require('../routes/v1/admin.promotions.routes');
@@ -357,6 +361,9 @@ function buildContainer() {
   const packageService = new PackageService({ productRepository, platformConfigService });
   cartService.setPackageService(packageService);
   const packageController = new PackageController(packageService);
+  const purohitCatalogService = new PurohitCatalogService();
+  const purohitBookingService = new PurohitBookingService({ catalogService: purohitCatalogService });
+  const purohitController = new PurohitController(purohitCatalogService, purohitBookingService);
 
   const cartMergeService = new CartMergeService({
     redisClient,
@@ -1086,6 +1093,7 @@ function buildContainer() {
       coupons: createCouponsRoutes(couponController, middleware),
       deals: createDealsRoutes(promotionController),
       packages: createPackageRoutes(packageController, middleware),
+      purohit: createPurohitRoutes(purohitController, middleware),
       engagement: createEngagementRoutes({ reviewController, qnaController }, middleware),
       payments: createPaymentsRoutes(paymentController, middleware),
       shipping: createShippingRoutes(shippingController, middleware),

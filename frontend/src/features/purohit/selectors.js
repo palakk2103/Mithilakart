@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import usePurohitStore from './usePurohitStore';
 import { ritualArt, panditArt } from './purohitArt';
@@ -44,13 +44,22 @@ export const experienceLabel = (years) => {
 
 const byOrder = (key) => (a, b) => (a[key] ?? 0) - (b[key] ?? 0);
 
-/** Raw catalogue slices (stable references — derive with useMemo, never inside the selector). */
-export const usePurohitCatalog = () => usePurohitStore(useShallow((st) => ({
-  settings: st.settings,
-  rituals: st.rituals,
-  pandits: st.pandits,
-  services: st.services,
-})));
+/**
+ * Raw catalogue slices (stable references — derive with useMemo, never inside the selector).
+ * Customer screens get the live catalogue loaded from the server the first time they use it (and
+ * again once it is a minute old); the admin page loads its own full copy and is left alone.
+ */
+export const usePurohitCatalog = () => {
+  const catalog = usePurohitStore(useShallow((st) => ({
+    settings: st.settings,
+    rituals: st.rituals,
+    pandits: st.pandits,
+    services: st.services,
+    status: st.status,
+  })));
+  useEffect(() => { usePurohitStore.getState().loadPublic(); }, []);
+  return catalog;
+};
 
 /**
  * Joins services with their pandit + ritual. A listing is "live" only when the service,
