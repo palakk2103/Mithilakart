@@ -5,6 +5,7 @@ import useVendorStore from '../../../store/useVendorStore';
 import { SECTION_PAGES } from '../utils/sectionLinks';
 import { getProductImage } from '../../../shared/utils/imageUtils';
 import MithilaProductCard from '../components/common/MithilaProductCard';
+import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 
 // "View All" page for a home section: lists every product the admin put in that section.
 const SectionProducts = () => {
@@ -17,11 +18,15 @@ const SectionProducts = () => {
   const fetchHomeSections = useVendorStore((s) => s.fetchHomeSections);
   const fetchFlowHome = useVendorStore((s) => s.fetchFlowHome);
 
-  const items = useMemo(() => {
-    if (!page) return [];
-    const key = page.storeKeys.find((k) => homeSections?.[k]?.length);
-    return key ? homeSections[key] : [];
+  const activeKey = useMemo(() => {
+    if (!page) return null;
+    return page.storeKeys.find((k) => homeSections?.[k]?.length) || page.storeKeys[0] || null;
   }, [page, homeSections]);
+
+  const items = useMemo(() => (activeKey ? homeSections?.[activeKey] || [] : []), [activeKey, homeSections]);
+  const sectionMeta = activeKey ? homeSections?.sectionMeta?.[activeKey] : null;
+  const headingTitle = sectionMeta?.title || page?.title || '';
+  const headingMedia = sectionMeta?.titleMedia ?? null;
 
   // Opened directly / refreshed: the home store is empty, so load it.
   useEffect(() => {
@@ -59,12 +64,19 @@ const SectionProducts = () => {
         <button onClick={() => navigate(-1)} aria-label="Back" className="active:scale-95 p-1 hover:bg-white/10 rounded-full">
           <ArrowLeft size={22} />
         </button>
-        <h1 className="text-[19px] font-black tracking-tight">{page.title}</h1>
+        <h1 className="text-[19px] font-black tracking-tight">
+          <HeadingWithMedia media={headingMedia} size="md" iconClassName="text-white">
+            {headingTitle}
+          </HeadingWithMedia>
+        </h1>
       </div>
 
       <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50">
-        <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight">
-          {page.title} <span className="text-[10.5px] font-semibold text-slate-500 ml-1" data-testid="section-products-count">({items.length} products)</span>
+        <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight inline-flex items-center gap-1.5 flex-wrap">
+          <HeadingWithMedia media={headingMedia} size="sm">
+            {headingTitle}
+          </HeadingWithMedia>
+          <span className="text-[10.5px] font-semibold text-slate-500 ml-1" data-testid="section-products-count">({items.length} products)</span>
         </h2>
       </div>
 

@@ -4,6 +4,7 @@ const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
 const CustomPackage = require('../../models/CustomPackage');
 const Category = require('../../models/Category');
+const { normalizeHeadingMedia } = require('../../constants/headingMedia');
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const slugify = (s) => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
@@ -88,6 +89,7 @@ class PackageService extends BaseService {
       name: obj.name,
       description: obj.description,
       sectionTitle: obj.sectionTitle || '',
+      sectionTitleMedia: normalizeHeadingMedia(obj.sectionTitleMedia),
       imageUrl: obj.imageUrl,
       productId: String(obj.productId),
       marketplaceTab: obj.marketplaceTab,
@@ -201,6 +203,7 @@ class PackageService extends BaseService {
   _clean(data) {
     const out = { ...data };
     if (out.categoryId === '') out.categoryId = null;
+    if ('sectionTitleMedia' in out) out.sectionTitleMedia = normalizeHeadingMedia(out.sectionTitleMedia);
     if (out.items) {
       out.items = out.items.map((it, i) => ({
         ...(it.id ? { _id: it.id } : {}),

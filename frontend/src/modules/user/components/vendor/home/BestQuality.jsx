@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 
 import SectionProductRow from './SectionProductRow';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
+import useVendorStore from '../../../../../store/useVendorStore';
+import HeadingWithMedia from '../../../../../shared/components/HeadingWithMedia';
 
 // Custom header flower matching Mithila art
 const HeaderFlower = () => (
@@ -29,6 +31,9 @@ const BestQuality = ({ items = [] }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const handleViewAll = useSectionViewAll('bestQualityGuaranteed');
+  const sectionMeta = useVendorStore((s) => s.homeSections?.sectionMeta?.bestQualityGuaranteed);
+  const headingTitle = sectionMeta?.title || t('home.bestQuality') || t('auto.bestQualityGuaranteed');
+  const headingMedia = sectionMeta?.titleMedia ?? null;
 
   const products = (Array.isArray(items) && items.length)
     ? items.slice(0, 12).map((item) => {
@@ -72,11 +77,17 @@ const BestQuality = ({ items = [] }) => {
       {/* Section Header */}
       <div className="flex justify-between items-center mb-4 px-1">
         <div className="flex items-center min-w-0 pr-2">
-          <HeaderFlower />
           <h2 className="text-[13px] sm:text-[16px] md:text-[22px] font-black text-[#4E2812] uppercase tracking-normal sm:tracking-[0.08em] font-serif whitespace-nowrap truncate">
-            {t('home.bestQuality') || t('auto.bestQualityGuaranteed')}
+            <HeadingWithMedia
+              media={headingMedia}
+              size="md"
+              fallbackLeft={<HeaderFlower />}
+              fallbackRight={<HeaderFlower />}
+              className="inline-flex items-center gap-1"
+            >
+              {headingTitle}
+            </HeadingWithMedia>
           </h2>
-          <HeaderFlower />
         </div>
         <button
           onClick={handleViewAll}

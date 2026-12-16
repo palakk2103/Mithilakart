@@ -13,6 +13,7 @@ import ScrollRow from '../components/vendor/home/ScrollRow';
 import LazySection from '../components/vendor/home/LazySection';
 import PackagePromo from '../components/vendor/PackagePromo';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
+import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 
 const CategoryProductsSection = lazy(() => import('../components/vendor/CategoryProductsSection'));
 
@@ -21,14 +22,18 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 // Mithilak: sub-categories and packages each sit in their own softly tinted box (same tint, taken from the theme colour).
 const SECTION_BOX = 'rounded-[20px] border border-[color:var(--ml-primary,#207C8A)]/15 bg-[color-mix(in_srgb,var(--ml-primary,#207C8A)_8%,white)] p-3 md:p-4';
 
-const SubcategorySlider = ({ items, onSelect, title, wrap = false, className = '' }) => {
+const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, wrap = false, className = '' }) => {
   const Row = wrap ? 'div' : ScrollRow;
   const rowClass = wrap
     ? 'grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1'
     : 'flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1';
   return (
   <section data-testid="landing-subcategories" className={className}>
-    {title && <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">{title}</h2>}
+    {title && (
+      <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">
+        <HeadingWithMedia media={titleMedia} size="md">{title}</HeadingWithMedia>
+      </h2>
+    )}
     <Row className={rowClass} {...(wrap ? { 'data-testid': 'landing-subcategory-grid' } : {})}>
       {items.map((item) => (
         <button
@@ -63,8 +68,14 @@ const ProductSection = ({ block, onProduct, onAdd, onCta }) => (
   <section data-testid="landing-section" data-section-title={block.title}>
     <div className="flex items-end justify-between mb-3 px-1 gap-3">
       <div className="min-w-0">
-        <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] tracking-tight leading-tight">{block.title}</h2>
-        {block.subtitle && <p className="text-[11px] text-[color:var(--ml-primary,#207C8A)] font-extrabold tracking-wide uppercase mt-0.5 line-clamp-1">{block.subtitle}</p>}
+        <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] tracking-tight leading-tight">
+          <HeadingWithMedia media={block.titleMedia} size="md">{block.title}</HeadingWithMedia>
+        </h2>
+        {block.subtitle && (
+          <p className="text-[11px] text-[color:var(--ml-primary,#207C8A)] font-extrabold tracking-wide uppercase mt-0.5 line-clamp-1">
+            <HeadingWithMedia media={block.subtitleMedia} size="xs">{block.subtitle}</HeadingWithMedia>
+          </p>
+        )}
       </div>
       {block.ctaText && (
         <button type="button" onClick={() => onCta(block)} className="text-[12px] text-[color:var(--ml-primary,#207C8A)] font-bold hover:underline flex items-center gap-0.5 flex-shrink-0">
@@ -401,6 +412,7 @@ const CategoryLanding = () => {
                   <Fragment key="subcategories">
                   <SubcategorySlider
                     title={block.title || (isMithilakRoute ? null : landing.category.name)}
+                    titleMedia={block.titleMedia || null}
                     wrap={isMithilakRoute}
                     className={isMithilakRoute ? SECTION_BOX : ''}
                     items={block.items}

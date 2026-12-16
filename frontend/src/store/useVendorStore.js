@@ -11,6 +11,7 @@ const emptyHomeSections = {
   stillLooking: [],
   bestQuality: [],
   keepShopping: [],
+  sectionMeta: {},
 };
 
 const emptyStorefrontMeta = {

@@ -1,6 +1,7 @@
 const { BaseService } = require('../../core/BaseService');
 const { CACHE_KEYS, CACHE_TTL, COMMERCE_FLOWS } = require('../../constants/catalog');
 const { resolveTabFromQuery } = require('../../utils/marketplaceTab');
+const { normalizeHeadingMedia } = require('../../constants/headingMedia');
 
 class StorefrontService extends BaseService {
   constructor({
@@ -107,6 +108,7 @@ class StorefrontService extends BaseService {
             key: section.sectionKey,
             title: localizedTitle,
             originalTitle: section.title,
+            titleMedia: normalizeHeadingMedia(section.titleMedia),
             viewAllLink: section.viewAllLink || '',
             sortOrder: section.sortOrder,
             products: await this._resolveSectionProducts(section.productIds, lang, commerceFlow),

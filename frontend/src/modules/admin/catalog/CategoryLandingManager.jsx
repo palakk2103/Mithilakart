@@ -8,6 +8,9 @@ import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, ArrowUp, ArrowDown, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clearPublicCache } from '../../../shared/api/publicCache';
+import HeadingMediaPicker from '../components/HeadingMediaPicker';
+import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
+import { sanitizeHeadingMedia, headingMediaKey } from '../../../shared/utils/headingMedia';
 
 const idOf = (o) => String(o?._id || o?.id || '');
 const toLocalInput = (d) => (d ? new Date(d).toISOString().slice(0, 16) : '');
@@ -22,7 +25,7 @@ const SECTION_TYPES = [
 ];
 
 const EMPTY_SECTION = {
-  title: '', subtitle: '', sectionType: 'manual', productLimit: 8, productIds: [],
+  title: '', titleMedia: null, subtitle: '', subtitleMedia: null, sectionType: 'manual', productLimit: 8, productIds: [],
   imageUrl: '', ctaText: '', ctaLink: '', isActive: true, startDate: '', endDate: '',
 };
 
@@ -72,14 +75,17 @@ const ScheduleFields = ({ form, setForm }) => (
 );
 
 // Heading shown above the sub-category tiles on the customer's category page (optional).
-const SubcategoryHeadingField = ({ initial, onSave }) => {
+const SubcategoryHeadingField = ({ initial, initialMedia, onSave }) => {
   const [value, setValue] = useState(initial);
+  const [media, setMedia] = useState(initialMedia || null);
   const [saving, setSaving] = useState(false);
-  const dirty = value.trim() !== initial.trim();
+  const dirty = value.trim() !== initial.trim() || headingMediaKey(media) !== headingMediaKey(initialMedia);
   return (
-    <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-2" data-testid="subcategory-heading-field">
-      <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
-      <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on this page, for example "Vivah Sub Categories". Leave empty for no heading.</p>
+    <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3" data-testid="subcategory-heading-field">
+      <div>
+        <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
+        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on this page, for example "Shop by Category". Leave empty for no heading.</p>
+      </div>
       <div className="flex gap-2">
         <input
           value={value}
@@ -93,12 +99,24 @@ const SubcategoryHeadingField = ({ initial, onSave }) => {
           type="button"
           disabled={!dirty || saving}
           data-testid="subcategory-heading-save"
-          onClick={async () => { setSaving(true); await onSave(value.trim()); setSaving(false); }}
+          onClick={async () => {
+            setSaving(true);
+            await onSave(value.trim(), sanitizeHeadingMedia(media));
+            setSaving(false);
+          }}
           className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 flex items-center gap-1.5"
         >
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save
         </button>
       </div>
+      <HeadingMediaPicker
+        label="Heading icon / emoji / photo (left or right)"
+        value={media}
+        onChange={setMedia}
+        previewText={value.trim() || 'Shop by Category'}
+        compact
+        testIdPrefix="subcategory-heading-media"
+      />
     </section>
   );
 };
@@ -193,7 +211,11 @@ const CategoryLandingManager = () => {
     setProductResults([]);
     setPickedProducts({});
     setSectionForm(section ? {
-      title: section.title || '', subtitle: section.subtitle || '', sectionType: section.sectionType || 'manual',
+      title: section.title || '',
+      titleMedia: section.titleMedia || null,
+      subtitle: section.subtitle || '',
+      subtitleMedia: section.subtitleMedia || null,
+      sectionType: section.sectionType || 'manual',
       productLimit: section.productLimit || 8, productIds: (section.productIds || []).map(String),
       imageUrl: section.imageUrl || '', ctaText: section.ctaText || '', ctaLink: section.ctaLink || '',
       isActive: section.isActive !== false, startDate: section.startDate || '', endDate: section.endDate || '',
@@ -243,6 +265,8 @@ const CategoryLandingManager = () => {
     setSaving(true);
     const payload = {
       ...sectionForm,
+      titleMedia: sanitizeHeadingMedia(sectionForm.titleMedia),
+      subtitleMedia: sanitizeHeadingMedia(sectionForm.subtitleMedia),
       productLimit: Math.min(24, Math.max(1, Number(sectionForm.productLimit) || 8)),
       productIds: sectionForm.sectionType === 'manual' ? sectionForm.productIds : [],
       imageUrl: sectionForm.imageUrl || null,
@@ -345,13 +369,17 @@ const CategoryLandingManager = () => {
           </section>
 
           <SubcategoryHeadingField
-            key={`${categoryId}-${landing.subcategoriesTitle || ''}`}
+            key={`${categoryId}-${landing.subcategoriesTitle || ''}-${headingMediaKey(landing.subcategoriesTitleMedia)}`}
             initial={landing.subcategoriesTitle || ''}
-            onSave={async (value) => {
-              const { error } = await categoryLandingApi.updateConfig(categoryId, { subcategoriesTitle: value });
+            initialMedia={landing.subcategoriesTitleMedia || null}
+            onSave={async (value, media) => {
+              const { error } = await categoryLandingApi.updateConfig(categoryId, {
+                subcategoriesTitle: value,
+                subcategoriesTitleMedia: media,
+              });
               if (error) return toast.error(error);
               clearPublicCache();
-              toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading removed');
+              toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading updated');
               load(categoryId);
             }}
           />
@@ -375,7 +403,9 @@ const CategoryLandingManager = () => {
               {landing.sections.map((section) => (
                 <div key={idOf(section)} className="flex items-center gap-3 bg-white border border-slate-100 rounded-2xl p-3">
                   <div className="flex-1 min-w-0">
-                    <p className="font-black text-sm text-slate-900 truncate">{section.title}</p>
+                    <p className="font-black text-sm text-slate-900 truncate">
+                      <HeadingWithMedia media={section.titleMedia} size="sm">{section.title}</HeadingWithMedia>
+                    </p>
                     <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                       {SECTION_TYPES.find((t) => t.id === section.sectionType)?.label}
                       {section.sectionType === 'manual' ? ` · ${section.productIds?.length || 0} products` : ` · up to ${section.productLimit}`}
@@ -402,7 +432,23 @@ const CategoryLandingManager = () => {
       <Modal isOpen={sectionModal} onClose={() => setSectionModal(false)} title={sectionEditing ? 'Edit Section' : 'Add Section'} size="lg">
         <div className="space-y-3 max-h-[70vh] overflow-y-auto pr-1">
           <input value={sectionForm.title} onChange={(e) => setSectionForm((p) => ({ ...p, title: e.target.value }))} placeholder="Section title e.g. Trending in Fashion" className={inputCls} />
+          <HeadingMediaPicker
+            label="Title icon / emoji / photo (left or right)"
+            value={sectionForm.titleMedia}
+            onChange={(media) => setSectionForm((p) => ({ ...p, titleMedia: media }))}
+            previewText={sectionForm.title || 'Trending in Fashion'}
+            compact
+            testIdPrefix="landing-section-title-media"
+          />
           <input value={sectionForm.subtitle} onChange={(e) => setSectionForm((p) => ({ ...p, subtitle: e.target.value }))} placeholder="Subtitle (optional)" className={inputCls} />
+          <HeadingMediaPicker
+            label="Subtitle icon / emoji / photo (left or right)"
+            value={sectionForm.subtitleMedia}
+            onChange={(media) => setSectionForm((p) => ({ ...p, subtitleMedia: media }))}
+            previewText={sectionForm.subtitle || 'Handpicked for you'}
+            compact
+            testIdPrefix="landing-section-subtitle-media"
+          />
           <div className="grid grid-cols-2 gap-3">
             <select value={sectionForm.sectionType} onChange={(e) => setSectionForm((p) => ({ ...p, sectionType: e.target.value }))} className={inputCls}>
               {SECTION_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}

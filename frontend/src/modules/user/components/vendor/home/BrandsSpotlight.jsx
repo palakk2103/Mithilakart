@@ -3,10 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../../shared/utils/translateName';
 import SectionProductRow from './SectionProductRow';
+import useVendorStore from '../../../../../store/useVendorStore';
+import HeadingWithMedia from '../../../../../shared/components/HeadingWithMedia';
 
 const BrandsSpotlight = ({ items = [], horizontal = false }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const sectionMeta = useVendorStore((s) => s.homeSections?.sectionMeta?.brandsSpotlight);
+  const headingTitle = sectionMeta?.title || t('home.brandsSpotlight');
+  const headingMedia = sectionMeta?.titleMedia ?? null;
 
   const handleBrandClick = useCallback((card) => {
     const prodId = card.id || card.product?._id || card.product?.id;
@@ -44,7 +49,9 @@ const BrandsSpotlight = ({ items = [], horizontal = false }) => {
       {/* Phone (or the full-width Mithilak layout): heading + one sliding row */}
       <div className={horizontal ? 'px-2 mt-2 mb-1' : 'px-2 mt-2 mb-1 md:hidden'} data-testid="brands-spotlight">
         <h2 className="text-slate-900 mb-2 px-0.5 text-[15px] font-black uppercase tracking-tight">
-          {t('home.brandsSpotlight')}
+          <HeadingWithMedia media={headingMedia} size="sm">
+            {headingTitle}
+          </HeadingWithMedia>
         </h2>
         {slider}
       </div>
@@ -54,7 +61,9 @@ const BrandsSpotlight = ({ items = [], horizontal = false }) => {
         <div className="hidden md:block md:max-w-[1600px] md:mx-auto md:px-2 md:mt-6" data-testid="brands-spotlight-desktop">
           <div className="bg-[color:var(--mk-primary,#6FAE4A)] text-white px-6 py-4 rounded-t-3xl flex items-center justify-between shadow-sm">
             <h2 className="text-[17px] font-black uppercase tracking-wider">
-              {t('home.brandsSpotlight')}
+              <HeadingWithMedia media={headingMedia} size="md" iconClassName="text-white">
+                {headingTitle}
+              </HeadingWithMedia>
             </h2>
             <div className="flex items-center gap-1.5 opacity-80 text-[11px] font-black">
               <span>⭐ {t('common.sponsored').toUpperCase()}</span>

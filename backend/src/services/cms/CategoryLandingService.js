@@ -1,6 +1,7 @@
 const { BaseService } = require('../../core/BaseService');
 const mongoose = require('mongoose');
 const { AppError } = require('../../utils/AppError');
+const { normalizeHeadingMedia } = require('../../constants/headingMedia');
 
 const assertObjectId = (id, label = 'id') => {
   if (!mongoose.Types.ObjectId.isValid(String(id)) || String(id).length !== 24) {
@@ -103,7 +104,9 @@ class CategoryLandingService extends BaseService {
         id: String(section._id),
         sectionType: section.sectionType,
         title: section.title,
+        titleMedia: normalizeHeadingMedia(section.titleMedia),
         subtitle: section.subtitle || '',
+        subtitleMedia: normalizeHeadingMedia(section.subtitleMedia),
         imageUrl: section.imageUrl || null,
         ctaText: section.ctaText || '',
         ctaLink: section.ctaLink || null,
@@ -131,6 +134,7 @@ class CategoryLandingService extends BaseService {
       blockMap.set('subcategories', {
         type: 'subcategories',
         title: String((config && config.subcategoriesTitle) || '').trim(),
+        titleMedia: normalizeHeadingMedia(config && config.subcategoriesTitleMedia),
         items: subcategories,
       });
     }
@@ -237,6 +241,7 @@ class CategoryLandingService extends BaseService {
       enabled: config ? config.enabled : true,
       blockOrder: (config && config.blockOrder) || [],
       subcategoriesTitle: (config && config.subcategoriesTitle) || '',
+      subcategoriesTitleMedia: normalizeHeadingMedia(config && config.subcategoriesTitleMedia),
       sections,
       banners,
     };
@@ -247,6 +252,7 @@ class CategoryLandingService extends BaseService {
     const patch = {};
     if (data.enabled !== undefined) patch.enabled = data.enabled;
     if (data.subcategoriesTitle !== undefined) patch.subcategoriesTitle = String(data.subcategoriesTitle || '').trim().slice(0, 80);
+    if (data.subcategoriesTitleMedia !== undefined) patch.subcategoriesTitleMedia = normalizeHeadingMedia(data.subcategoriesTitleMedia);
     if (data.blockOrder !== undefined) {
       if (data.blockOrder.some((k) => !BLOCK_KEY_PATTERN.test(k))) {
         throw AppError.validation('Invalid block order');
@@ -267,6 +273,8 @@ class CategoryLandingService extends BaseService {
     const count = await this.sectionRepository.count({ categoryId, deletedAt: null });
     const section = await this.sectionRepository.create({
       ...data,
+      ...(data.titleMedia !== undefined ? { titleMedia: normalizeHeadingMedia(data.titleMedia) } : {}),
+      ...(data.subtitleMedia !== undefined ? { subtitleMedia: normalizeHeadingMedia(data.subtitleMedia) } : {}),
       categoryId,
       sortOrder: data.sortOrder !== undefined ? data.sortOrder : count,
     });
@@ -284,6 +292,8 @@ class CategoryLandingService extends BaseService {
     });
     if (data.productIds) await this._assertProductsInCategory(existing.categoryId, data.productIds);
     const patch = { ...data };
+    if (patch.titleMedia !== undefined) patch.titleMedia = normalizeHeadingMedia(patch.titleMedia);
+    if (patch.subtitleMedia !== undefined) patch.subtitleMedia = normalizeHeadingMedia(patch.subtitleMedia);
     delete patch.categoryId; // a section can never move categories
     const section = await this.sectionRepository.updateById(id, patch);
     await this._invalidate();

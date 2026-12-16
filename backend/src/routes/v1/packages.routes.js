@@ -3,6 +3,7 @@ const Joi = require('joi');
 const { validateBody, validateParams } = require('../../middleware/validate');
 const { objectIdSchema } = require('../../validators/common.validator');
 const { requirePermission } = require('../../middleware/authMiddleware');
+const { headingMediaSchema } = require('../../validators/cms/cms.validator');
 
 const itemSchema = Joi.object({
   id: objectIdSchema.optional(),
@@ -19,6 +20,7 @@ const packageFields = {
   slug: Joi.string().trim().max(80).allow(''),
   description: Joi.string().trim().allow('').max(2000),
   sectionTitle: Joi.string().trim().allow('').max(80),
+  sectionTitleMedia: headingMediaSchema.optional(),
   imageUrl: Joi.string().trim().allow('').max(2048),
   productId: objectIdSchema,
   marketplaceTab: Joi.string().trim().max(40),

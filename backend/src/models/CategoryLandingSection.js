@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { headingMediaSchema } = require('./headingMediaSchema');
 
 const LANDING_SECTION_TYPES = ['manual', 'best_sellers', 'new_arrivals', 'top_deals', 'category_products'];
 
@@ -6,7 +7,9 @@ const categoryLandingSectionSchema = new mongoose.Schema(
   {
     categoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', required: true },
     title: { type: String, required: true, trim: true },
+    titleMedia: { type: headingMediaSchema, default: null },
     subtitle: { type: String, default: '', trim: true },
+    subtitleMedia: { type: headingMediaSchema, default: null },
     sectionType: { type: String, enum: LANDING_SECTION_TYPES, default: 'manual' },
     productIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
     productLimit: { type: Number, default: 8, min: 1, max: 24 },

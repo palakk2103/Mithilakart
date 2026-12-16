@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useR
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, Sparkles, Gift, Monitor, Gem, Shirt, Gamepad2, BookOpen, Zap, ChevronRight, MoreHorizontal } from 'lucide-react';
 import SEO from '../../../shared/components/SEO';
+import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { getHeaderChipIcon } from '../../../shared/constants/headerChipIcons';
 import lazyWithRetry from '../../../shared/utils/lazyWithRetry';
 
@@ -513,13 +514,18 @@ const Home = () => {
         <div className="py-2 px-3 w-full max-w-[1600px] mx-auto select-none mb-5 md:mb-8">
           <div className="flex justify-between items-center mb-3.5 px-1">
             <h2 className="text-[15.5px] font-black text-[#3F2A20] tracking-tight">
-              {t('home.todaysSpecialDeals')}
+              <HeadingWithMedia
+                media={homeSections.sectionMeta?.todaysSpecialDeals?.titleMedia}
+                size="sm"
+              >
+                {homeSections.sectionMeta?.todaysSpecialDeals?.title || t('home.todaysSpecialDeals')}
+              </HeadingWithMedia>
             </h2>
             <span
               onClick={() => navigate('/deals', {
                 state: {
                   deals: homeSections.todaysSpecialDeals?.length ? homeSections.todaysSpecialDeals : homeSections.brandsSpotlight || [],
-                  title: t('home.todaysSpecialDeals')
+                  title: homeSections.sectionMeta?.todaysSpecialDeals?.title || t('home.todaysSpecialDeals')
                 }
               })}
               className="text-[11.5px] font-bold text-[#3E5A44] hover:underline cursor-pointer flex items-center gap-0.5"

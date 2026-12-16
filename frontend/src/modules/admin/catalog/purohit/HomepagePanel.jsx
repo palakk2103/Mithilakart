@@ -6,6 +6,8 @@ import { usePurohitCatalog, buildListings, ritualImage, panditImage, formatINR }
 import PurohitSection from '../../../user/components/purohit/PurohitSection';
 import { inputCls, Field, Pill, Toggle, EmptyState, btnPrimary, iconBtn } from './ui';
 import CardStyleSection from './CardStyleSection';
+import HeadingMediaPicker from '../../components/HeadingMediaPicker';
+import { sanitizeHeadingMedia } from '../../../../shared/utils/headingMedia';
 
 const SettingsForm = () => {
   const { settings } = usePurohitCatalog();
@@ -31,6 +33,10 @@ const SettingsForm = () => {
       maxAdvanceDays: advance,
       slotHoldMinutes: Math.min(60, Math.max(1, Number(form.slotHoldMinutes) || 10)),
       heading: form.heading.trim(),
+      headingMedia: sanitizeHeadingMedia(form.headingMedia),
+      subheadingMedia: sanitizeHeadingMedia(form.subheadingMedia),
+      ritualsTitleMedia: sanitizeHeadingMedia(form.ritualsTitleMedia),
+      panditsTitleMedia: sanitizeHeadingMedia(form.panditsTitleMedia),
       maxHomeRituals: Math.max(1, Number(form.maxHomeRituals) || 12),
       maxHomeServices: Math.max(1, Number(form.maxHomeServices) || 12),
     });
@@ -52,18 +58,58 @@ const SettingsForm = () => {
         />
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label="Section heading" className="md:col-span-2">
-          <input className={inputCls} value={form.heading} onChange={(e) => set({ heading: e.target.value })} aria-label="Section heading" />
-        </Field>
-        <Field label="Sub-heading (optional)" className="md:col-span-2">
-          <input className={inputCls} value={form.subheading} onChange={(e) => set({ subheading: e.target.value })} aria-label="Sub-heading" />
-        </Field>
-        <Field label="Ritual row title (optional)">
-          <input className={inputCls} value={form.ritualsTitle} onChange={(e) => set({ ritualsTitle: e.target.value })} aria-label="Ritual row title" />
-        </Field>
-        <Field label="Pandit row title (optional)">
-          <input className={inputCls} value={form.panditsTitle} onChange={(e) => set({ panditsTitle: e.target.value })} aria-label="Pandit row title" />
-        </Field>
+        <div className="md:col-span-2 space-y-2">
+          <Field label="Section heading">
+            <input className={inputCls} value={form.heading} onChange={(e) => set({ heading: e.target.value })} aria-label="Section heading" />
+          </Field>
+          <HeadingMediaPicker
+            label="Heading icon / emoji / photo (left or right)"
+            value={form.headingMedia || null}
+            onChange={(media) => set({ headingMedia: media })}
+            previewText={form.heading || 'Mithila Purohit & Ritual Services'}
+            compact
+            testIdPrefix="purohit-heading-media"
+          />
+        </div>
+        <div className="md:col-span-2 space-y-2">
+          <Field label="Sub-heading (optional)">
+            <input className={inputCls} value={form.subheading} onChange={(e) => set({ subheading: e.target.value })} aria-label="Sub-heading" />
+          </Field>
+          <HeadingMediaPicker
+            label="Sub-heading icon / emoji / photo (left or right)"
+            value={form.subheadingMedia || null}
+            onChange={(media) => set({ subheadingMedia: media })}
+            previewText={form.subheading || 'Book experienced, verified purohits'}
+            compact
+            testIdPrefix="purohit-subheading-media"
+          />
+        </div>
+        <div className="space-y-2">
+          <Field label="Ritual row title (optional)">
+            <input className={inputCls} value={form.ritualsTitle} onChange={(e) => set({ ritualsTitle: e.target.value })} aria-label="Ritual row title" />
+          </Field>
+          <HeadingMediaPicker
+            label="Ritual title icon / emoji / photo"
+            value={form.ritualsTitleMedia || null}
+            onChange={(media) => set({ ritualsTitleMedia: media })}
+            previewText={form.ritualsTitle || 'Choose your ritual'}
+            compact
+            testIdPrefix="purohit-rituals-title-media"
+          />
+        </div>
+        <div className="space-y-2">
+          <Field label="Pandit row title (optional)">
+            <input className={inputCls} value={form.panditsTitle} onChange={(e) => set({ panditsTitle: e.target.value })} aria-label="Pandit row title" />
+          </Field>
+          <HeadingMediaPicker
+            label="Pandit title icon / emoji / photo"
+            value={form.panditsTitleMedia || null}
+            onChange={(media) => set({ panditsTitleMedia: media })}
+            previewText={form.panditsTitle || 'Popular Purohit services'}
+            compact
+            testIdPrefix="purohit-pandits-title-media"
+          />
+        </div>
         <div className="md:col-span-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3 grid grid-cols-1 md:grid-cols-3 gap-4" data-testid="booking-settings">
           <p className="md:col-span-3 text-xs font-bold text-slate-700">Puja booking settings</p>
           <Field label="Time slots (one per line)" className="md:col-span-3" hint="Customers pick from these when booking; a slot can only be booked once per purohit and date.">

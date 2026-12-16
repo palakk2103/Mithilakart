@@ -437,7 +437,7 @@ export const mapOffers = (offersData) => {
 export const mapStorefrontSections = (homeData, fallbackSections = {}) => {
   const sections = homeData?.sections || [];
   // Rebuilt on every fetch so a link cleared in Admin doesn't linger from the previous state.
-  const result = { ...fallbackSections, sectionLinks: {} };
+  const result = { ...fallbackSections, sectionLinks: {}, sectionMeta: {} };
 
   const sectionMap = {
     'trending-this-week': 'trendingThisWeek',
@@ -453,8 +453,13 @@ export const mapStorefrontSections = (homeData, fallbackSections = {}) => {
 
   sections.forEach((section) => {
     const key = sectionMap[section.key];
-    if (key && section.viewAllLink) {
-      result.sectionLinks[key] = section.viewAllLink;
+    if (key) {
+      if (section.viewAllLink) result.sectionLinks[key] = section.viewAllLink;
+      result.sectionMeta[key] = {
+        title: String(section.title || '').trim(),
+        originalTitle: String(section.originalTitle || section.title || '').trim(),
+        titleMedia: section.titleMedia || null,
+      };
     }
     if (!key || !section.products?.length) return;
 

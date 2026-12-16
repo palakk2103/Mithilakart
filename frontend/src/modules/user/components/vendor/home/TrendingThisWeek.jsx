@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../../../../../shared/context/LanguageContext';
 import SectionProductRow from './SectionProductRow';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
+import HeadingWithMedia from '../../../../../shared/components/HeadingWithMedia';
 
 const HeaderFlower = ({ isMithilak }) => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="inline-block align-middle mx-1">
@@ -40,6 +41,15 @@ const TrendingThisWeek = ({ theme, maxItems }) => {
   const isMithilak = theme
     ? theme === 'mithilak'
     : location.pathname.includes('/mithilak') || localStorage.getItem('isMithilakFlow') === 'true';
+
+  const metaKey = homeSections.trendingThisWeek?.length
+    ? 'trendingThisWeek'
+    : homeSections.stillLooking?.length
+    ? 'stillLooking'
+    : 'trendingThisWeek';
+  const sectionMeta = homeSections.sectionMeta?.[metaKey] || homeSections.sectionMeta?.trendingThisWeek;
+  const headingTitle = sectionMeta?.title || t('home.trendingThisWeek', { defaultValue: t('auto.trendingThisWeek') });
+  const headingMedia = sectionMeta?.titleMedia ?? null;
 
   const rawList = homeSections.trendingThisWeek?.length
     ? homeSections.trendingThisWeek
@@ -96,13 +106,19 @@ const TrendingThisWeek = ({ theme, maxItems }) => {
       }`}>
         <div className="flex justify-between items-center gap-2 mb-2 px-1 flex-nowrap">
           <div className="flex items-center min-w-0 whitespace-nowrap">
-            <HeaderFlower isMithilak={isMithilak} />
             <h3 className={`font-black uppercase font-montserrat ${
               isMithilak ? 'text-[12.5px] md:text-lg tracking-normal text-[#0F3D45]' : 'text-[12.5px] md:text-lg tracking-normal text-[#3C2415]'
             }`}>
-              {t('home.trendingThisWeek', { defaultValue: t('auto.trendingThisWeek') })}
+              <HeadingWithMedia
+                media={headingMedia}
+                size="md"
+                fallbackLeft={<HeaderFlower isMithilak={isMithilak} />}
+                fallbackRight={<HeaderFlower isMithilak={isMithilak} />}
+                className="inline-flex items-center gap-1"
+              >
+                {headingTitle}
+              </HeadingWithMedia>
             </h3>
-            <HeaderFlower isMithilak={isMithilak} />
           </div>
           <button
             onClick={handleViewAll}

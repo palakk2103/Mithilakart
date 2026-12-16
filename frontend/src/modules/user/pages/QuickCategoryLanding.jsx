@@ -10,6 +10,7 @@ import LandingBanner from '../components/vendor/landing/LandingBanner';
 import SurgeBanner from '../components/vendor/SurgeBanner';
 import RailCard, { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import LazySection from '../components/vendor/home/LazySection';
+import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 
 /**
  * Category landing of the quick-commerce tabs:
@@ -127,7 +128,11 @@ const QuickCategoryLanding = () => {
           if (block.type === 'subcategories') {
             return (
               <section key="subcategories" data-testid="landing-subcategories">
-                <h2 className="text-[16px] font-bold text-slate-900 mb-2.5">Shop by sub category</h2>
+                <h2 className="text-[16px] font-bold text-slate-900 mb-2.5">
+                  <HeadingWithMedia media={block.titleMedia} size="md">
+                    {block.title || 'Shop by sub category'}
+                  </HeadingWithMedia>
+                </h2>
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-2.5 gap-y-3.5">
                   {block.items.map((sub) => (
                     <button key={sub.id} type="button" data-testid="landing-subcategory" onClick={() => openListing({ id: sub.id, name: sub.originalName || sub.name }, undefined, true)} className="min-w-0 flex flex-col items-center active:scale-95 transition-transform">
@@ -146,8 +151,14 @@ const QuickCategoryLanding = () => {
             <section key={block.id} data-testid="landing-section" data-section-title={block.title}>
               <div className="flex items-end justify-between gap-3 mb-2.5">
                 <div className="min-w-0">
-                  <h2 className="text-[16px] font-bold text-slate-900 leading-tight">{block.title}</h2>
-                  {block.subtitle && <p className="text-[12.5px] text-slate-500 mt-0.5 truncate">{block.subtitle}</p>}
+                  <h2 className="text-[16px] font-bold text-slate-900 leading-tight">
+                    <HeadingWithMedia media={block.titleMedia} size="md">{block.title}</HeadingWithMedia>
+                  </h2>
+                  {block.subtitle && (
+                    <p className="text-[12.5px] text-slate-500 mt-0.5 truncate">
+                      <HeadingWithMedia media={block.subtitleMedia} size="xs">{block.subtitle}</HeadingWithMedia>
+                    </p>
+                  )}
                 </div>
                 <button type="button" onClick={() => (block.ctaLink ? openLink(block.ctaLink) : openListing({ id: categoryId, name }))} className="min-h-[36px] text-[13px] font-bold flex items-center flex-shrink-0" style={{ color: theme.primaryHex }}>
                   {block.ctaText || 'View All'} <ChevronRight size={15} />

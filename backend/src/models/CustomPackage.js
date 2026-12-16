@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { headingMediaSchema } = require('./headingMediaSchema');
 
 /**
  * A package the customer can customise by ticking / unticking its items
@@ -31,6 +32,8 @@ const customPackageSchema = new mongoose.Schema(
     description: { type: String, default: '', maxlength: 2000 },
     // Heading shown above this package in the storefront slider (e.g. "Dwirangman Packages"). Empty = default heading.
     sectionTitle: { type: String, default: '', trim: true, maxlength: 80 },
+    // Optional emoji / icon / small photo shown to the left or right of sectionTitle (null = default sparkle icon).
+    sectionTitleMedia: { type: headingMediaSchema, default: null },
     imageUrl: { type: String, default: '' },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     marketplaceTab: { type: String, default: 'mithilak' },

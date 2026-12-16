@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useLanguage } from '../../../../../shared/context/LanguageContext';
 import { handleImageError } from '../../../../../shared/utils/imageUtils';
 import { useSectionViewAll } from '../../../utils/sectionLinks';
+import HeadingWithMedia from '../../../../../shared/components/HeadingWithMedia';
 
 const HeaderFlower = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="inline-block align-middle mx-1">
@@ -35,6 +36,9 @@ const KeepShopping = () => {
   const navigate = useNavigate();
   const handleViewAll = useSectionViewAll('keepShopping', '/categories');
   const { homeCategories, homeSections } = useVendorStore();
+  const sectionMeta = homeSections.sectionMeta?.keepShopping;
+  const headingTitle = sectionMeta?.title || t('home.keepShopping', { defaultValue: 'Keep Shopping for' });
+  const headingMedia = sectionMeta?.titleMedia ?? null;
 
   const categoriesData = useMemo(() => {
     const fromSections = (homeSections.keepShopping || []).map((item) => ({
@@ -59,7 +63,14 @@ const KeepShopping = () => {
       <div className="bg-[#FCF7EE] rounded-[20px] p-3 text-slate-800 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] border border-[#F3E3CD]/60 font-raleway">
         <div className="flex justify-between items-center mb-2.5 px-1">
           <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight flex items-center">
-            {t('home.keepShopping', { defaultValue: 'Keep Shopping for' })} <HeaderFlower />
+            <HeadingWithMedia
+              media={headingMedia}
+              size="sm"
+              fallbackRight={<HeaderFlower />}
+              className="inline-flex items-center gap-1"
+            >
+              {headingTitle}
+            </HeadingWithMedia>
           </h2>
           <span
             onClick={handleViewAll}

@@ -4,6 +4,9 @@ import { sectionsApi, productsApi, categoriesApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import { Save, Loader2, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import HeadingMediaPicker from '../components/HeadingMediaPicker';
+import { sanitizeHeadingMedia } from '../../../shared/utils/headingMedia';
+import { clearPublicCache } from '../../../shared/api/publicCache';
 
 const SECTION_TITLES = {
   'trending-this-week': 'Trending This Week',
@@ -43,7 +46,7 @@ const HomeSectionsManager = () => {
   const { section: sectionKey = 'trending-this-week' } = useParams();
   const [commerceFlow, setCommerceFlow] = useState('standard');
   const [categories, setCategories] = useState([]);
-  const [sectionData, setSectionData] = useState({ title: '', productIds: [], viewAllLink: '', isActive: true });
+  const [sectionData, setSectionData] = useState({ title: '', titleMedia: null, productIds: [], viewAllLink: '', isActive: true });
   const [products, setProducts] = useState([]);
   const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -78,6 +81,7 @@ const HomeSectionsManager = () => {
 
     setSectionData({
       title: match?.title || SECTION_TITLES[sectionKey] || sectionKey,
+      titleMedia: match?.titleMedia || null,
       productIds: (match?.productIds || []).map((id) => String(id._id || id)),
       viewAllLink: match?.viewAllLink || '',
       isActive: match?.isActive !== false,
@@ -131,6 +135,7 @@ const HomeSectionsManager = () => {
     setSaving(true);
     const payload = {
       title: sectionData.title,
+      titleMedia: sanitizeHeadingMedia(sectionData.titleMedia, { allowDefault: true }),
       productIds: sectionData.productIds,
       viewAllLink: sectionData.viewAllLink.trim(),
       isActive: sectionData.isActive,
@@ -153,6 +158,7 @@ const HomeSectionsManager = () => {
       toast.error(error);
       return;
     }
+    clearPublicCache();
     toast.success('Home section published — visible on user app');
   };
 
@@ -189,12 +195,24 @@ const HomeSectionsManager = () => {
         <div className="flex justify-center py-16 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>
       ) : (
         <div className="bg-white rounded-3xl border border-slate-100 p-8 space-y-6">
-          <div>
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Section Title</label>
-            <input
-              value={sectionData.title}
-              onChange={(e) => setSectionData((p) => ({ ...p, title: e.target.value }))}
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none"
+          <div className="space-y-3">
+            <div>
+              <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Section Title</label>
+              <input
+                value={sectionData.title}
+                onChange={(e) => setSectionData((p) => ({ ...p, title: e.target.value }))}
+                className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold outline-none"
+              />
+            </div>
+            <HeadingMediaPicker
+              label="Section title icon / emoji / photo (left or right)"
+              value={sectionData.titleMedia}
+              onChange={(media) => setSectionData((p) => ({ ...p, titleMedia: media }))}
+              previewText={sectionData.title || SECTION_TITLES[sectionKey] || sectionKey}
+              showDefault
+              defaultHint="Theme's built-in heading icon (if any)"
+              compact
+              testIdPrefix="home-section-media"
             />
           </div>
 

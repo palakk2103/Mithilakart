@@ -1,6 +1,7 @@
 const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
 const { HOME_SECTION_KEYS } = require('../../constants/catalog');
+const { normalizeHeadingMedia } = require('../../constants/headingMedia');
 
 class CmsService extends BaseService {
   constructor({
@@ -145,21 +146,25 @@ class CmsService extends BaseService {
 
     const section = await this.homeSectionRepository.findByKey(sectionKey, commerceFlow);
 
+    const patch = { ...data };
+    if ('titleMedia' in patch) patch.titleMedia = normalizeHeadingMedia(patch.titleMedia);
+
     if (!section) {
       const created = await this.homeSectionRepository.create({
         sectionKey,
         commerceFlow,
-        title: data.title,
-        productIds: data.productIds || [],
-        viewAllLink: data.viewAllLink || '',
-        isActive: data.isActive !== undefined ? data.isActive : true,
-        sortOrder: data.sortOrder || 0,
+        title: patch.title,
+        titleMedia: 'titleMedia' in patch ? patch.titleMedia : null,
+        productIds: patch.productIds || [],
+        viewAllLink: patch.viewAllLink || '',
+        isActive: patch.isActive !== undefined ? patch.isActive : true,
+        sortOrder: patch.sortOrder || 0,
       });
       await this._invalidateStorefrontCache(commerceFlow);
       return created;
     }
 
-    const updated = await this.homeSectionRepository.updateById(section._id, data);
+    const updated = await this.homeSectionRepository.updateById(section._id, patch);
     await this._invalidateStorefrontCache(commerceFlow);
     return updated;
   }

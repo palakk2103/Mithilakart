@@ -26,6 +26,7 @@ const PackageIntroSlider = lazyWithRetry(() => import('../components/vendor/Pack
 import bannerIllustration from '../../../assets/banner_illustration.png';
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import FitLabel from '../../../shared/components/FitLabel';
+import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import ScrollRow from '../components/vendor/home/ScrollRow';
 import PeekBannerCarousel from '../components/vendor/landing/PeekBannerCarousel';
 import { useTranslation } from 'react-i18next';
@@ -703,7 +704,14 @@ const Mithilak = () => {
             {/* Today's Special Deals / Best Sellers Section (Horizontal Row) */}
             <div className="md:max-w-[1600px] md:mx-auto md:w-full mb-6 md:mb-8">
               <div className="flex items-center justify-between mb-4 px-1">
-                <h2 className="text-[17px] font-bold text-[#3F2A20] leading-none">{t('auto.todaySSpecialDeals')}</h2>
+                <h2 className="text-[17px] font-bold text-[#3F2A20] leading-none">
+                  <HeadingWithMedia
+                    media={homeSections.sectionMeta?.todaysSpecialDeals?.titleMedia}
+                    size="md"
+                  >
+                    {homeSections.sectionMeta?.todaysSpecialDeals?.title || t('auto.todaySSpecialDeals')}
+                  </HeadingWithMedia>
+                </h2>
                 <span
                   onClick={() => handleCategorySelect({ id: 'deals', label: "Today's Deals" })}
                   className="text-[12px] text-[color:var(--ml-primary,#207C8A)] font-bold cursor-pointer hover:underline flex items-center gap-0.5"

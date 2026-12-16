@@ -1,14 +1,23 @@
 const Joi = require('joi');
 const { objectIdSchema } = require('../common.validator');
 const { COMMERCE_FLOW_VALUES, BANNER_ASPECT_RATIOS, HOME_SECTION_KEYS, UPLOAD_CONTEXTS, HEADER_CHIP_ICON_KEYS } = require('../../constants/catalog');
+const { HEADING_MEDIA_TYPES, HEADING_MEDIA_POSITIONS, HEADING_ICON_KEYS } = require('../../constants/headingMedia');
 
 const mediaUrlSchema = Joi.string().trim().custom((value, helpers) => {
   if (!value) return value;
-  if (value.startsWith('/') || value.startsWith('http://') || value.startsWith('https://')) {
+  if ((value.startsWith('/') && !value.startsWith('//')) || value.startsWith('http://') || value.startsWith('https://')) {
     return value;
   }
   return helpers.error('any.invalid');
 }, 'media url').messages({ 'any.invalid': 'Must be a valid URL or path starting with /' });
+
+const headingMediaSchema = Joi.object({
+  type: Joi.string().valid(...HEADING_MEDIA_TYPES).optional(),
+  emoji: Joi.string().trim().max(16).allow('').optional(),
+  iconKey: Joi.string().valid(...HEADING_ICON_KEYS).allow(null, '').optional(),
+  imageUrl: mediaUrlSchema.max(2048).allow(null, '').optional(),
+  position: Joi.string().valid(...HEADING_MEDIA_POSITIONS).optional(),
+}).allow(null);
 
 const bannerSchema = Joi.object({
   title: Joi.string().trim().min(2).max(120).required(),
@@ -33,7 +42,9 @@ const { LANDING_SECTION_TYPES } = require('../../models/CategoryLandingSection')
 
 const landingSectionSchema = Joi.object({
   title: Joi.string().trim().min(2).max(80).required(),
+  titleMedia: headingMediaSchema.optional(),
   subtitle: Joi.string().trim().max(160).optional().allow(''),
+  subtitleMedia: headingMediaSchema.optional(),
   sectionType: Joi.string().valid(...LANDING_SECTION_TYPES).optional(),
   productIds: Joi.array().items(objectIdSchema).max(48).unique().optional(),
   productLimit: Joi.number().integer().min(1).max(24).optional(),
@@ -52,6 +63,7 @@ const landingConfigSchema = Joi.object({
   enabled: Joi.boolean().optional(),
   blockOrder: Joi.array().items(Joi.string().max(60)).max(60).optional(),
   subcategoriesTitle: Joi.string().trim().max(80).allow('').optional(),
+  subcategoriesTitleMedia: headingMediaSchema.optional(),
 }).min(1);
 
 const chipSchema = Joi.object({
@@ -70,6 +82,7 @@ const chipUpdateSchema = chipSchema.fork(['label'], (field) => field.optional())
 
 const sectionUpdateSchema = Joi.object({
   title: Joi.string().trim().min(2).max(120).required(),
+  titleMedia: headingMediaSchema.optional(),
   productIds: Joi.array().items(objectIdSchema).max(50).optional(),
   // Internal path ("/categories", "/products?category=abc") or http(s) URL. '' clears it.
   viewAllLink: Joi.string()
@@ -125,4 +138,5 @@ module.exports = {
   legalPageSchema,
   presignSchema,
   confirmUploadSchema,
+  headingMediaSchema,
 };

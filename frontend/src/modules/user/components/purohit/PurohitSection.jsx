@@ -6,6 +6,7 @@ import { PanditPosterCard } from './PanditPoster';
 import PujaCartLinks from './PujaCartLinks';
 import { usePurohitCatalog, useActiveRituals, useHomeListings } from '../../../../features/purohit/selectors';
 import { ritualPath, PUROHIT_ALL_PATH, PUROHIT_PANDITS_PATH, panditCardPath } from '../../../../features/purohit/navigation';
+import HeadingWithMedia from '../../../../shared/components/HeadingWithMedia';
 
 /**
  * Mithilak homepage block: ritual category image cards + horizontal pandit/service row.
@@ -34,10 +35,16 @@ const PurohitSection = () => {
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
           <h2 id="purohit-heading" className="text-[16px] md:text-[19px] font-black text-[#3F2A20] tracking-tight leading-tight">
-            {settings.heading}
+            <HeadingWithMedia media={settings.headingMedia} size="md">
+              {settings.heading}
+            </HeadingWithMedia>
           </h2>
           {settings.subheading && (
-            <p className="text-[11px] md:text-[12.5px] text-slate-500 font-semibold mt-0.5">{settings.subheading}</p>
+            <p className="text-[11px] md:text-[12.5px] text-slate-500 font-semibold mt-0.5">
+              <HeadingWithMedia media={settings.subheadingMedia} size="xs">
+                {settings.subheading}
+              </HeadingWithMedia>
+            </p>
           )}
         </div>
         <button
@@ -53,7 +60,13 @@ const PurohitSection = () => {
 
       {shownRituals.length > 0 && (
         <>
-          {settings.ritualsTitle && <h3 className="text-[12.5px] md:text-[14px] font-black text-[#3F2A20]/80 mb-2">{settings.ritualsTitle}</h3>}
+          {settings.ritualsTitle && (
+            <h3 className="text-[12.5px] md:text-[14px] font-black text-[#3F2A20]/80 mb-2">
+              <HeadingWithMedia media={settings.ritualsTitleMedia} size="sm">
+                {settings.ritualsTitle}
+              </HeadingWithMedia>
+            </h3>
+          )}
           <ScrollRow className="flex items-start gap-2.5 md:gap-4 pb-2 pt-0.5 -mx-1 px-1 snap-x">
             {shownRituals.map((ritual) => (
               <RitualCard
@@ -70,7 +83,11 @@ const PurohitSection = () => {
       {shownListings.length > 0 && (
         <div className="mt-3">
           <div className="flex items-center justify-between gap-3 mb-2">
-            <h3 className="text-[12.5px] md:text-[14px] font-black text-[#3F2A20]/80">{settings.panditsTitle || 'Purohit services'}</h3>
+            <h3 className="text-[12.5px] md:text-[14px] font-black text-[#3F2A20]/80">
+              <HeadingWithMedia media={settings.panditsTitleMedia} size="sm">
+                {settings.panditsTitle || 'Purohit services'}
+              </HeadingWithMedia>
+            </h3>
             <button
               type="button"
               onClick={() => navigate(PUROHIT_PANDITS_PATH)}
