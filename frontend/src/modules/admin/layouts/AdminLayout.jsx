@@ -98,6 +98,7 @@ const AdminLayout = () => {
         { name: 'Header Tabs Manager', path: '/admin/storefront/tabs', icon: <LayoutGrid size={18} /> },
         { name: 'You Popup Menu', path: '/admin/storefront/you-popup', icon: <LayoutGrid size={18} /> },
         { name: 'Tab Themes (Colours)', path: '/admin/storefront/themes', icon: <LayoutGrid size={18} /> },
+        { name: 'Product Card Frames', path: '/admin/storefront/card-frames', icon: <LayoutGrid size={18} /> },
         { name: 'Cart Pages Design', path: '/admin/storefront/cart-design', icon: <LayoutGrid size={18} /> },
         { name: 'Cart 3-dots Menu', path: '/admin/storefront/cart-menu', icon: <LayoutGrid size={18} /> },
         { name: 'Shopping List PDF', path: '/admin/storefront/shopping-list-pdf', icon: <LayoutGrid size={18} /> },

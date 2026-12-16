@@ -17,6 +17,7 @@ const { normalizeCartDesign } = require('../../constants/cartDesign');
 const { normalizeShoppingListPdf } = require('../../constants/shoppingListPdf');
 const { normalizeCartMenu } = require('../../constants/cartMenu');
 const { normalizePurohitCard } = require('../../constants/purohitCard');
+const { normalizeProductCardFrames } = require('../../constants/productCardFrames');
 
 /** Admin values over the defaults, one level deep, so a partial save keeps the rest. */
 function mergeCheckoutContent(saved) {
@@ -124,6 +125,7 @@ class PlatformConfigService extends BaseService {
       shoppingListPdf: normalizeShoppingListPdf(config.shoppingListPdf),
       cartMenu: normalizeCartMenu(config.cartMenu),
       purohitCard: normalizePurohitCard(config.purohitCard),
+      productCardFrames: normalizeProductCardFrames(config.productCardFrames),
     };
   }
 

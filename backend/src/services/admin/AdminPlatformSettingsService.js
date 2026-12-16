@@ -24,10 +24,11 @@ class AdminPlatformSettingsService extends BaseService {
     const { DEFAULT_SHOPPING_LIST_PDF } = require('../../constants/shoppingListPdf');
     const { DEFAULT_CART_MENU } = require('../../constants/cartMenu');
     const { DEFAULT_PUROHIT_CARD } = require('../../constants/purohitCard');
+    const { DEFAULT_PRODUCT_CARD_FRAMES } = require('../../constants/productCardFrames');
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -72,6 +73,7 @@ class AdminPlatformSettingsService extends BaseService {
     if (updates.shoppingListPdf !== undefined) this._validateShoppingListPdf(updates.shoppingListPdf);
     if (updates.cartMenu !== undefined) this._validateCartMenu(updates.cartMenu);
     if (updates.purohitCard !== undefined) this._validatePurohitCard(updates.purohitCard);
+    if (updates.productCardFrames !== undefined) this._validateProductCardFrames(updates.productCardFrames);
     if (updates.handlingFeeTiers !== undefined) {
       const tiers = updates.handlingFeeTiers;
       if (!Array.isArray(tiers) || tiers.length > 10) throw AppError.validation('handlingFeeTiers must be a list of at most 10 tiers');
@@ -180,6 +182,24 @@ class AdminPlatformSettingsService extends BaseService {
         menu(m, `cartMenu.tabs.${tab}`);
       });
     }
+  }
+
+  /** Product card frames: only the four known sections, each { enabled, imageUrl } with an uploaded or https image. */
+  _validateProductCardFrames(d) {
+    const C = require('../../constants/productCardFrames');
+    const { IMAGE_URL_RE } = require('../../constants/shoppingListPdf');
+    const bad = (m) => { throw AppError.validation(m); };
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    if (!isObj(d)) bad('productCardFrames must be an object');
+    Object.entries(d).forEach(([section, f]) => {
+      if (!C.FRAME_SECTIONS.includes(section)) bad(`productCardFrames has an unknown section: ${section}`);
+      if (!isObj(f)) bad(`productCardFrames.${section} must be an object`);
+      Object.keys(f).forEach((k) => { if (!['enabled', 'imageUrl'].includes(k)) bad(`productCardFrames.${section} has an unknown field: ${k}`); });
+      if (f.enabled !== undefined && typeof f.enabled !== 'boolean') bad(`productCardFrames.${section}.enabled must be true or false`);
+      if (f.imageUrl !== undefined && !(f.imageUrl === '' || (typeof f.imageUrl === 'string' && f.imageUrl.length <= C.MAX_IMAGE_URL && IMAGE_URL_RE.test(f.imageUrl)))) {
+        bad(`productCardFrames.${section}.imageUrl must be an uploaded image (/uploads/…) or an https:// link`);
+      }
+    });
   }
 
   /** Purohit card look: plain bounded text, #hex colours, known sizes, an uploaded or https image. */

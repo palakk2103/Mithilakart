@@ -1,9 +1,10 @@
 import React from 'react';
 import { Heart, Star } from 'lucide-react';
 import { tName } from '../../../../shared/utils/translateName';
-import { handleImageError } from '../../../../shared/utils/imageUtils';
+import { handleImageError, getImageUrl } from '../../../../shared/utils/imageUtils';
 import { formatPrice, parsePrice } from '../../../../shared/utils/priceFormatter';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
+import { usePublicConfig } from '../../../../shared/config/publicConfig';
 import useWishlistToggle from '../../hooks/useWishlistToggle';
 import CartQtyControl from './CartQtyControl';
 import ShareButton from './ShareButton';
@@ -54,6 +55,38 @@ export const CardBottomDivider = ({ color = '#65B842' }) => (
 );
 
 const DISCOUNT_BADGE = DISCOUNT_BADGE_COLOR;
+
+/**
+ * Admin-uploaded decorative frame (Admin → Product card frames), one per section.
+ * The frame is a 3:4 picture. Cards are usually taller than 3:4, so the top (fish /
+ * vines) and the bottom (peacocks / lotus) are drawn at their natural size and only
+ * the plain middle band stretches — ornaments never get squashed.
+ */
+const FRAME_RATIO = 4 / 3;      // frame height / width
+const FRAME_TOP_PART = 0.5;     // share of the picture kept as the top piece
+const FRAME_BOTTOM_PART = 0.25; // share of the picture kept as the bottom piece
+
+// Keep the product inside the clear parchment: fish on top, peacocks at the bottom corners.
+const FRAME_PADDING = { paddingTop: '19%', paddingBottom: '17%', paddingInline: '10%' };
+// Add button sits between the two peacocks.
+const FRAME_ACTION_STYLE = { marginInline: '9%' };
+
+const FrameBackdrop = ({ url }) => {
+  const bg = { backgroundImage: `url("${url}")`, backgroundRepeat: 'no-repeat' };
+  return (
+    <div aria-hidden="true" data-testid="card-frame" className="absolute inset-0 overflow-hidden rounded-[10px] md:rounded-[14px] pointer-events-none">
+      <div className="absolute inset-0" style={{ ...bg, backgroundSize: '100% 100%' }} />
+      <div
+        className="absolute inset-x-0 top-0 w-full"
+        style={{ ...bg, aspectRatio: `1 / ${FRAME_RATIO * FRAME_TOP_PART}`, backgroundSize: '100% auto', backgroundPosition: 'top' }}
+      />
+      <div
+        className="absolute inset-x-0 bottom-0 w-full"
+        style={{ ...bg, aspectRatio: `1 / ${FRAME_RATIO * FRAME_BOTTOM_PART}`, backgroundSize: '100% auto', backgroundPosition: 'bottom' }}
+      />
+    </div>
+  );
+};
 
 // Per-tab colours. Only colours differ between tabs — never sizes or spacing.
 const VARIANTS = {
@@ -124,11 +157,15 @@ const MithilaProductCard = React.memo(({
   note = null,        // small line under the price (e.g. "From Quick Shop")
   outOfStock = false,
   variant,            // 'default' | 'mithilak'; defaults to the active tab
+  frame,              // frame picture URL; undefined = the active section's admin frame, '' = none (admin preview uses this)
   className = '',
   testId = 'product-card',
 }) => {
   const { isWishlisted: checkWishlisted, toggle: toggleWishlist } = useWishlistToggle();
   const { activeFlow } = useTabTheme();
+  const frameCfg = usePublicConfig().productCardFrames?.[activeFlow];
+  const frameSrc = frame !== undefined ? frame : (frameCfg?.enabled ? frameCfg.imageUrl : '');
+  const frameUrl = frameSrc ? getImageUrl(frameSrc) : '';
   const v = VARIANTS[variant || (activeFlow === 'mithilak' ? 'mithilak' : 'default')] || VARIANTS.default;
 
   const target = product || {};
@@ -147,16 +184,20 @@ const MithilaProductCard = React.memo(({
     <div
       data-testid={testId}
       onClick={onOpen ? () => onOpen(target) : undefined}
-      className={`flex flex-col ${onOpen ? 'cursor-pointer' : ''} group w-full h-full relative bg-[#FFFDF9] border ${v.card} rounded-[18px] md:rounded-[24px] p-2 md:p-3 shadow-[0_2px_8px_rgba(61,35,20,0.015)] hover:shadow-[0_6px_18px_rgba(61,35,20,0.04)] transition-all duration-300 select-none justify-between ${className}`}
+      className={`flex flex-col ${onOpen ? 'cursor-pointer' : ''} group w-full h-full relative ${frameUrl ? 'rounded-[10px] md:rounded-[14px]' : `bg-[#FFFDF9] border ${v.card} rounded-[18px] md:rounded-[24px] p-2 md:p-3 shadow-[0_2px_8px_rgba(61,35,20,0.015)] hover:shadow-[0_6px_18px_rgba(61,35,20,0.04)]`} transition-all duration-300 select-none justify-between ${className}`}
+      style={frameUrl ? FRAME_PADDING : undefined}
     >
+      {frameUrl && <FrameBackdrop url={frameUrl} />}
       {/* Inner decorative dashed border */}
-      <div className={`absolute inset-0.5 md:inset-1 pointer-events-none border border-dashed ${v.dashed} rounded-[15px] md:rounded-[20px]`} />
+      {!frameUrl && <div className={`absolute inset-0.5 md:inset-1 pointer-events-none border border-dashed ${v.dashed} rounded-[15px] md:rounded-[20px]`} />}
 
       {/* Corner ornaments */}
-      <div className="absolute top-0.5 left-0.5 md:top-1 md:left-1 z-10"><CornerFlower color={v.ornament} /></div>
-      <div className="absolute top-0.5 right-0.5 md:top-1 md:right-1 z-10"><CornerFlower color={v.ornament} /></div>
-      <div className="absolute bottom-0.5 left-0.5 md:bottom-1 md:left-1 z-10"><CornerFlower color={v.ornament} /></div>
-      <div className="absolute bottom-0.5 right-0.5 md:bottom-1 md:right-1 z-10"><CornerFlower color={v.ornament} /></div>
+      {!frameUrl && <>
+        <div className="absolute top-0.5 left-0.5 md:top-1 md:left-1 z-10"><CornerFlower color={v.ornament} /></div>
+        <div className="absolute top-0.5 right-0.5 md:top-1 md:right-1 z-10"><CornerFlower color={v.ornament} /></div>
+        <div className="absolute bottom-0.5 left-0.5 md:bottom-1 md:left-1 z-10"><CornerFlower color={v.ornament} /></div>
+        <div className="absolute bottom-0.5 right-0.5 md:bottom-1 md:right-1 z-10"><CornerFlower color={v.ornament} /></div>
+      </>}
 
       {/* Image */}
       <div className={`relative aspect-square rounded-[14px] md:rounded-[18px] overflow-hidden bg-white/50 border ${v.imageBox} p-1`}>
@@ -223,7 +264,7 @@ const MithilaProductCard = React.memo(({
         </div>
 
         {/* Add to cart */}
-        <div className={`mt-2.5 flex items-center justify-center w-full pt-1 border-t ${v.divider}`}>
+        <div className={`mt-2.5 flex items-center justify-center pt-1 ${frameUrl ? '' : `w-full border-t ${v.divider}`}`} style={frameUrl ? FRAME_ACTION_STYLE : undefined}>
           {outOfStock ? (
             <span className="block w-full text-center text-[12px] font-bold text-rose-600 bg-rose-50 rounded-lg h-8 leading-8">Out of stock</span>
           ) : action || (
@@ -237,7 +278,7 @@ const MithilaProductCard = React.memo(({
           )}
         </div>
 
-        <CardBottomDivider color={v.ornament} />
+        {!frameUrl && <CardBottomDivider color={v.ornament} />}
       </div>
     </div>
   );
