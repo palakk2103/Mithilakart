@@ -38,16 +38,24 @@ const HomeBannersPanel = () => {
   const flowBanners = banners.filter((b) => !b.categoryId && (b.commerceFlow || 'standard') === activeFlow);
   const flowLabel = COMMERCE_FLOWS.find((f) => f.id === activeFlow)?.label || '';
   const isTopFlow = ['quick_shop', 'fresh_grocery'].includes(activeFlow);
-  const GROUPS = [
-    { id: 'home', title: `${flowLabel} — Home slider`, hint: `Banners at the top of the ${flowLabel} home page.`, defaultRatio: activeFlow === 'mithilak' ? '3:4' : null, defaultLabel: 'Original home layout' },
-    { id: 'cart', title: `${flowLabel} — Cart page slider`, hint: `Banners at the top of the cart when the ${flowLabel} cart is open.`, defaultRatio: '4:1', defaultLabel: 'Slim strip' },
-    ...(isTopFlow ? [{ id: 'tab_top', title: `${flowLabel} — Top banner`, hint: 'Very top of the page, above everything else.', defaultRatio: '3:4', defaultLabel: 'Portrait' }] : []),
-  ];
   const inGroup = (id) => flowBanners.filter((b) => (b.placement || 'home') === id || (id === 'home' && b.placement === 'listing'));
+  // Quick Shop and Fresh Grocery show ONE banner slider on their home page: the very top of the page ("Top banner" placement).
+  // The ordinary "home" placement is not shown anywhere there, so it is not offered; only banners left over from before are listed
+  // (so they can be deleted) while any exist.
+  const GROUPS = isTopFlow
+    ? [
+        { id: 'tab_top', title: `${flowLabel} — Home banner`, hint: `Slider at the very top of the ${flowLabel} home page.`, defaultRatio: '3:4', defaultLabel: 'Portrait' },
+        { id: 'cart', title: `${flowLabel} — Cart page slider`, hint: `Banners at the top of the cart when the ${flowLabel} cart is open.`, defaultRatio: '4:1', defaultLabel: 'Slim strip' },
+        ...(inGroup('home').length ? [{ id: 'home', title: 'Old banners — not shown in the app', hint: `These were added before the Home banner above existed and no ${flowLabel} page shows them. Delete them, or re-add the images as Home banner.`, defaultRatio: null, defaultLabel: 'Original layout' }] : []),
+      ]
+    : [
+        { id: 'home', title: `${flowLabel} — Home slider`, hint: `Banners at the top of the ${flowLabel} home page.`, defaultRatio: activeFlow === 'mithilak' ? '3:4' : null, defaultLabel: 'Original home layout' },
+        { id: 'cart', title: `${flowLabel} — Cart page slider`, hint: `Banners at the top of the cart when the ${flowLabel} cart is open.`, defaultRatio: '4:1', defaultLabel: 'Slim strip' },
+      ];
   const current = GROUPS.find((g) => g.id === target) || GROUPS[0];
 
-  const manage = (place = 'home', banner = null) => {
-    setTarget(place);
+  const manage = (place = null, banner = null) => {
+    setTarget(place || GROUPS[0].id);
     setFocusId(banner ? String(banner._id || banner.id) : null);
     setManageOpen(true);
   };
@@ -58,7 +66,7 @@ const HomeBannersPanel = () => {
         <p className="text-xs text-slate-500 font-bold max-w-2xl">
           Pick a tab. Each box shows every banner already added for that place (Home slider, Cart slider …). Use “Manage banners” to add new ones or change the existing ones: name, link, image, order, shape, hide, delete. Live after save.
         </p>
-        <button onClick={() => manage('home')} data-testid="home-manage-banners" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest">
+        <button onClick={() => manage()} data-testid="home-manage-banners" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest">
           <SlidersHorizontal size={14} /> Manage banners
         </button>
       </div>
