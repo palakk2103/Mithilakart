@@ -1,19 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { bannersApi } from '../services/api';
 import Modal from '../components/ui/Modal';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import { idOf, useBannerActions } from './useBannerActions';
 import { BANNER_RATIOS, groupRatio, isPortraitRatio, ratioCss } from '../../../shared/utils/bannerRatio';
-import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, ImagePlus, X } from 'lucide-react';
+import { Plus, Trash2, Eye, EyeOff, Save, Loader2, Upload, ImagePlus, X, ChevronUp, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 /**
  * Shared pieces of the Banner Manager (Home & Cart, Category page, Sub-category page):
- *  - <BannerBox>          one box that shows ALL banners of one place together (count + shape), with always-visible
- *                         Hide / Edit / Delete under every banner.
- *  - <AddBannersDialog>   the ONE "Add banner" dialog of a page: pick the place in a dropdown, see the banners already there
- *                         (editable, hide, delete), choose the shape, upload new ones (many at once or "Add another").
+ *  - <BannerBox>            one box that shows ALL banners of one place together (count + shape). Under every banner: Hide/Live and
+ *                           Delete. Clicking a banner opens the Manage dialog on it.
+ *  - <ManageBannersDialog>  the ONE "Manage banners" dialog of a page (add AND edit): pick the place in a dropdown, see the banners
+ *                           already there (name, link, image, order arrows, "More options", hide, delete), choose the shape,
+ *                           upload new ones (many at once or "Add another").
  */
 
 const inputCls = 'w-full border rounded-xl px-3 py-2 text-sm font-bold outline-none';
@@ -21,10 +22,12 @@ const labelCls = 'text-[10px] font-black uppercase tracking-widest text-slate-40
 let rowSeq = 0;
 const newRow = (extra = {}) => ({ key: `r${rowSeq += 1}`, imageUrl: '', title: '', linkUrl: '', uploading: false, ...extra });
 const nameFromFile = (file) => String(file?.name || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+const toLocalInput = (d) => (d ? new Date(d).toISOString().slice(0, 16) : '');
+const fromLocalInput = (v) => (v ? new Date(v).toISOString() : null);
 const shapeLabel = (r) => BANNER_RATIOS.find((x) => x.id === r)?.label || null;
 
 /** Small always-visible action buttons for one existing banner. */
-const RowActions = ({ banner, onToggle, onEdit, onDelete, size = 14 }) => (
+const RowActions = ({ banner, onToggle, onDelete, size = 14 }) => (
   <div className="flex items-center gap-1.5">
     <button
       type="button"
@@ -37,11 +40,6 @@ const RowActions = ({ banner, onToggle, onEdit, onDelete, size = 14 }) => (
       {banner.isActive !== false ? <Eye size={size} /> : <EyeOff size={size} />}
       {banner.isActive !== false ? 'Live' : 'Hidden'}
     </button>
-    {onEdit && (
-      <button type="button" onClick={() => onEdit(banner)} data-testid="banner-edit" aria-label="Edit banner" title="Edit" className="p-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">
-        <Edit2 size={size} />
-      </button>
-    )}
     <button type="button" onClick={() => onDelete(banner)} data-testid="banner-delete" aria-label="Delete banner" title="Delete" className="p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100">
       <Trash2 size={size} />
     </button>
@@ -49,7 +47,7 @@ const RowActions = ({ banner, onToggle, onEdit, onDelete, size = 14 }) => (
 );
 
 /** One box for one place: every banner of it side by side in ONE div, with a count. */
-export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = null, onChanged, onEdit, confirmHide = false }) => {
+export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = null, onChanged, onManage, confirmHide = false }) => {
   const { toggle, askDelete, deleteDialog } = useBannerActions({ onChanged, confirmHide });
   const sorted = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
   const saved = groupRatio(banners);
@@ -73,16 +71,16 @@ export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = nu
       </div>
 
       {sorted.length === 0 ? (
-        <p className="px-4 py-6 text-center text-slate-400 text-sm font-bold">Nothing here yet — use “Add banner” above.</p>
+        <p className="px-4 py-6 text-center text-slate-400 text-sm font-bold">Nothing here yet — use “Manage banners” above.</p>
       ) : (
         <div className="p-4 flex gap-3 overflow-x-auto" data-testid={`${testId}-strip`}>
           {sorted.map((b) => (
             <div key={idOf(b)} data-testid={`${testId}-item`} className="flex-shrink-0 space-y-1.5" style={{ width: isPortraitRatio(shown) ? 120 : 200 }}>
-              <div className="relative w-full overflow-hidden rounded-xl bg-slate-100 border border-slate-100" style={{ aspectRatio: ratioCss(shown) }}>
+              <button type="button" onClick={() => onManage?.(b)} data-testid="banner-open" title="Click to manage" className="block relative w-full overflow-hidden rounded-xl bg-slate-100 border border-slate-100 hover:ring-2 hover:ring-slate-400" style={{ aspectRatio: ratioCss(shown) }}>
                 <img src={b.imageUrl} alt={b.title} className={`w-full h-full object-cover ${b.isActive === false ? 'opacity-40 grayscale' : ''}`} />
-              </div>
+              </button>
               <p className="text-[10px] font-bold text-slate-500 truncate" title={b.title}>{b.title}</p>
-              <RowActions banner={b} onToggle={toggle} onEdit={onEdit} onDelete={askDelete} size={12} />
+              <RowActions banner={b} onToggle={toggle} onDelete={askDelete} size={12} />
             </div>
           ))}
         </div>
@@ -93,12 +91,13 @@ export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = nu
 };
 
 /**
- * The page's single "Add banner" dialog. `targetValue` / `onTargetChange` / `targetOptions` is the place dropdown
+ * The page's single "Manage banners" dialog. `targetValue` / `onTargetChange` / `targetOptions` is the place dropdown
  * (Home slider / Cart slider, or which category); `banners` are the ones already in the chosen place.
  * Re-mount it (key) when the place changes so the shape follows the chosen place.
  */
-export const AddBannersDialog = ({
-  testId, isOpen, onClose, title = 'Add banner',
+export const ManageBannersDialog = ({
+  testId, isOpen, onClose, title = 'Manage banners', focusId = null,
+  fields = ['subtitle', 'ctaText', 'mobileImageUrl', 'dates'],
   targetLabel = 'Where should these banners show?',
   targetOptions = [], targetValue, onTargetChange,
   banners = [], defaultRatio = null, defaultLabel = 'Original layout',
@@ -112,16 +111,22 @@ export const AddBannersDialog = ({
   ) : isOpen ? (
     <DialogBody
       key={String(targetValue)}
-      {...{ testId, onClose, title, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder }}
+      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder }}
     />
   ) : null
 );
 
 const DialogBody = ({
-  testId, onClose, title, targetLabel, targetOptions, targetValue, onTargetChange,
+  testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange,
   banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder,
 }) => {
-  const existing = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  const initial = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+  const [order, setOrder] = useState(() => initial.map(idOf));
+  const [openMore, setOpenMore] = useState({});
+  const byId = new Map(banners.map((b) => [idOf(b), b]));
+  // Order the admin arranged (a banner that was deleted meanwhile drops out; a newly arrived one goes last).
+  const existing = [...order.filter((id) => byId.has(id)), ...banners.map(idOf).filter((id) => !order.includes(id))].map((id) => byId.get(id));
+  const reordered = existing.some((b, i) => idOf(b) !== idOf(initial[i]));
   const savedRatio = groupRatio(banners);
   const [ratio, setRatio] = useState(savedRatio || '');
   const [rows, setRows] = useState([newRow()]);
@@ -133,7 +138,11 @@ const DialogBody = ({
   const info = BANNER_RATIOS.find((r) => r.id === ratio);
   const thumbCls = isPortraitRatio(shape) ? 'w-20' : 'w-36';
   const patchRow = (key, patch) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  const editOf = (b) => ({ title: b.title || '', linkUrl: b.linkUrl || '', imageUrl: b.imageUrl || '', ...(edits[idOf(b)] || {}) });
+  const baseOf = (b) => ({ title: b.title || '', linkUrl: b.linkUrl || '', imageUrl: b.imageUrl || '', subtitle: b.subtitle || '', ctaText: b.ctaText || '', mobileImageUrl: b.mobileImageUrl || '', startDate: b.startDate || '', endDate: b.endDate || '' });
+  const editOf = (b) => ({ ...baseOf(b), ...(edits[idOf(b)] || {}) });
+  const move = (b, dir) => setOrder(() => { const ids = existing.map(idOf); const at = ids.indexOf(idOf(b)); const to = at + dir; if (to < 0 || to >= ids.length) return ids; [ids[at], ids[to]] = [ids[to], ids[at]]; return ids; });
+  useEffect(() => { if (focusId) document.querySelector(`[data-banner-id="${focusId}"]`)?.scrollIntoView({ block: 'center' }); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const patchExisting = (b, patch) => setEdits((e) => ({ ...e, [idOf(b)]: { ...editOf(b), ...patch } }));
 
   const uploadInto = async (apply, file) => {
@@ -164,30 +173,30 @@ const DialogBody = ({
   const save = async () => {
     const ready = rows.filter((r) => r.imageUrl.trim());
     if (rows.some((r) => r.uploading)) return toast.error('Wait for the uploads to finish');
-    const changedExisting = existing.filter((b) => {
-      const e = edits[idOf(b)];
-      return e && (e.title !== (b.title || '') || e.linkUrl !== (b.linkUrl || '') || e.imageUrl !== (b.imageUrl || ''));
-    });
-    const reshape = existing.length > 0 && (ratio || null) !== (savedRatio || null);
-    if (!ready.length && !changedExisting.length && !reshape) return toast.error('Upload at least one new banner image');
+    const diffOf = (b, i) => {
+      const e = edits[idOf(b)] || {};
+      const base = baseOf(b);
+      const patch = {};
+      ['title', 'linkUrl', 'imageUrl', 'subtitle', 'ctaText', 'mobileImageUrl', 'startDate', 'endDate'].forEach((k) => {
+        if (k in e && e[k] !== base[k]) patch[k] = k === 'title' ? (e[k].trim() || b.title) : (e[k] === '' && ['linkUrl', 'mobileImageUrl', 'startDate', 'endDate'].includes(k) ? null : e[k]);
+      });
+      if (reordered && (b.sortOrder || 0) !== i) patch.sortOrder = i;
+      if (existing.length > 0 && (ratio || null) !== (savedRatio || null)) patch.aspectRatio = ratio || null;
+      return patch;
+    };
+    const patches = existing.map((b, i) => [b, diffOf(b, i)]).filter(([, p]) => Object.keys(p).length);
+    if (!ready.length && !patches.length) return toast.error('Upload at least one new banner image, or change something');
     setSaving(true);
     const failures = [];
-    const base = existing.reduce((m, b) => Math.max(m, (b.sortOrder || 0) + 1), 0);
+    const base = reordered ? existing.length : existing.reduce((m, x) => Math.max(m, (x.sortOrder || 0) + 1), 0);
     for (let i = 0; i < ready.length; i += 1) {
       const r = ready[i];
       const payload = { ...makePayload({ ...r, title: r.title.trim() || `Banner ${existing.length + i + 1}` }, base + i), aspectRatio: ratio || null };
       const result = await bannersApi.create(payload);
       if (result.error) failures.push(result.error);
     }
-    // Existing banners: text / image edits, and the one shape of the whole place.
-    await Promise.all(existing.map(async (b) => {
-      const e = edits[idOf(b)];
-      const patch = {};
-      if (e && e.title !== (b.title || '')) patch.title = e.title.trim() || b.title;
-      if (e && e.linkUrl !== (b.linkUrl || '')) patch.linkUrl = e.linkUrl || null;
-      if (e && e.imageUrl !== (b.imageUrl || '')) patch.imageUrl = e.imageUrl;
-      if (reshape) patch.aspectRatio = ratio || null;
-      if (!Object.keys(patch).length) return;
+    // Existing banners: text / image / extra-field edits, new order, and the one shape of the whole place.
+    await Promise.all(patches.map(async ([b, patch]) => {
       const result = await bannersApi.update(idOf(b), patch);
       if (result.error) failures.push(result.error);
     }));
@@ -197,7 +206,7 @@ const DialogBody = ({
     if (failures.length) return toast.error(failures[0]);
     const parts = [];
     if (ready.length) parts.push(`${ready.length} banner${ready.length > 1 ? 's' : ''} added`);
-    if (changedExisting.length || reshape) parts.push('existing banners updated');
+    if (patches.length) parts.push(`${patches.length} existing updated`);
     toast.success(parts.join(', '));
     onClose();
   };
@@ -228,19 +237,56 @@ const DialogBody = ({
         <div className="space-y-2" data-testid={`${testId}-existing`}>
           <h3 className={labelCls}>Already added here ({existing.length})</h3>
           {existing.length === 0 && <p className="px-4 py-3 rounded-xl bg-slate-50 text-sm font-bold text-slate-400">No banners here yet.</p>}
-          {existing.map((b) => {
+          {existing.map((b, idx) => {
             const e = editOf(b);
+            const more = Boolean(openMore[idOf(b)]);
             return (
-              <div key={idOf(b)} data-testid={`${testId}-existing-row`} className={`flex gap-3 items-start p-3 border rounded-xl ${b.isActive === false ? 'border-slate-200 bg-slate-50' : 'border-green-100'}`}>
-                <label className={`relative flex-shrink-0 overflow-hidden rounded-lg bg-slate-100 cursor-pointer ${thumbCls}`} style={{ aspectRatio: ratioCss(shape) }} title="Click to replace the image">
-                  <img src={e.imageUrl} alt="" className={`absolute inset-0 w-full h-full object-cover ${b.isActive === false ? 'opacity-40 grayscale' : ''}`} />
-                  <input type="file" accept="image/*" className="hidden" onChange={async (ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; const url = await uploadInto(() => {}, f); if (url) patchExisting(b, { imageUrl: url }); }} />
-                </label>
-                <div className="flex-1 min-w-0 space-y-2">
-                  <input value={e.title} onChange={(ev) => patchExisting(b, { title: ev.target.value })} placeholder="Name (only for you)" className={inputCls} />
-                  <input value={e.linkUrl} onChange={(ev) => patchExisting(b, { linkUrl: ev.target.value })} placeholder={linkPlaceholder} className={inputCls} />
+              <div key={idOf(b)} data-banner-id={idOf(b)} data-testid={`${testId}-existing-row`} className={`p-3 border rounded-xl ${idOf(b) === focusId ? 'ring-2 ring-slate-900' : ''} ${b.isActive === false ? 'border-slate-200 bg-slate-50' : 'border-green-100'}`}>
+                <div className="flex gap-3 items-start">
+                  <div className="flex flex-col gap-1 flex-shrink-0">
+                    <button type="button" onClick={() => move(b, -1)} disabled={idx === 0} data-testid="banner-up" aria-label="Move up" className="p-1 rounded-md bg-slate-100 disabled:opacity-30"><ChevronUp size={14} /></button>
+                    <span className="text-[10px] font-black text-center text-slate-400">{idx + 1}</span>
+                    <button type="button" onClick={() => move(b, 1)} disabled={idx === existing.length - 1} data-testid="banner-down" aria-label="Move down" className="p-1 rounded-md bg-slate-100 disabled:opacity-30"><ChevronDown size={14} /></button>
+                  </div>
+                  <label className={`relative flex-shrink-0 overflow-hidden rounded-lg bg-slate-100 cursor-pointer ${thumbCls}`} style={{ aspectRatio: ratioCss(shape) }} title="Click to replace the image">
+                    <img src={e.imageUrl} alt="" className={`absolute inset-0 w-full h-full object-cover ${b.isActive === false ? 'opacity-40 grayscale' : ''}`} />
+                    <input type="file" accept="image/*" className="hidden" onChange={async (ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; const url = await uploadInto(() => {}, f); if (url) patchExisting(b, { imageUrl: url }); }} />
+                  </label>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <input value={e.title} onChange={(ev) => patchExisting(b, { title: ev.target.value })} placeholder="Name (only for you)" className={inputCls} />
+                    <input value={e.linkUrl} onChange={(ev) => patchExisting(b, { linkUrl: ev.target.value })} placeholder={linkPlaceholder} className={inputCls} />
+                    {fields.length > 0 && (
+                      <button type="button" data-testid="banner-more" onClick={() => setOpenMore((m) => ({ ...m, [idOf(b)]: !m[idOf(b)] }))} className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-slate-900">
+                        <SlidersHorizontal size={12} /> {more ? 'Hide options' : 'More options'}
+                      </button>
+                    )}
+                  </div>
+                  <RowActions banner={b} onToggle={toggle} onDelete={askDelete} />
                 </div>
-                <RowActions banner={b} onToggle={toggle} onDelete={askDelete} />
+                {more && (
+                  <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="banner-more-fields">
+                    {fields.includes('subtitle') && <label className="space-y-1"><span className={labelCls}>Subtitle (shown on the banner)</span><input data-field="subtitle" value={e.subtitle} onChange={(ev) => patchExisting(b, { subtitle: ev.target.value })} placeholder="Optional" className={inputCls} /></label>}
+                    {fields.includes('ctaText') && <label className="space-y-1"><span className={labelCls}>Button text</span><input data-field="ctaText" value={e.ctaText} onChange={(ev) => patchExisting(b, { ctaText: ev.target.value })} placeholder="Optional, e.g. Shop now" className={inputCls} /></label>}
+                    {fields.includes('mobileImageUrl') && (
+                      <div className="space-y-1 md:col-span-2">
+                        <span className={labelCls}>Phone image (optional — used on phones instead of the main image)</span>
+                        <div className="flex items-center gap-3">
+                          <label className="relative w-16 h-16 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100 border border-dashed border-slate-300 cursor-pointer flex items-center justify-center text-slate-400">
+                            {e.mobileImageUrl ? <img src={e.mobileImageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <Upload size={16} />}
+                            <input type="file" accept="image/*" data-field="mobileImageUrl" className="hidden" onChange={async (ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; const url = await uploadInto(() => {}, f); if (url) patchExisting(b, { mobileImageUrl: url }); }} />
+                          </label>
+                          {e.mobileImageUrl && <button type="button" onClick={() => patchExisting(b, { mobileImageUrl: '' })} className="text-[10px] font-black uppercase text-red-500">Remove</button>}
+                        </div>
+                      </div>
+                    )}
+                    {fields.includes('dates') && (
+                      <>
+                        <label className="space-y-1"><span className={labelCls}>Starts (optional)</span><input type="datetime-local" data-field="startDate" value={toLocalInput(e.startDate)} onChange={(ev) => patchExisting(b, { startDate: fromLocalInput(ev.target.value) || '' })} className={inputCls} /></label>
+                        <label className="space-y-1"><span className={labelCls}>Ends (optional)</span><input type="datetime-local" data-field="endDate" value={toLocalInput(e.endDate)} onChange={(ev) => patchExisting(b, { endDate: fromLocalInput(ev.target.value) || '' })} className={inputCls} /></label>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}

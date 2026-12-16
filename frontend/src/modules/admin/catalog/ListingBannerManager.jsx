@@ -1,20 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { categoriesApi, bannersApi } from '../services/api';
 import { extractList } from '../utils/mappers';
-import Modal from '../components/ui/Modal';
-import { BannerBox, AddBannersDialog } from './BannerKit';
-import { uploadCmsImage } from '../../../shared/services/uploadService';
-import { clearPublicCache } from '../../../shared/api/publicCache';
-import { Save, Loader2, Upload, ChevronDown, Check, Search, Plus } from 'lucide-react';
+import { BannerBox, ManageBannersDialog } from './BannerKit';
+import { Loader2, ChevronDown, Check, Search, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const idOf = (o) => String(o?._id || o?.id || '');
-const toLocalInput = (d) => (d ? new Date(d).toISOString().slice(0, 16) : '');
-const fromLocalInput = (v) => (v ? new Date(v).toISOString() : null);
 const inputCls = 'w-full border rounded-xl px-4 py-2.5 text-sm font-bold outline-none';
 const labelCls = 'text-[10px] font-black uppercase tracking-widest text-slate-400';
-const EMPTY = { title: '', linkUrl: '', imageUrl: '', sortOrder: 0, isActive: true, startDate: '', endDate: '' };
-
 // Dropdown in the admin theme (slate/black, rounded) that stays inside its box and scrolls; searchable when long.
 const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId }) => {
   const [open, setOpen] = useState(false);
@@ -68,29 +61,6 @@ const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId
   );
 };
 
-const ImageField = ({ value, onChange }) => {
-  const [uploading, setUploading] = useState(false);
-  const upload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try { onChange(await uploadCmsImage(file)); } catch (err) { toast.error(err.message || 'Upload failed'); } finally { setUploading(false); }
-  };
-  return (
-    <div className="space-y-1">
-      <span className={labelCls}>Banner image</span>
-      <div className="flex gap-2">
-        <input value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="Image URL" className={`${inputCls} flex-1`} />
-        <label className="flex items-center px-4 bg-slate-100 rounded-xl cursor-pointer" aria-label="Upload image">
-          {uploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-          <input type="file" accept="image/*" className="hidden" onChange={upload} />
-        </label>
-      </div>
-      {value && <div className="w-full max-w-[320px] rounded-xl overflow-hidden bg-slate-100"><img src={value} alt="" className="w-full object-cover" /></div>}
-    </div>
-  );
-};
-
 const ListingBannerManager = () => {
   // Which tab's categories to pick from: Mithilakart (Fashion > Men's Wear > Jeans) or Mithilak.
   const [flow, setFlow] = useState('mithilakart');
@@ -99,11 +69,8 @@ const ListingBannerManager = () => {
   const [path, setPath] = useState([]);
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const [modal, setModal] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(EMPTY);
-  const [saving, setSaving] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [focusId, setFocusId] = useState(null);
 
   // Select levels: main categories that have sub-categories, then the children of whatever is chosen.
   const levels = useMemo(() => {
@@ -136,7 +103,7 @@ const ListingBannerManager = () => {
     return out;
   }, [tree]);
   const pickFlat = (id) => { const f = flat.find((x) => x.id === id); if (f) setPath(f.ids); };
-  const openAdd = () => { if (!categoryId && flat.length) setPath(flat[0].ids); setAddOpen(true); };
+  const openManage = (banner = null) => { if (!categoryId && flat.length) setPath(flat[0].ids); setFocusId(banner ? idOf(banner) : null); setManageOpen(true); };
   const pickLevel = (i, id) => setPath((p) => (id ? [...p.slice(0, i), id] : p.slice(0, i)));
 
   // The chosen tab's own categories (the public tree already applies per-tab visibility).
@@ -168,39 +135,6 @@ const ListingBannerManager = () => {
   }, []);
 
   useEffect(() => { load(categoryId); }, [categoryId, load]);
-
-  const open = (banner) => {
-    setEditing(banner);
-    setForm({
-      title: banner.title || '', linkUrl: banner.linkUrl || '', imageUrl: banner.imageUrl || '',
-      sortOrder: banner.sortOrder ?? 0, isActive: banner.isActive !== false,
-      startDate: banner.startDate || '', endDate: banner.endDate || '',
-    });
-    setModal(true);
-  };
-
-  const save = async () => {
-    if (!form.title.trim() || !form.imageUrl.trim()) return toast.error('Title and image are required');
-    setSaving(true);
-    const payload = {
-      title: form.title.trim(),
-      imageUrl: form.imageUrl.trim(),
-      linkUrl: form.linkUrl || null,
-      categoryId,
-      placement: 'listing',
-      sortOrder: Number(form.sortOrder) || 0,
-      isActive: form.isActive,
-      startDate: form.startDate || null,
-      endDate: form.endDate || null,
-    };
-    const result = await bannersApi.update(idOf(editing), payload);
-    setSaving(false);
-    if (result.error) return toast.error(result.error);
-    clearPublicCache();
-    toast.success('Banner updated');
-    setModal(false);
-    load(categoryId);
-  };
 
   return (
     <div className="space-y-6" data-testid="listing-banners-panel">
@@ -250,8 +184,8 @@ const ListingBannerManager = () => {
       {!categoryId && <p className="text-sm font-bold text-slate-400">Choose a sub-category to manage its banners.</p>}
 
       <div className="flex justify-end">
-        <button onClick={openAdd} disabled={!flat.length} data-testid="listing-add-banner" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40">
-          <Plus size={14} /> Add banner
+        <button onClick={() => openManage()} disabled={!flat.length} data-testid="listing-manage-banners" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40">
+          <SlidersHorizontal size={14} /> Manage banners
         </button>
       </div>
 
@@ -265,20 +199,22 @@ const ListingBannerManager = () => {
           banners={banners}
           defaultRatio="16:9"
           onChanged={() => load(categoryId, true)}
-          onEdit={open}
+          onManage={(b) => openManage(b)}
         />
       )}
       {tree.length > 0 && levels.length === 0 && <div className="text-sm text-slate-400 font-bold">No sub-categories found for this tab.</div>}
 
-      <AddBannersDialog
-        testId="listing-add"
-        isOpen={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Add banner — sub-category page"
+      <ManageBannersDialog
+        testId="listing-manage"
+        isOpen={manageOpen}
+        onClose={() => setManageOpen(false)}
+        title="Manage banners — sub-category page"
+        focusId={focusId}
+        fields={['dates']}
         targetLabel="Which category?"
         targetOptions={flat.map((f) => ({ value: f.id, label: f.label }))}
         targetValue={categoryId}
-        onTargetChange={pickFlat}
+        onTargetChange={(v) => { setFocusId(null); pickFlat(v); }}
         loading={loading}
         banners={banners}
         defaultRatio="16:9"
@@ -286,30 +222,6 @@ const ListingBannerManager = () => {
         onChanged={() => load(categoryId, true)}
         linkPlaceholder="Link when tapped (optional) e.g. /mithilak/c/…"
       />
-
-      <Modal isOpen={modal} onClose={() => setModal(false)} title="Edit Banner" size="lg">
-        <div className="space-y-3">
-          <input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} placeholder="Title (internal name)" className={inputCls} />
-          <ImageField value={form.imageUrl} onChange={(v) => setForm((p) => ({ ...p, imageUrl: v }))} />
-          <input value={form.linkUrl} onChange={(e) => setForm((p) => ({ ...p, linkUrl: e.target.value }))} placeholder="Link when tapped (optional) e.g. /mithilak/c/…" className={inputCls} />
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-1">
-              <span className={labelCls}>Starts (optional)</span>
-              <input type="datetime-local" value={toLocalInput(form.startDate)} onChange={(e) => setForm((p) => ({ ...p, startDate: fromLocalInput(e.target.value) }))} className={inputCls} />
-            </label>
-            <label className="space-y-1">
-              <span className={labelCls}>Ends (optional)</span>
-              <input type="datetime-local" value={toLocalInput(form.endDate)} onChange={(e) => setForm((p) => ({ ...p, endDate: fromLocalInput(e.target.value) }))} className={inputCls} />
-            </label>
-          </div>
-          <input type="number" value={form.sortOrder} onChange={(e) => setForm((p) => ({ ...p, sortOrder: e.target.value }))} placeholder="Sort order" className={inputCls} />
-          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={form.isActive} onChange={(e) => setForm((p) => ({ ...p, isActive: e.target.checked }))} /> Active</label>
-          <button onClick={save} disabled={saving} data-testid="listing-save-banner" className="w-full py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase flex items-center justify-center gap-2">
-            {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />} Save Banner
-          </button>
-        </div>
-      </Modal>
-
     </div>
   );
 };
