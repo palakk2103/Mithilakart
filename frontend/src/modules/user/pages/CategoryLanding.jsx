@@ -18,13 +18,16 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 
 // ───────────────────────── Subcategory slider ─────────────────────────
 // `wrap` (Mithilak): no side scrolling - as many tiles as fit go in one row, the rest wrap to the next rows.
-const SubcategorySlider = ({ items, onSelect, title, wrap = false }) => {
+// Mithilak: sub-categories and packages each sit in their own softly tinted box (same tint, taken from the theme colour).
+const SECTION_BOX = 'rounded-[20px] border border-[color:var(--ml-primary,#207C8A)]/15 bg-[color-mix(in_srgb,var(--ml-primary,#207C8A)_8%,white)] p-3 md:p-4';
+
+const SubcategorySlider = ({ items, onSelect, title, wrap = false, className = '' }) => {
   const Row = wrap ? 'div' : ScrollRow;
   const rowClass = wrap
     ? 'grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1'
     : 'flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1';
   return (
-  <section data-testid="landing-subcategories">
+  <section data-testid="landing-subcategories" className={className}>
     {title && <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">{title}</h2>}
     <Row className={rowClass} {...(wrap ? { 'data-testid': 'landing-subcategory-grid' } : {})}>
       {items.map((item) => (
@@ -298,7 +301,7 @@ const CategoryLanding = () => {
 
   // Packages sit right under the category's subcategories (never above them), as one swipeable row.
   const packagesRow = (
-    <PackagePromo marketplaceTab={activeTabKey} categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} />
+    <PackagePromo marketplaceTab={activeTabKey} categoryId={categoryId} categoryName={landing?.category?.originalName || landing?.category?.name || fallbackCategoryName || location.state?.category || ''} className={isMithilakRoute ? SECTION_BOX : ''} />
   );
   const pageHeading = landing?.category?.name || fallbackCategoryName || location.state?.category || '';
   const hasSubcategoriesBlock = Boolean(landing?.blocks?.some((b) => b.type === 'subcategories'));
@@ -399,6 +402,7 @@ const CategoryLanding = () => {
                   <SubcategorySlider
                     title={block.title || (isMithilakRoute ? null : landing.category.name)}
                     wrap={isMithilakRoute}
+                    className={isMithilakRoute ? SECTION_BOX : ''}
                     items={block.items}
                     onSelect={(sub) => {
                       if (isMithilakRoute) {
