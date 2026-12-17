@@ -322,6 +322,8 @@ const Cart = () => {
 
   const tabOfItem = (item) => item.mergedFromTab || activeCartTab;
   const lineKey = (item) => `${tabOfItem(item)}:${item.cartId}`;
+  // Tapping a line's picture or name opens that product's page.
+  const openProduct = (item) => navigate('/product-detail', { state: { productId: item.productId || item.id, listingId: item.listingId, product: item } });
 
   // The server prices the coupon on the real cart (it came back with the cart request); a merged
   // view is estimated from the combined lines, carrying that same discount.
@@ -759,6 +761,7 @@ const Cart = () => {
                   onIncrease={() => changeQuantity(item, 1)}
                   onDecrease={() => changeQuantity(item, -1)}
                   onRemove={() => setItemToRemove(item)}
+                  onOpen={openProduct}
                 />
               </div>
             ))}

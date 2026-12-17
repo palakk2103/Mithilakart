@@ -6,12 +6,22 @@ import { SECTION_PAGES } from '../utils/sectionLinks';
 import { getProductImage } from '../../../shared/utils/imageUtils';
 import MithilaProductCard from '../components/common/MithilaProductCard';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
+import useTabTheme from '../../../shared/hooks/useTabTheme';
+
+// Header bar and page tint follow the tab the shopper is in, so they match that tab's admin theme.
+const SECTION_LOOK = {
+  mithilakart: { bar: 'bg-[color:var(--mk-dark,#3E5A44)]', page: 'bg-[color:var(--mk-light,#f4faf6)]' },
+  mithilak: { bar: 'bg-[color:var(--ml-primary,#207C8A)]', page: 'bg-[color:var(--ml-light,#F5F9FA)]' },
+  quickshop: { bar: 'bg-[color:var(--qs-primary,#F26522)]', page: 'bg-[color:var(--qs-light,#FFF5EE)]' },
+  freshgrocery: { bar: 'bg-[color:var(--fg-primary,#D9A21B)]', page: 'bg-[color:var(--fg-light,#FFF8EE)]' },
+};
 
 // "View All" page for a home section: lists every product the admin put in that section.
 const SectionProducts = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const page = SECTION_PAGES[slug];
+  const look = SECTION_LOOK[useTabTheme().activeFlow] || SECTION_LOOK.mithilakart;
   const homeSections = useVendorStore((s) => s.homeSections);
   const homeLoading = useVendorStore((s) => s.homeLoading);
   const activeFlow = useVendorStore((s) => s.activeFlow);
@@ -59,8 +69,8 @@ const SectionProducts = () => {
   };
 
   return (
-    <div className="bg-[#f4faf6] min-h-screen pb-24 font-sans" data-testid="section-products-page">
-      <div className="sticky top-0 z-50 bg-[#3E5A44] text-white px-4 py-3 flex items-center gap-4 shadow-md">
+    <div className={`${look.page} min-h-screen pb-24 font-sans`} data-testid="section-products-page">
+      <div className={`sticky top-0 z-50 ${look.bar} text-white px-4 py-3 flex items-center gap-4 shadow-md`} data-testid="section-products-header">
         <button onClick={() => navigate(-1)} aria-label="Back" className="active:scale-95 p-1 hover:bg-white/10 rounded-full">
           <ArrowLeft size={22} />
         </button>

@@ -17,8 +17,9 @@ const stockBadge = (item) => {
  * (one row, not stacked). `editable=false` renders the same row read-only.
  * The + button stops at `maxQuantity` (admin purchase limit or stock) and the
  * limit message appears the moment the shopper reaches it.
+ * With `onOpen`, the picture and the name open the product page.
  */
-const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncrease, onDecrease, onRemove }) => {
+const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncrease, onDecrease, onRemove, onOpen }) => {
   const qty = Number(item.qty || item.quantity) || 1;
   const max = Number(item.maxQuantity) || 0;
   const atMax = max > 0 && qty >= max;
@@ -29,19 +30,20 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
     <div data-testid="cart-line">
       <div className="flex gap-3 items-center">
         {/* Same square frame + same inner padding for every image, whatever its size or ratio. */}
-        <div className="w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 flex-shrink-0 p-1 flex items-center justify-center overflow-hidden">
-          <img
-            src={item.image}
-            alt={item.name}
-            className="max-w-full max-h-full w-auto h-auto object-contain"
-            loading="lazy"
-            decoding="async"
-            onError={handleImageError}
-          />
-        </div>
+        {onOpen ? (
+          <button type="button" onClick={() => onOpen(item)} aria-label={`View ${item.name}`} data-testid="cart-line-image" className="w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 flex-shrink-0 p-1 flex items-center justify-center overflow-hidden cursor-pointer active:scale-95 transition-transform">
+            <img src={item.image} alt={item.name} className="max-w-full max-h-full w-auto h-auto object-contain" loading="lazy" decoding="async" onError={handleImageError} />
+          </button>
+        ) : (
+          <div className="w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 flex-shrink-0 p-1 flex items-center justify-center overflow-hidden">
+            <img src={item.image} alt={item.name} className="max-w-full max-h-full w-auto h-auto object-contain" loading="lazy" decoding="async" onError={handleImageError} />
+          </div>
+        )}
 
         <div className="flex-1 min-w-0">
-          <h3 className="text-[15px] font-bold cd-heading leading-tight line-clamp-2">{item.name}</h3>
+          <h3 className="text-[15px] font-bold cd-heading leading-tight line-clamp-2">
+            {onOpen ? <button type="button" onClick={() => onOpen(item)} data-testid="cart-line-name" className="text-left cursor-pointer hover:underline underline-offset-2">{item.name}</button> : item.name}
+          </h3>
           {item.brand && <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide leading-tight mt-0.5 truncate">{item.brand}</p>}
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
             <span className="text-[16.5px] font-extrabold text-slate-900 leading-none">{formatPrice(item.price)}</span>

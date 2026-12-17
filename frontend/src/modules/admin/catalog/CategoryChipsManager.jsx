@@ -3,6 +3,7 @@ import { chipsApi, categoriesApi } from '../services/api';
 import { extractList, mapChip, mapCategory } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import SearchableSelect from '../components/ui/SearchableSelect';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -40,7 +41,7 @@ const CategoryChipsManager = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [chipsRes, catsRes] = await Promise.all([chipsApi.getAll(), categoriesApi.getAll()]);
+    const [chipsRes, catsRes] = await Promise.all([chipsApi.getAll(), categoriesApi.getAll({ limit: 2000 })]);
     if (chipsRes.error) toast.error(chipsRes.error);
     else setChips(extractList(chipsRes.data).map(mapChip));
     if (!catsRes.error) setCategories(extractList(catsRes.data).map(mapCategory));
@@ -48,6 +49,19 @@ const CategoryChipsManager = () => {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // Every category with its full path (Parent › Child), so same-named ones can be told apart.
+  const categoryOptions = useMemo(() => {
+    const byId = new Map(categories.map((c) => [String(c.id || c._id), c]));
+    const pathOf = (c) => {
+      const names = [c.name];
+      for (let p = byId.get(String(c.parentId)), n = 0; p && n < 6; p = byId.get(String(p.parentId)), n += 1) names.unshift(p.name);
+      return names.join(' › ');
+    };
+    return categories
+      .map((c) => ({ value: String(c.id || c._id), label: pathOf(c) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [categories]);
 
   const flowChips = chips
     .filter((c) => (c.commerceFlow || 'standard') === activeFlow)
@@ -201,14 +215,15 @@ const CategoryChipsManager = () => {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Chip' : 'Create Chip'}>
         <div className="space-y-4">
           <input value={form.label} onChange={(e) => setForm((p) => ({ ...p, label: e.target.value }))} placeholder="Label e.g. Beauty" className="w-full border rounded-xl px-4 py-3 text-sm font-bold outline-none" />
-          <select value={form.categoryId} onChange={(e) => setForm((p) => ({ ...p, categoryId: e.target.value }))} className="w-full border rounded-xl px-4 py-3 text-sm font-bold outline-none">
-            <option value="">Link to category (optional)</option>
-            {categories.map((cat) => (
-              <option key={cat.id || cat._id} value={cat.id || cat._id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+          <SearchableSelect
+            options={categoryOptions}
+            value={form.categoryId || ''}
+            onChange={(categoryId) => setForm((p) => ({ ...p, categoryId }))}
+            emptyLabel="Link to category (optional)"
+            searchPlaceholder="Search category…"
+            ariaLabel="Link to category"
+            testId="chip-category"
+          />
           <div className="flex gap-2">
             <input value={form.imageUrl} onChange={(e) => setForm((p) => ({ ...p, imageUrl: e.target.value }))} placeholder="Icon/image URL" className="flex-1 border rounded-xl px-4 py-3 text-sm font-bold outline-none" />
             <label className="flex items-center px-4 py-3 bg-slate-100 rounded-xl cursor-pointer">

@@ -194,8 +194,14 @@ class AdminPlatformSettingsService extends BaseService {
     Object.entries(d).forEach(([section, f]) => {
       if (!C.FRAME_SECTIONS.includes(section)) bad(`productCardFrames has an unknown section: ${section}`);
       if (!isObj(f)) bad(`productCardFrames.${section} must be an object`);
-      Object.keys(f).forEach((k) => { if (!['enabled', 'imageUrl'].includes(k)) bad(`productCardFrames.${section} has an unknown field: ${k}`); });
+      Object.keys(f).forEach((k) => { if (!['enabled', 'imageUrl', 'fit', ...Object.keys(C.PAD_LIMITS)].includes(k)) bad(`productCardFrames.${section} has an unknown field: ${k}`); });
       if (f.enabled !== undefined && typeof f.enabled !== 'boolean') bad(`productCardFrames.${section}.enabled must be true or false`);
+      if (f.fit !== undefined && !C.FITS.includes(f.fit)) bad(`productCardFrames.${section}.fit must be one of ${C.FITS.join(', ')}`);
+      Object.entries(C.PAD_LIMITS).forEach(([key, [min, max]]) => {
+        if (f[key] !== undefined && !(typeof f[key] === 'number' && Number.isFinite(f[key]) && f[key] >= min && f[key] <= max)) {
+          bad(`productCardFrames.${section}.${key} must be a number between ${min} and ${max}`);
+        }
+      });
       if (f.imageUrl !== undefined && !(f.imageUrl === '' || (typeof f.imageUrl === 'string' && f.imageUrl.length <= C.MAX_IMAGE_URL && IMAGE_URL_RE.test(f.imageUrl)))) {
         bad(`productCardFrames.${section}.imageUrl must be an uploaded image (/uploads/…) or an https:// link`);
       }

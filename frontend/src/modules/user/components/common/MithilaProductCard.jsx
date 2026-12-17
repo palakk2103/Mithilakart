@@ -66,15 +66,22 @@ const FRAME_RATIO = 4 / 3;      // frame height / width
 const FRAME_TOP_PART = 0.5;     // share of the picture kept as the top piece
 const FRAME_BOTTOM_PART = 0.25; // share of the picture kept as the bottom piece
 
-// Keep the product inside the clear parchment: fish on top, peacocks at the bottom corners.
-const FRAME_PADDING = { paddingTop: '19%', paddingBottom: '17%', paddingInline: '10%' };
+// Defaults match the server's; the admin can change them per section (fit + clear space).
+const FRAME_DEFAULTS = { fit: 'smart', padTop: 19, padSide: 10, padBottom: 17 };
 // Add button sits between the two peacocks.
 const FRAME_ACTION_STYLE = { marginInline: '9%' };
 
-const FrameBackdrop = ({ url }) => {
+const FrameBackdrop = ({ url, fit }) => {
   const bg = { backgroundImage: `url("${url}")`, backgroundRepeat: 'no-repeat' };
+  if (fit !== 'smart') {
+    return (
+      <div aria-hidden="true" data-testid="card-frame" data-fit={fit} className="absolute inset-0 overflow-hidden rounded-[10px] md:rounded-[14px] pointer-events-none">
+        <div className="absolute inset-0" style={{ ...bg, backgroundSize: fit === 'cover' ? 'cover' : '100% 100%', backgroundPosition: 'center' }} />
+      </div>
+    );
+  }
   return (
-    <div aria-hidden="true" data-testid="card-frame" className="absolute inset-0 overflow-hidden rounded-[10px] md:rounded-[14px] pointer-events-none">
+    <div aria-hidden="true" data-testid="card-frame" data-fit="smart" className="absolute inset-0 overflow-hidden rounded-[10px] md:rounded-[14px] pointer-events-none">
       <div className="absolute inset-0" style={{ ...bg, backgroundSize: '100% 100%' }} />
       <div
         className="absolute inset-x-0 top-0 w-full"
@@ -157,15 +164,17 @@ const MithilaProductCard = React.memo(({
   note = null,        // small line under the price (e.g. "From Quick Shop")
   outOfStock = false,
   variant,            // 'default' | 'mithilak'; defaults to the active tab
-  frame,              // frame picture URL; undefined = the active section's admin frame, '' = none (admin preview uses this)
+  frame,              // frame settings {imageUrl, fit, padTop, padSide, padBottom}; undefined = the active section's admin frame, null = none (admin preview uses this)
   className = '',
   testId = 'product-card',
 }) => {
   const { isWishlisted: checkWishlisted, toggle: toggleWishlist } = useWishlistToggle();
   const { activeFlow } = useTabTheme();
   const frameCfg = usePublicConfig().productCardFrames?.[activeFlow];
-  const frameSrc = frame !== undefined ? frame : (frameCfg?.enabled ? frameCfg.imageUrl : '');
-  const frameUrl = frameSrc ? getImageUrl(frameSrc) : '';
+  const frameSet = frame !== undefined ? frame : (frameCfg?.enabled ? frameCfg : null);
+  const frameUrl = frameSet?.imageUrl ? getImageUrl(frameSet.imageUrl) : '';
+  const fr = { ...FRAME_DEFAULTS, ...(frameSet || {}) };
+  const framePadding = frameUrl ? { paddingTop: `${fr.padTop}%`, paddingBottom: `${fr.padBottom}%`, paddingInline: `${fr.padSide}%` } : undefined;
   const v = VARIANTS[variant || (activeFlow === 'mithilak' ? 'mithilak' : 'default')] || VARIANTS.default;
 
   const target = product || {};
@@ -185,9 +194,9 @@ const MithilaProductCard = React.memo(({
       data-testid={testId}
       onClick={onOpen ? () => onOpen(target) : undefined}
       className={`flex flex-col ${onOpen ? 'cursor-pointer' : ''} group w-full h-full relative ${frameUrl ? 'rounded-[10px] md:rounded-[14px]' : `bg-[#FFFDF9] border ${v.card} rounded-[18px] md:rounded-[24px] p-2 md:p-3 shadow-[0_2px_8px_rgba(61,35,20,0.015)] hover:shadow-[0_6px_18px_rgba(61,35,20,0.04)]`} transition-all duration-300 select-none justify-between ${className}`}
-      style={frameUrl ? FRAME_PADDING : undefined}
+      style={framePadding}
     >
-      {frameUrl && <FrameBackdrop url={frameUrl} />}
+      {frameUrl && <FrameBackdrop url={frameUrl} fit={fr.fit} />}
       {/* Inner decorative dashed border */}
       {!frameUrl && <div className={`absolute inset-0.5 md:inset-1 pointer-events-none border border-dashed ${v.dashed} rounded-[15px] md:rounded-[20px]`} />}
 

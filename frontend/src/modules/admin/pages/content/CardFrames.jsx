@@ -9,7 +9,19 @@ import { TAB_KEYS, TAB_LABELS } from '../../../../shared/theme/tabThemes';
 import { getImageUrl, DEFAULT_PRODUCT_IMAGE } from '../../../../shared/utils/imageUtils';
 import MithilaProductCard from '../../../user/components/common/MithilaProductCard';
 
-const EMPTY = { enabled: false, imageUrl: '' };
+// Same defaults and limits as the server (backend/src/constants/productCardFrames.js).
+const SPACING = { padTop: 19, padSide: 10, padBottom: 17 };
+const EMPTY = { enabled: false, imageUrl: '', fit: 'smart', ...SPACING };
+const FITS = [
+  { value: 'smart', label: 'Smart', hint: 'Top and bottom designs keep their shape; only the plain middle stretches. Best for arch / ornament frames.' },
+  { value: 'stretch', label: 'Stretch', hint: 'Whole picture is stretched to the card. Good for simple borders.' },
+  { value: 'cover', label: 'Fill', hint: 'Picture fills the card; edges may be cut. Good for plain textures.' },
+];
+const SLIDERS = [
+  { key: 'padTop', label: 'Space at top', max: 45 },
+  { key: 'padSide', label: 'Space at sides', max: 30 },
+  { key: 'padBottom', label: 'Space at bottom', max: 45 },
+];
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const MAX_BYTES = 6 * 1024 * 1024;
 
@@ -39,7 +51,8 @@ function FrameBox({ tab, value, onChange }) {
     setBusy(true);
     try {
       const url = await uploadCmsImage(file);
-      onChange({ enabled: true, imageUrl: url });
+      onChange({ ...value, enabled: true, imageUrl: url });
+      if (file.size > 150 * 1024) toast(`Picture is ${Math.round(file.size / 1024)} KB. Under 150 KB makes cards load faster.`, { icon: '⚠️' });
     } catch (err) {
       toast.error(err?.message || 'Upload failed. Please try again.');
     } finally { setBusy(false); }
@@ -68,7 +81,7 @@ function FrameBox({ tab, value, onChange }) {
         <div className="pointer-events-none w-[150px]" aria-hidden="true" data-testid={`frame-preview-${tab}`}>
           <MithilaProductCard
             product={SAMPLE}
-            frame={has && value.enabled ? value.imageUrl : ''}
+            frame={has && value.enabled ? value : null}
             variant={tab === 'mithilak' ? 'mithilak' : 'default'}
             testId={`frame-sample-${tab}`}
           />
@@ -91,6 +104,38 @@ function FrameBox({ tab, value, onChange }) {
               </button>
             )}
           </div>
+          {has && (
+            <div className="space-y-3 pt-1" data-testid={`frame-settings-${tab}`}>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Picture fit</p>
+                <div className="flex gap-1.5" role="radiogroup" aria-label={`${TAB_LABELS[tab]} picture fit`}>
+                  {FITS.map((f) => (
+                    <button key={f.value} type="button" role="radio" aria-checked={value.fit === f.value} onClick={() => onChange({ ...value, fit: f.value })}
+                      data-testid={`frame-fit-${tab}-${f.value}`}
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${value.fit === f.value ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}>
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">{FITS.find((f) => f.value === value.fit)?.hint}</p>
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Clear space inside the frame</p>
+                  <button type="button" onClick={() => onChange({ ...value, ...SPACING })} className="text-[11px] font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Reset</button>
+                </div>
+                {SLIDERS.map((s) => (
+                  <label key={s.key} className="flex items-center gap-2 text-xs text-slate-600 py-0.5">
+                    <span className="w-28 flex-shrink-0">{s.label}</span>
+                    <input type="range" min={0} max={s.max} step={1} value={value[s.key]} aria-label={`${TAB_LABELS[tab]} ${s.label}`}
+                      onChange={(e) => onChange({ ...value, [s.key]: Number(e.target.value) })} className="flex-1 min-w-0 accent-slate-900" data-testid={`frame-${s.key}-${tab}`} />
+                    <span className="w-8 text-right font-bold tabular-nums">{value[s.key]}</span>
+                  </label>
+                ))}
+                <p className="text-[11px] text-slate-400 mt-1">Product photo, name and price stay inside this space. Raise it if the frame&apos;s designs touch the product.</p>
+              </div>
+            </div>
+          )}
           <p className="text-[11px] text-slate-500">
             {has ? (value.enabled ? 'Every product card in this section shows this frame.' : 'Frame is off — cards look normal.') : 'No frame — cards look normal.'}
           </p>
@@ -146,12 +191,21 @@ export default function CardFrames() {
         <div>
           <h1 className="text-xl font-extrabold text-slate-900">Product Card Frames</h1>
           <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-            Upload a decorative frame for each section. It becomes the background of every product card in that section. Use a portrait picture (3:4 ratio, for example 900 × 1200 px) with a clear middle, as in the preview. PNG, WebP or JPG.
+            Upload a decorative frame for each section. It becomes the background of every product card in that section. Changes show on the preview as you make them; press Save to publish.
           </p>
         </div>
         <button type="button" onClick={save} disabled={!dirty || saving} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed" data-testid="frames-save">
           {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save
         </button>
+      </div>
+
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="frame-guidelines">
+        <p className="font-extrabold mb-1">Picture guidelines (for the client)</p>
+        <ul className="list-disc pl-5 space-y-0.5 text-[13px]">
+          <li>Portrait picture, 3:4 ratio: <strong>900 × 1200 px</strong> or <strong>600 × 800 px</strong>.</li>
+          <li>Keep the <strong>middle empty</strong>: put the designs only on the edges, because the product photo, name and price sit in the middle.</li>
+          <li>Use <strong>WebP or PNG</strong>, under <strong>150 KB</strong>, so cards load fast.</li>
+        </ul>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">

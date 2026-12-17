@@ -7,6 +7,7 @@ import { ritualArt } from '../../../../features/purohit/purohitArt';
 import { POSTER_ASSETS } from '../../../../features/purohit/purohitSeed';
 import { TemplateHelp } from './ui';
 import { categoriesApi } from '../../services/api';
+import SearchableSelect from '../../components/ui/SearchableSelect';
 import { extractList, mapCategory } from '../../utils/mappers';
 import { RitualCard } from '../../../user/components/purohit/PurohitCards';
 import { inputCls, Field, StatusBadge, Pill, Toggle, CheckboxRow, SearchBox, EmptyState, ImagePicker, btnPrimary, btnGhost, iconBtn } from './ui';
@@ -83,10 +84,15 @@ const RitualForm = ({ initial, onClose }) => {
             <p className="text-[11px] text-slate-500 mt-2">E.g. a Shiva–Parvati version for Vivah. Blank = the section&apos;s default template. <TemplateHelp /></p>
           </div>
           <Field label="Linked storefront category" className="md:col-span-2" hint="Pick the category this puja belongs to (e.g. Pooja Purohit › Griha Pravesh Pooja). Opening that category in the app then shows this ritual's purohits.">
-            <select className={inputCls} value={form.categoryId || ''} onChange={(e) => set({ categoryId: e.target.value })} aria-label="Linked category" data-testid="ritual-category">
-              <option value="">— Not linked —</option>
-              {categoryPaths.map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
-            </select>
+            <SearchableSelect
+              options={categoryPaths.map((c) => ({ value: c.id, label: c.path }))}
+              value={form.categoryId || ''}
+              onChange={(categoryId) => set({ categoryId })}
+              emptyLabel="— Not linked —"
+              searchPlaceholder="Search category…"
+              ariaLabel="Linked category"
+              testId="ritual-category"
+            />
           </Field>
           <Field label="Display order" hint="1 = first. Leave blank to add at the end.">
             <input type="number" min="1" className={inputCls} value={form.order} onChange={(e) => set({ order: e.target.value })} aria-label="Display order" />
