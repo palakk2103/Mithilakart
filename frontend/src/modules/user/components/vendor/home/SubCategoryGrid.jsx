@@ -116,6 +116,7 @@ const SubCategoryGrid = () => {
           const next = new URLSearchParams(prev);
           next.set('category', 'Fashion');
           next.set('subcategory', item.rawName || item.name);
+          next.delete('parent');
           return next;
         }, { replace: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -128,6 +129,7 @@ const SubCategoryGrid = () => {
           const next = new URLSearchParams(prev);
           next.set('category', 'Fashion');
           next.set('subcategory', item.rawName || item.name);
+          next.delete('parent');
           return next;
         }, { replace: true });
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -143,6 +145,7 @@ const SubCategoryGrid = () => {
           const next = new URLSearchParams(prev);
           next.set('category', rawCategory);
           next.delete('subcategory');
+          next.delete('parent');
           return next;
         },
         { replace: true }

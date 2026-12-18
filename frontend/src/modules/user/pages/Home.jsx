@@ -270,6 +270,8 @@ const Home = () => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.delete('category');
+        next.delete('subcategory');
+        next.delete('parent');
         return next;
       }, { replace: true });
     } else if (/deal/i.test(raw) || /deal/i.test(String(cat.id || ''))) {
@@ -278,15 +280,20 @@ const Home = () => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.set('category', raw);
+        next.delete('subcategory');
+        next.delete('parent');
         return next;
       }, { replace: true });
     } else {
       // Stays on Home: the category's sub-categories and products open right below the chips.
+      // A new main category always opens fresh: the previous category's sub/child pick is dropped.
       setSelectedCategory(raw);
       setActiveTab(raw);
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.set('category', raw);
+        next.delete('subcategory');
+        next.delete('parent');
         return next;
       }, { replace: true });
     }
