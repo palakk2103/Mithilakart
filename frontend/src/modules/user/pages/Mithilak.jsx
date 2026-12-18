@@ -10,6 +10,7 @@ import { mapMithilaCategoryCards, mapNavChips } from '../utils/mappers';
 import { openMithilaCategory, resolveChipCategory } from '../utils/categoryLandingNav';
 import { getHeaderChipIcon } from '../../../shared/constants/headerChipIcons';
 import lazyWithRetry from '../../../shared/utils/lazyWithRetry';
+import { moreMenuPosition, samePosition } from '../utils/moreMenuPosition';
 
 // Shared Home Components for Merchandising Pattern Alignment
 import LazySection from '../components/vendor/home/LazySection';
@@ -197,29 +198,28 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, theme
       setMoreOpen(false);
     };
     const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
-    // Close only when the page itself or the tab strip moves (the menu is pinned under the More tab).
-    // Other scrollers on the page (the auto-sliding banner...) fire scroll events too and must not close it.
-    const onScroll = (e) => {
-      const t = e.target;
-      if (t === document || t === document.documentElement || t === rowRef.current) setMoreOpen(false);
+    // The menu stays open until the shopper closes it (tap outside, tap More again, Escape, or pick a
+    // category). Scrolling never closes it: it just follows the More tab, wherever the tab moves.
+    const follow = () => {
+      if (!moreBtnRef.current) return;
+      const next = moreMenuPosition(moreBtnRef.current);
+      setMenuPos((prev) => (samePosition(prev, next) ? prev : next));
     };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
     return () => {
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
     };
   }, [moreOpen]);
 
   const toggleMore = () => {
     if (!moreOpen && moreBtnRef.current) {
-      const rect = moreBtnRef.current.getBoundingClientRect();
-      const menuWidth = 220;
-      const margin = 12;
-      const left = Math.min(Math.max(rect.right - menuWidth, margin), window.innerWidth - menuWidth - margin);
-      setMenuPos({ top: rect.bottom + 8, left });
+      setMenuPos(moreMenuPosition(moreBtnRef.current));
     }
     setMoreOpen((p) => !p);
   };

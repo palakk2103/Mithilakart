@@ -10,6 +10,7 @@ import lazyWithRetry from '../../../shared/utils/lazyWithRetry';
 
 // Import Home Components (above-the-fold eager, below-the-fold/on-demand lazy)
 import LazySection from '../components/vendor/home/LazySection';
+import { moreMenuPosition, samePosition } from '../utils/moreMenuPosition';
 import SubCategoryGrid from '../components/vendor/home/SubCategoryGrid';
 import TrendingThisWeek from '../components/vendor/home/TrendingThisWeek';
 import AlreadyBoughtSection from '../components/vendor/home/AlreadyBoughtSection';
@@ -296,6 +297,7 @@ const Home = () => {
   // popup listing every category.
   const moreButtonRef = useRef(null);
   const moreMenuRef = useRef(null);
+  const chipRowRef = useRef(null); // the scrolling tab strip
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreMenuPos, setMoreMenuPos] = useState({ top: 0, left: 0 });
 
@@ -315,21 +317,20 @@ const Home = () => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setMoreOpen(false);
     };
-    const handleScroll = (e) => {
-      // Do not close if the scroll event occurred inside the dropdown menu itself
-      if (
-        moreMenuRef.current &&
-        (e.target === moreMenuRef.current || moreMenuRef.current.contains(e.target))
-      ) {
-        return;
-      }
-      setMoreOpen(false);
+    // The menu stays open until the shopper closes it (tap outside, tap More again, Escape, or pick a
+    // category). Scrolling never closes it: it just follows the More tab, wherever the tab moves.
+    const handleScroll = () => {
+      if (!moreButtonRef.current) return;
+      const next = moreMenuPosition(moreButtonRef.current);
+      setMoreMenuPos((prev) => (samePosition(prev, next) ? prev : next));
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
     window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleScroll);
     return () => {
+      window.removeEventListener('resize', handleScroll);
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('scroll', handleScroll, true);
@@ -338,14 +339,7 @@ const Home = () => {
 
   const toggleMoreMenu = useCallback(() => {
     if (!moreOpen && moreButtonRef.current) {
-      const rect = moreButtonRef.current.getBoundingClientRect();
-      const menuWidth = 220;
-      const margin = 12;
-      const left = Math.min(
-        Math.max(rect.right - menuWidth, margin),
-        window.innerWidth - menuWidth - margin
-      );
-      setMoreMenuPos({ top: rect.bottom + 8, left });
+      setMoreMenuPos(moreMenuPosition(moreButtonRef.current));
     }
     setMoreOpen((prev) => !prev);
   }, [moreOpen]);
@@ -354,7 +348,6 @@ const Home = () => {
   // Screen 1: as many chips as fit the device width (no More button).
   // Screen 2 (reached by horizontal scroll): the next chips that fit, with "More" at the end.
   // A hidden measuring row renders every chip (and the More button) so we know real widths.
-  const chipRowRef = useRef(null);
   const [pageCounts, setPageCounts] = useState(null); // { first, second } — null = show all until measured
 
   useLayoutEffect(() => {
