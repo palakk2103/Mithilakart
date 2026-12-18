@@ -459,6 +459,8 @@ const Mithilak = () => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.delete('category');
+        next.delete('subcategory');
+        next.delete('parent');
         return next;
       }, { replace: true });
     } else if (/deal/.test(key) || /deal/.test(id)) {
@@ -466,6 +468,8 @@ const Mithilak = () => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.set('category', "Today's Deals");
+        next.delete('subcategory');
+        next.delete('parent');
         return next;
       }, { replace: true });
     } else {
@@ -480,6 +484,8 @@ const Mithilak = () => {
       setSearchParams((prev) => {
         const next = new URLSearchParams(prev);
         next.set('category', targetName);
+        next.delete('subcategory');
+        next.delete('parent');
         return next;
       }, { replace: true });
     }

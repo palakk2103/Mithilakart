@@ -94,6 +94,23 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
     setSelectedSubcategory(currentSub || null);
   }, [selectedCategory, searchParams]);
 
+  // A different main category always opens fresh. If the category changed but the URL still carries
+  // the previous category's sub/child pick (any entry path: chips, More menu, navbar, links), drop it.
+  // A new category that arrives together with its own new subcategory (a tile tap) is left alone.
+  const seenRef = useRef({ category: selectedCategory, sub: urlSubcategory });
+  useEffect(() => {
+    const prev = seenRef.current;
+    seenRef.current = { category: selectedCategory, sub: urlSubcategory };
+    if (prev.category === selectedCategory || prev.sub !== urlSubcategory) return;
+    if (!urlSubcategory && !urlParent) return;
+    setSelectedSubcategory(null);
+    // Built from the live URL (not this render's copy) so it can never undo a category change in flight.
+    const next = new URLSearchParams(window.location.search);
+    next.delete('subcategory');
+    next.delete('parent');
+    setSearchParams(next, { replace: true });
+  }, [selectedCategory, urlSubcategory, urlParent, setSearchParams]);
+
   // Load category and products from Backend API (Created by Admin & Sellers)
   useEffect(() => {
     if (!selectedCategory) return;
@@ -262,6 +279,20 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
     if (!selectedSubcategory) return null;
     return activeChildSub || activeParentSub || { name: selectedSubcategory, id: selectedSubcategory };
   }, [selectedSubcategory, activeChildSub, activeParentSub]);
+
+  // A sub-category that belongs to none of this category's sub/child categories can never show
+  // anything useful (it used to surface as a long id heading with 0 products). Clear it.
+  useEffect(() => {
+    if (!selectedSubcategory || !landingCategoryId || loading) return;
+    if (activeParentSub || activeChildSub) return;
+    const looksLikeId = /^[0-9a-fA-F]{24}$/.test(String(selectedSubcategory));
+    if (!looksLikeId && subcategoriesToDisplay.length === 0) return;
+    setSelectedSubcategory(null);
+    const next = new URLSearchParams(window.location.search);
+    next.delete('subcategory');
+    next.delete('parent');
+    setSearchParams(next, { replace: true });
+  }, [selectedSubcategory, landingCategoryId, loading, activeParentSub, activeChildSub, subcategoriesToDisplay, setSearchParams]);
 
   // Real-time backend fetching when a dynamic subcategory from Admin is selected
   useEffect(() => {
