@@ -11,14 +11,17 @@ let pending = false;
 const write = () => {
   pending = false;
   if (typeof document === 'undefined') return;
-  let meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.setAttribute('name', 'theme-color');
-    document.head.appendChild(meta);
-  }
   const hex = override || base || FALLBACK;
-  if (meta.getAttribute('content') !== hex) meta.setAttribute('content', hex);
+  const existing = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+  if (existing.length === 1 && existing[0].getAttribute('content') === hex) return;
+  // Mobile Chrome often keeps the old bar colour when only the attribute of an existing tag is edited
+  // after the page has loaded (the bar stayed on the first section's colour while the header changed).
+  // A freshly inserted tag is always picked up, so the tag is replaced rather than edited.
+  const meta = document.createElement('meta');
+  meta.setAttribute('name', 'theme-color');
+  meta.setAttribute('content', hex);
+  existing.forEach((m) => m.remove());
+  document.head.appendChild(meta);
 };
 
 // Several updates in one go (a page leaving while the next one starts, a chip changing) must reach the
