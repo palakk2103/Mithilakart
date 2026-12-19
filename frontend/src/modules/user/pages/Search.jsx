@@ -1,5 +1,6 @@
 import { buildListParams, listParamsKey } from '../utils/listQuery';
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
+import useVendorStore from '../../../store/useVendorStore';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Search as SearchIcon, Filter, ArrowLeft, LayoutGrid, List, Mic, Clock, Plane, ShoppingBag, Sparkles, X } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
@@ -21,7 +22,8 @@ const MARKETPLACE_TAB_CONFIG = [
     label: 'Mithilakart',
     iconType: 'image',
     imageSrc: '/mthibg.png',
-    headerBg: 'bg-gradient-to-r from-[#2B5135] to-[#1E3B26]',
+    // Same colour as the phone's status bar (admin Tab Themes), so the two read as one header.
+    headerBg: 'bg-[color:var(--mk-primary,#65B842)]',
     pageBg: 'bg-[#eaf5ee]',
     textPrimary: 'text-[#2B5135]',
     borderPrimary: 'border-[#2B5135]',
@@ -57,7 +59,7 @@ const MARKETPLACE_TAB_CONFIG = [
     id: 'groceries_fresh',
     label: 'Fresh & Groceries',
     iconType: 'bag',
-    headerBg: 'bg-gradient-to-r from-[#F5B014] to-[#E59800]',
+    headerBg: 'bg-[color:var(--fg-primary,#D9A21B)]',
     pageBg: 'bg-gradient-to-b from-[color:var(--fg-light,#FFF0A0)]/25 via-[#FFFDF3] to-[#FFF]',
     textPrimary: 'text-[color:var(--fg-dark,#7A3E17)]',
     borderPrimary: 'border-[color:var(--fg-dark,#7A3E17)]',
@@ -66,6 +68,9 @@ const MARKETPLACE_TAB_CONFIG = [
     searchPlaceholder: 'Search Fresh Fruits, Veggies, Atta, Dal...',
   },
 ];
+
+// Search tab -> the app-wide section ("flow") whose colours, status bar and card frame it wears.
+const TAB_TO_FLOW = { mithilakart: 'mithilakart', quick_shop: 'quickshop', mithilak: 'mithilak', groceries_fresh: 'freshgrocery' };
 
 const resolveTabKey = (val) => {
   if (!val) return null;
@@ -138,6 +143,14 @@ const Search = () => {
       setSearchParams(nextParams, { replace: true });
     }
   }, [debouncedQuery, activeTab]);
+
+  // The searched section is the app's current section: phone status bar, product-card frame/colours and
+  // every themed piece follow it. (Only the localStorage markers used to change, so after switching
+  // Mithilak -> Fresh & Groceries the bar and the cards kept Mithilak's look.)
+  useLayoutEffect(() => {
+    const flow = TAB_TO_FLOW[activeTab];
+    if (flow && useVendorStore.getState().activeFlow !== flow) useVendorStore.getState().setActiveFlow(flow);
+  }, [activeTab]);
 
   // Keep localStorage flow markers consistent with active tab
   useEffect(() => {
