@@ -1,32 +1,33 @@
 import MithilaProductCard from '../components/common/MithilaProductCard';
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Search, Camera, Mic, Scan, Plus, ChevronDown, ShoppingBag } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ShoppingBag } from 'lucide-react';
+import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import useAccountStore from '../../../store/useAccountStore';
 import useVendorStore from '../../../store/useVendorStore';
-import SearchInput from '../../../shared/components/SearchInput';
 import { getDeals } from '../services/userApi';
 import { extractList, mapDealsProducts } from '../utils/mappers';
 import { addProductToCart } from '../utils/cartUtils';
 import { useTranslation } from 'react-i18next';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
+import useCartCount from '../../../shared/hooks/useCartCount';
+import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
+import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
 
 const DealsPage = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { primaryHex } = useTabTheme();
+  const { primaryHex, activeFlow } = useTabTheme();
+  const look = SECTION_LOOK[activeFlow] || SECTION_LOOK.mithilakart;
+  const cartCount = useCartCount();
   const searchParams = new URLSearchParams(location.search);
   const dealSection = location.state?.section || searchParams.get('section') || 'special-deals';
   const isBestOffers = dealSection === 'best-offers';
   const sectionTitle = location.state?.title || (isBestOffers ? t('auto.todaySBestOffers', "Today's Best Offers") : t('home.todaysSpecialDeals', "Today's Special Deals"));
-  const { isDarkMode } = useAccountStore();
   const { homeSections } = useVendorStore();
   
   const [products, setProducts] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -105,78 +106,41 @@ const DealsPage = () => {
     }
   };
 
-  const filteredProducts = products.filter((p) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (p.name || p.title || '').toLowerCase().includes(q) ||
-      (p.brand || '').toLowerCase().includes(q)
-    );
-  });
+  // Search / sort only look at the deals shown on this page.
+  const tools = useProductListTools(products);
+  const filteredProducts = tools.filtered;
 
   return (
     <motion.div 
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
-      className="min-h-screen pb-20 transition-colors duration-500 bg-[#f8f9fa] text-slate-900"
+      className={`min-h-screen pb-20 transition-colors duration-500 ${look.page} text-slate-900`}
     >
-      {/* Premium Adaptive Header */}
-      <div className={`sticky top-0 z-50 backdrop-blur-md border-b p-3 transition-all ${isDarkMode ? 'bg-black/90 border-[var(--color-gold)]/20' : 'bg-white/90 border-gray-200 shadow-sm'}`}>
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className={isDarkMode ? 'text-[var(--color-gold)]' : 'text-slate-800'}>
-            <ArrowLeft size={24} />
-          </button>
-          <div className="flex-1">
-            <SearchInput
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onClear={() => setSearchQuery('')}
-              placeholder={t('auto.searchItemsBrandsCategories')}
-              className="rounded-full shadow-xs"
-              rightElement={
-                <div className="flex items-center gap-2.5 text-slate-500">
-                  <Camera 
-                    size={17} 
-                    className="cursor-pointer hover:text-slate-800 transition-colors" 
-                    onClick={() => {
-                      toast.loading("Analyzing image search...", { id: "deals-img" });
-                      setTimeout(() => {
-                        toast.dismiss("deals-img");
-                        toast.success(t('auto.imageSearchCompleted'));
-                        navigate('/search?q=Handicraft');
-                      }, 1500);
-                    }}
-                  />
-                  <Mic size={17} className="cursor-pointer hover:text-slate-800 transition-colors" />
-                  <Scan 
-                    size={17} 
-                    className="cursor-pointer hover:text-slate-800 transition-colors"
-                    onClick={() => {
-                      toast.loading("Simulating barcode scanner...", { id: "deals-scan" });
-                      setTimeout(() => {
-                        toast.dismiss("deals-scan");
-                        toast.success(t('auto.barcodeRecognizedSuccessfully'));
-                        navigate('/search?q=Painting');
-                      }, 1500);
-                    }}
-                  />
-                </div>
-              }
-            />
-          </div>
-        </div>
+      <SectionListHeader
+        title={sectionTitle}
+        barClass={look.bar}
+        cartCount={cartCount}
+        onBack={() => navigate(-1)}
+        onCart={() => navigate('/cart')}
+      />
 
-        {/* Adaptive Page Title */}
-        <div className="mt-3 px-1 flex items-center justify-between">
-          <div>
-            <h1 className={`text-base md:text-lg font-black uppercase tracking-[1px] ${isDarkMode ? 'text-[var(--color-gold)]' : 'text-slate-900'}`}>{sectionTitle}</h1>
-            <div className="w-10 h-1 mt-1 rounded-full shadow-sm" style={isDarkMode ? { backgroundColor: 'var(--color-gold)' } : { backgroundColor: primaryHex }}></div>
-          </div>
-          <span className="text-xs font-bold text-slate-500">
-            {t('common.dealsAvailable', { count: filteredProducts.length })}
-          </span>
+      <ProductListToolbar
+        query={tools.query}
+        onQuery={tools.setQuery}
+        sort={tools.sort}
+        onSort={tools.setSort}
+        accent={primaryHex}
+        placeholder="Search products"
+      />
+
+      <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight">{sectionTitle}</h2>
+          <div className="w-10 h-1 mt-1 rounded-full" style={{ backgroundColor: primaryHex }} />
         </div>
+        <span className="text-xs font-bold text-slate-500" data-testid="deals-count">
+          {t('common.dealsAvailable', { count: filteredProducts.length })}
+        </span>
       </div>
 
       {/* Loading Skeleton */}
@@ -205,6 +169,10 @@ const DealsPage = () => {
             />
           ))}
         </div>
+      ) : tools.isSearching ? (
+        <div className="grid grid-cols-1">
+          <NoProductMatch query={tools.query} onClear={() => tools.setQuery('')} />
+        </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-20 px-4 text-center">
           <div className="w-16 h-16 rounded-full bg-emerald-50 text-[#3E5A44] flex items-center justify-center mb-3 shadow-inner">
@@ -213,7 +181,7 @@ const DealsPage = () => {
           <h3 className="text-base font-bold text-slate-800">{t('auto.noDealsMatchYourSearch')}</h3>
           <p className="text-xs text-slate-500 mt-1 max-w-xs">{t('auto.tryDifferentKeywordsOrBrowse')}</p>
           <button
-            onClick={() => { setSearchQuery(''); navigate('/'); }}
+            onClick={() => navigate('/')}
             className="mt-4 px-5 py-2 bg-[#3E5A44] text-white text-xs font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
           >
             {t('auto.continueShopping')}
