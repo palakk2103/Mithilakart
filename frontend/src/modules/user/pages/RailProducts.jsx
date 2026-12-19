@@ -11,6 +11,8 @@ import { getRecentlyViewed } from '../utils/recentlyViewed';
 import RailCard from '../components/checkout/RailCard';
 import InfiniteScrollSentinel from '../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../shared/hooks/useIncremental';
+import useProductListTools from '../utils/productListSearch';
+import { ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
 
 const TABS = ['mithilakart', 'mithilak', 'quick_shop', 'groceries_fresh'];
 const TAB_TO_FLOW = { mithilakart: 'mithilakart', mithilak: 'mithilak', quick_shop: 'quickshop', groceries_fresh: 'freshgrocery' };
@@ -49,9 +51,11 @@ const RailProductsPage = () => {
     return () => { cancelled = true; };
   }, [railKey, tab, sub, attempt]);
 
-  const { visible, hasMore, more } = useIncremental(data?.items, 20, `${railKey}|${sub}`);
+  // Search / sort only look at this rail's own products (the active sub-tab, if it has tabs).
+  const tools = useProductListTools(data?.items);
+  const { visible, hasMore, more } = useIncremental(tools.filtered, 20, `${railKey}|${sub}|${tools.query}|${tools.sort}`);
   const open = (item) => navigate('/product-detail', { state: { productId: item.productId, listingId: item.listingId, product: item } });
-  const switchSub = (key) => setParams({ tab, sub: key }, { replace: true });
+  const switchSub = (key) => { tools.setQuery(''); setParams({ tab, sub: key }, { replace: true }); };
 
   return (
     <div className={`min-h-screen pb-10 ${theme.primaryLightBg}`} data-testid="rail-products">
@@ -69,6 +73,15 @@ const RailProductsPage = () => {
           )}
         </button>
       </header>
+
+      <ProductListToolbar
+        query={tools.query}
+        onQuery={tools.setQuery}
+        sort={tools.sort}
+        onSort={tools.setSort}
+        accent={theme.primaryHex}
+        placeholder="Search products"
+      />
 
       {data?.tabs?.length > 1 && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar px-3 pt-3" role="tablist">
@@ -97,11 +110,13 @@ const RailProductsPage = () => {
             <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-4 h-11 px-7 rounded-full text-white text-[14px] font-bold" style={{ background: theme.primaryHex }}>Try again</button>
           </div>
         )}
-        {status === 'ready' && (data.items.length ? (
+        {status === 'ready' && (tools.filtered.length ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
             {visible.map((item) => <RailCard key={item.productId} item={item} onOpen={open} currentTab={tab} className="w-full" />)}
             {hasMore && <div className="col-span-full"><InfiniteScrollSentinel onVisible={more} watch={visible.length} /></div>}
           </div>
+        ) : tools.isSearching ? (
+          <NoProductMatch query={tools.query} onClear={() => tools.setQuery('')} />
         ) : (
           <div className="flex flex-col items-center text-center py-20 text-slate-500">
             <PackageOpen size={44} />

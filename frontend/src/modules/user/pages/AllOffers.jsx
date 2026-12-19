@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Search, ShoppingCart, X, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import SearchInput from '../../../shared/components/SearchInput';
 import { getOffers } from '../services/userApi';
 import { mapOffers } from '../utils/mappers';
 import useCartCount from '../../../shared/hooks/useCartCount';
+import useTabTheme from '../../../shared/hooks/useTabTheme';
+import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
+import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
 
 const AllOffers = () => {
   const navigate = useNavigate();
   const cartCount = useCartCount();
-  const [isSearchVisible, setIsSearchVisible] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const theme = useTabTheme();
+  const look = SECTION_LOOK[theme.activeFlow] || SECTION_LOOK.mithilakart;
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -39,75 +41,33 @@ const AllOffers = () => {
     };
   }, []);
 
-  const filteredOffers = offers.filter((offer) =>
-    (offer.title || offer.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (offer.brand || offer.desc || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Search / sort only look at the offers shown on this page.
+  const tools = useProductListTools(offers);
+  const filteredOffers = tools.filtered;
 
   return (
-    <div className="bg-[#f4faf6] min-h-screen pb-24 font-sans text-slate-805">
-      {/* Sticky Header - Emerald Theme */}
-      <div className="sticky top-0 z-50 bg-[color:var(--mk-dark,#3E5A44)] text-white px-4 py-3 flex items-center justify-between shadow-md">
-        <div className="flex items-center gap-4 flex-1">
-          {!isSearchVisible ? (
-            <>
-              <button onClick={() => navigate(-1)} className="active:scale-95 transition-transform p-1 hover:bg-white/10 rounded-full">
-                <ArrowLeft size={22} className="text-white" />
-              </button>
-              <h1 className="text-[17px] font-black tracking-tight text-white uppercase">All Offers</h1>
-            </>
-          ) : (
-            <div className="flex items-center gap-3 w-full animate-in slide-in-from-right duration-200">
-               <button onClick={() => {
-                 setIsSearchVisible(false);
-                 setSearchQuery('');
-               }} className="p-1 hover:bg-white/10 rounded-full">
-                  <ArrowLeft size={22} className="text-white" />
-               </button>
-                <SearchInput
-                  autoFocus
-                  type="text" 
-                  placeholder="Search in offers..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  rightElement={
-                    searchQuery && (
-                      <X 
-                        size={16} 
-                        className="text-gray-400 cursor-pointer hover:text-gray-600" 
-                        onClick={() => setSearchQuery('')}
-                      />
-                    )
-                  }
-                />
-            </div>
-          )}
-        </div>
+    <div className={`${look.page} min-h-screen pb-24 font-sans text-slate-805`}>
+      <SectionListHeader
+        title="All Offers"
+        barClass={look.bar}
+        cartCount={cartCount}
+        onBack={() => navigate(-1)}
+        onCart={() => navigate('/cart')}
+      />
 
-        {!isSearchVisible && (
-          <div className="flex items-center gap-4 ml-4">
-            <button onClick={() => setIsSearchVisible(true)} className="p-1.5 hover:bg-white/10 rounded-full">
-              <Search size={20} className="text-white" />
-            </button>
-            <div 
-              onClick={() => navigate('/vendor/cart')} 
-              className="relative p-1.5 hover:bg-white/10 rounded-full cursor-pointer active:scale-95 transition-transform"
-            >
-              <ShoppingCart size={20} className="text-white" />
-              {cartCount > 0 && (
-                <span className="absolute top-0 right-0 bg-[#e2a750] text-slate-900 text-[8px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border border-[color:var(--mk-dark,#3E5A44)]">
-                  {cartCount}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      <ProductListToolbar
+        query={tools.query}
+        onQuery={tools.setQuery}
+        sort={tools.sort}
+        onSort={tools.setSort}
+        accent={theme.primaryHex}
+        placeholder="Search products"
+      />
 
       {/* Results Header */}
       <div className="px-5 py-4 bg-white/70 backdrop-blur-md border-b border-slate-100/50 shadow-2xs">
         <h2 className="text-[13px] text-slate-800 font-black uppercase tracking-wider">
-          Top Selection <span className="text-slate-400 font-bold ml-1">({filteredOffers.length} Products)</span>
+          Top Selection <span className="text-slate-400 font-bold ml-1" data-testid="offers-count">({tools.isSearching ? `${filteredOffers.length} of ${offers.length}` : filteredOffers.length} Products)</span>
         </h2>
       </div>
 
@@ -117,6 +77,8 @@ const AllOffers = () => {
           <p className="text-sm text-slate-500 col-span-2 text-center py-8">Loading offers...</p>
         ) : error ? (
           <p className="text-sm text-red-600 col-span-2 text-center py-8">{error}</p>
+        ) : !filteredOffers.length ? (
+          <div className="col-span-2"><NoProductMatch query={tools.query} onClear={() => tools.setQuery('')} empty="No offers right now." /></div>
         ) : (
           filteredOffers.map((offer) => (
           <div 

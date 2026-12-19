@@ -84,7 +84,7 @@ const SubcategoryHeadingField = ({ initial, initialMedia, onSave }) => {
     <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3" data-testid="subcategory-heading-field">
       <div>
         <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
-        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on this page, for example "Shop by Category". Leave empty for no heading.</p>
+        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on the Mithilak category page, for example "Shop by Category". Leave empty for no heading.</p>
       </div>
       <div className="flex gap-2">
         <input
@@ -306,7 +306,7 @@ const CategoryLandingManager = () => {
       <div>
         <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Category Landing Pages</h1>
         <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">
-          MithilaKart main categories — sections, sub-category heading and layout order (banners are in Banner Manager). Live after save.
+          MithilaKart main categories — sections, layout order and (Mithilak tab only) sub-category heading. Banners are in Banner Manager. Live after save.
         </p>
       </div>
 
@@ -368,21 +368,31 @@ const CategoryLandingManager = () => {
             ))}
           </section>
 
-          <SubcategoryHeadingField
-            key={`${categoryId}-${landing.subcategoriesTitle || ''}-${headingMediaKey(landing.subcategoriesTitleMedia)}`}
-            initial={landing.subcategoriesTitle || ''}
-            initialMedia={landing.subcategoriesTitleMedia || null}
-            onSave={async (value, media) => {
-              const { error } = await categoryLandingApi.updateConfig(categoryId, {
-                subcategoriesTitle: value,
-                subcategoriesTitleMedia: media,
-              });
-              if (error) return toast.error(error);
-              clearPublicCache();
-              toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading updated');
-              load(categoryId);
-            }}
-          />
+          {/* The heading is only drawn on the Mithilak category page, so it is only editable on the Mithilak tab. */}
+          {tab === 'mithilak' ? (
+            <SubcategoryHeadingField
+              key={`${categoryId}-${landing.subcategoriesTitle || ''}-${headingMediaKey(landing.subcategoriesTitleMedia)}`}
+              initial={landing.subcategoriesTitle || ''}
+              initialMedia={landing.subcategoriesTitleMedia || null}
+              onSave={async (value, media) => {
+                const { error } = await categoryLandingApi.updateConfig(categoryId, {
+                  subcategoriesTitle: value,
+                  subcategoriesTitleMedia: media,
+                });
+                if (error) return toast.error(error);
+                clearPublicCache();
+                toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading updated');
+                load(categoryId);
+              }}
+            />
+          ) : (
+            <section className="bg-white border border-slate-100 rounded-2xl p-4" data-testid="subcategory-heading-note">
+              <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
+              <p className="text-[11px] text-slate-400 font-bold mt-1">
+                Not used on the MithilaKart category page, so there is nothing to set here. The heading above the sub-category tiles is available only in the Mithilak tab.
+              </p>
+            </section>
+          )}
 
           {/* Banners now live in Banner Manager */}
           <section className="bg-white border border-slate-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" data-testid="landing-banners-moved">
