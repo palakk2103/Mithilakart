@@ -7,12 +7,12 @@ const bad = (cartMenu) => expect(() => svc._validateCheckoutSettings({ cartMenu 
 const flat = (m) => m.groups.flatMap((g) => g.items);
 
 describe('cart 3-dots menu', () => {
-  it('defaults reproduce the shipped menu (6 groups, 14 rows, all on)', () => {
+  it('defaults reproduce the shipped menu (6 groups, 15 rows, all on)', () => {
     const m = normalizeCartMenu(null);
     expect(m.enabled).toBe(true);
     expect(m.title).toBe('Cart Options');
     expect(m.groups.map((g) => g.key)).toEqual(['personal', 'management', 'offers', 'share', 'help', 'bottom']);
-    expect(flat(m)).toHaveLength(14);
+    expect(flat(m)).toHaveLength(15);
     expect(flat(m).every((i) => i.enabled)).toBe(true);
     expect(m.tabs).toEqual({});
   });
@@ -55,7 +55,7 @@ describe('cart 3-dots menu', () => {
     const m = normalizeCartMenu({ tabs: { quick_shop: { enabled: false }, bogus: { enabled: false } } });
     expect(Object.keys(m.tabs)).toEqual(['quick_shop']);
     expect(m.tabs.quick_shop.enabled).toBe(false);
-    expect(flat(m.tabs.quick_shop)).toHaveLength(14);
+    expect(flat(m.tabs.quick_shop)).toHaveLength(15);
   });
 
   it('validator accepts the defaults and a sensible edit', () => {

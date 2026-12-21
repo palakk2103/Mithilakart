@@ -49,6 +49,7 @@ const { RefundRepository } = require('../repositories/RefundRepository');
 const { ReviewRepository } = require('../repositories/ReviewRepository');
 const { ProductQnaRepository } = require('../repositories/ProductQnaRepository');
 const { WishlistRepository } = require('../repositories/WishlistRepository');
+const { SavedForLaterRepository } = require('../repositories/SavedForLaterRepository');
 const { FlashSaleRepository } = require('../repositories/FlashSaleRepository');
 const { FlashSaleProductRepository } = require('../repositories/FlashSaleProductRepository');
 const { FeaturedProductRepository } = require('../repositories/FeaturedProductRepository');
@@ -111,6 +112,7 @@ const { AdminReturnService } = require('../services/admin/AdminReturnService');
 const { ReviewService } = require('../services/engagement/ReviewService');
 const { QnaService } = require('../services/engagement/QnaService');
 const { WishlistService } = require('../services/engagement/WishlistService');
+const { SavedForLaterService } = require('../services/engagement/SavedForLaterService');
 const { PromotionService } = require('../services/engagement/PromotionService');
 const { AuditService } = require('../services/admin/AuditService');
 const { AdminDashboardService } = require('../services/admin/AdminDashboardService');
@@ -199,6 +201,7 @@ const { AdminRefundController } = require('../controllers/admin/AdminRefundContr
 const { ReviewController } = require('../controllers/engagement/ReviewController');
 const { QnaController } = require('../controllers/engagement/QnaController');
 const { WishlistController } = require('../controllers/engagement/WishlistController');
+const { SavedForLaterController } = require('../controllers/engagement/SavedForLaterController');
 const { PromotionController } = require('../controllers/engagement/PromotionController');
 const { CouponController } = require('../controllers/engagement/CouponController');
 const { CustomerNotificationController } = require('../controllers/notifications/CustomerNotificationController');
@@ -307,6 +310,7 @@ function buildContainer() {
   const reviewRepository = new ReviewRepository();
   const productQnaRepository = new ProductQnaRepository();
   const wishlistRepository = new WishlistRepository();
+  const savedForLaterRepository = new SavedForLaterRepository();
   const flashSaleRepository = new FlashSaleRepository();
   const flashSaleProductRepository = new FlashSaleProductRepository();
   const featuredProductRepository = new FeaturedProductRepository();
@@ -825,6 +829,7 @@ function buildContainer() {
   const reviewController = new ReviewController(reviewService);
   const qnaController = new QnaController(qnaService);
   const wishlistController = new WishlistController(wishlistService);
+  const savedForLaterController = new SavedForLaterController(new SavedForLaterService({ savedForLaterRepository, productRepository, marketplaceListingRepository }));
   const promotionController = new PromotionController(promotionService);
   const couponController = new CouponController(couponService);
   const customerNotificationController = new CustomerNotificationController(notificationService, adminSupportService);
@@ -1080,6 +1085,7 @@ function buildContainer() {
         paymentMethodController,
         walletController,
         wishlistController,
+        savedForLaterController,
         reviewController,
         qnaController,
         couponController,

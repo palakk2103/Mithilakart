@@ -31,6 +31,7 @@ import ShippingPolicy from '../pages/ShippingPolicy';
 import EditProfile from '../pages/profile/EditProfile';
 import MyOrders from '../pages/profile/MyOrders';
 import Wishlist from '../pages/profile/Wishlist';
+import SavedForLater from '../pages/profile/SavedForLater';
 import Coupons from '../pages/profile/Coupons';
 import HelpCenter from '../pages/profile/HelpCenter';
 import SavedAddresses from '../pages/profile/SavedAddresses';
@@ -70,6 +71,7 @@ const VendorRoutes = () => {
         <Route path="/profile/orders" element={<MyOrders />} />
         <Route path="/profile/orders/:orderId" element={<OrderDetail />} />
         <Route path="/profile/wishlist" element={<Wishlist />} />
+        <Route path="/profile/saved-for-later" element={<SavedForLater />} />
         <Route path="/profile/coupons" element={<Coupons />} />
         <Route path="/profile/help-center" element={<HelpCenter />} />
         <Route path="/profile/addresses" element={<SavedAddresses />} />

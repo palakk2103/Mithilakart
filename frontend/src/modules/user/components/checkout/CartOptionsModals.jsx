@@ -18,6 +18,7 @@ export const CART_TAB_LABELS = {
 /** Icon tile colours per menu row (soft tinted square, like the client's reference). */
 const MENU_TONES = {
   wishlist: 'bg-rose-50 text-rose-500 border-rose-100',
+  saved_items: 'bg-violet-50 text-violet-600 border-violet-100',
   merge: 'bg-sky-50 text-sky-600 border-sky-100',
   save_later: 'bg-emerald-50 text-emerald-600 border-emerald-100',
   move_all_wishlist: 'bg-indigo-50 text-indigo-600 border-indigo-100',
@@ -45,6 +46,7 @@ export const FALLBACK_CART_MENU = {
   groups: [
     { key: 'personal', title: 'PERSONAL COLLECTION', items: [
       { key: 'wishlist', enabled: true, label: 'My Wishlist', sub: 'View saved items from all carts', icon: 'heart' },
+      { key: 'saved_items', enabled: true, label: 'Saved for Later', sub: 'View items saved for later purchase', icon: 'bookmark' },
     ] },
     { key: 'management', title: 'CART MANAGEMENT', items: [
       { key: 'merge', enabled: true, label: 'Merge Other Carts', sub: 'Combine selected carts', icon: 'refresh' },

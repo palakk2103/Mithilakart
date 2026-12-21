@@ -11,7 +11,8 @@ import {
   User,
   FileText,
   Copy,
-  Check
+  Check,
+  Bookmark
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -117,6 +118,7 @@ const VendorProfile = () => {
   const profileOptions = [
     { label: t('profile.myOrders'), icon: <ShoppingBag size={18} />, path: '/profile/orders' },
     { label: t('profile.wishlist'), icon: <Heart size={18} />, path: '/profile/wishlist' },
+    { label: t('profile.savedForLater', 'Saved for Later'), icon: <Bookmark size={18} />, path: '/profile/saved-for-later' },
     { label: t('profile.coupons'), icon: <Zap size={18} />, path: '/profile/coupons' },
     { label: t('profile.editProfile'), icon: <Mail size={18} />, path: '/profile/edit' },
     { label: t('profile.myAddresses'), icon: <Store size={18} />, path: '/profile/addresses' },

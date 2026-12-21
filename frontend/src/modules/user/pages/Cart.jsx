@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { ShoppingCart, ArrowLeft, Heart, Trash2, X, MapPin, Clock, Plus, ChevronDown, ReceiptText, MoreVertical, RefreshCw, Share2 } from 'lucide-react';
+import { ShoppingCart, ArrowLeft, Heart, Bookmark, CheckCircle2, Trash2, X, MapPin, Clock, Plus, ChevronDown, ReceiptText, MoreVertical, RefreshCw, Share2 } from 'lucide-react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
@@ -14,7 +14,7 @@ import { getDisplayAddress, useHydrateAddresses } from '../../../shared/hooks/us
 import toast from 'react-hot-toast';
 import useAccountStore from '../../../store/useAccountStore';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
-import { getWishlist, addToWishlist as addToWishlistApi, getPriceAlerts, subscribePriceAlert, unsubscribePriceAlert } from '../services/userApi';
+import { getWishlist, addToWishlist as addToWishlistApi, saveForLater as saveForLaterApi, removeSavedForLater as removeSavedForLaterApi, getPriceAlerts, subscribePriceAlert, unsubscribePriceAlert } from '../services/userApi';
 import { getStorefrontConfig } from '../services/storefrontApi';
 import { extractList, mapWishlistItem } from '../utils/mappers';
 import { handleImageError } from '../../../shared/utils/imageUtils';
@@ -24,6 +24,8 @@ import FreeDeliveryBar from '../components/checkout/FreeDeliveryBar';
 import CartLine from '../components/checkout/CartLine';
 import { useCartDesign, useCartMenu, CartDesignProvider, DesignSection, OrderedSections } from '../components/checkout/cartDesign';
 import CartRails from '../components/checkout/CartRails';
+import { SavedForLaterRail } from '../components/checkout/SavedForLater';
+import { notifySavedChanged } from '../utils/savedForLater';
 import SafePayments from '../components/checkout/SafePayments';
 import CartBannerCarousel from '../components/checkout/CartBannerCarousel';
 import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
@@ -382,6 +384,36 @@ const Cart = () => {
     } catch (err) {
       toast.error(err?.message || 'Could not remove item');
     }
+    await loadCart();
+  };
+
+  // "Save for Later": the line leaves this cart and waits in Saved for Later of THIS tab, with its quantity.
+  const handleSaveForLater = async () => {
+    if (!itemToRemove) return;
+    const target = itemToRemove;
+    setItemToRemove(null);
+    const prodId = target.productId || target.id;
+    const tab = tabOfItem(target);
+    try {
+      if (!prodId) throw new Error('Product ID missing');
+      await saveForLaterApi(prodId, tab, Number(target.qty || target.quantity) || 1);
+    } catch (err) {
+      // Keep the item in the cart: nothing is lost when saving failed.
+      toast.error(err?.message || 'Could not save this item for later');
+      return;
+    }
+    try {
+      await removeCartItemById(target.cartId || target.itemKey || target.productId || target.id, tab);
+    } catch (err) {
+      // Not removed from the cart: take the saved copy back so the item is not listed twice.
+      await removeSavedForLaterApi(prodId, tab).catch(() => {});
+      toast.error(err?.message || 'Could not remove item from the cart');
+      notifySavedChanged();
+      await loadCart();
+      return;
+    }
+    toast.success('Saved for later');
+    notifySavedChanged();
     await loadCart();
   };
 
@@ -806,7 +838,12 @@ const Cart = () => {
 
     rails: (
       <DesignSection id="rails" plain>
-        <CartRails marketplaceTab={activeCartTab} cartProductIds={cartItems.map((i) => String(i.productId || i.id))} accentHex={accentHex} />
+        <CartRails
+          marketplaceTab={activeCartTab}
+          cartProductIds={cartItems.map((i) => String(i.productId || i.id))}
+          accentHex={accentHex}
+          injectAfter={{ key: 'wishlist', node: <SavedForLaterRail tab={activeCartTab} accentHex={accentHex} /> }}
+        />
       </DesignSection>
     ),
 
@@ -949,6 +986,8 @@ const Cart = () => {
                 {t('cart.shopNow')}
               </Link>
             </div>
+            {/* Everything may have been saved for later: keep that section reachable from an empty cart. */}
+            <div className="pb-6" style={{ padding: '0 var(--cd-px)' }}><SavedForLaterRail tab={activeCartTab} accentHex={accentHex} /></div>
           </>
         ) : (
           <div className="mt-2 md:grid md:grid-cols-3 md:gap-6 md:max-w-6xl md:mx-auto md:w-full md:py-4 md:items-start" style={{ padding: '0 var(--cd-px)', paddingTop: 8 }}>
@@ -1005,26 +1044,43 @@ const Cart = () => {
           </div>
         )}
 
-      {/* Remove / move to wishlist */}
+      {/* Remove from cart: Move to Wishlist | Save for Later | Remove from Cart */}
       {itemToRemove && (
-        <div className="fixed inset-0 bg-black/60 z-[1000] flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-3xl w-full max-w-[380px] p-6 shadow-2xl relative text-center">
-            <button type="button" aria-label="Close" onClick={() => setItemToRemove(null)} className="absolute right-4 top-4 text-slate-400 p-1.5 rounded-full hover:bg-slate-100">
-              <X size={20} />
-            </button>
-            <div className="w-20 h-20 rounded-2xl bg-white border border-slate-200 mx-auto p-2 flex items-center justify-center mb-4 overflow-hidden">
-              <img src={itemToRemove.image} alt={itemToRemove.name} className="max-w-full max-h-full object-contain" onError={handleImageError} />
+        <div className="fixed inset-0 bg-black/60 z-[1000] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('cart.removeItemTitle')} data-testid="remove-item-popup" onClick={() => setItemToRemove(null)}>
+          <div className="bg-white rounded-3xl w-full max-w-[400px] shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-slate-200">
+              <h3 className="text-[20px] font-extrabold text-slate-900">{t('cart.removeItemTitle')}</h3>
+              <button type="button" aria-label="Close" data-testid="remove-popup-close" onClick={() => setItemToRemove(null)} className="w-9 h-9 -mr-1 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 active:scale-95">
+                <X size={24} />
+              </button>
             </div>
-            <h3 className="text-[18px] font-bold text-slate-900">{t('cart.removeItemTitle')}</h3>
-            <p className="text-[13px] text-slate-500 mt-1 mb-5">{t('cart.removeItemHint', { name: itemToRemove.name })}</p>
-            <div className="space-y-2.5">
-              <button type="button" onClick={() => handleConfirmRemove(true)} className="w-full h-12 rounded-2xl text-white font-bold text-[14px] flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: accentHex }}>
-                <Heart size={16} className="fill-white" /> {t('cart.moveToWishlist')}
+            <div className="px-5 pt-4 pb-5">
+              <div className="flex gap-4 items-start pb-4 border-b border-slate-200">
+                <div className="w-[104px] h-[104px] rounded-2xl bg-white border border-slate-200 flex-shrink-0 p-1.5 flex items-center justify-center overflow-hidden">
+                  <img src={itemToRemove.image} alt={itemToRemove.name} className="max-w-full max-h-full object-contain" onError={handleImageError} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-[16px] font-extrabold text-slate-900 leading-snug line-clamp-3" data-testid="remove-popup-name">{itemToRemove.name}</h4>
+                  <div className="flex items-center gap-2 flex-wrap mt-1.5">
+                    <span className="text-[21px] font-black text-slate-900 leading-none">{formatPrice(itemToRemove.price)}</span>
+                    {Number(itemToRemove.oldPrice) > Number(itemToRemove.price) && <span className="text-[14px] text-slate-400 line-through leading-none">{formatPrice(itemToRemove.oldPrice)}</span>}
+                    {Number(itemToRemove.stock) > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-1 text-[12.5px] font-bold"><CheckCircle2 size={14} className="fill-emerald-600 text-white" />In Stock</span>}
+                  </div>
+                  <span className="inline-block mt-2 rounded-full bg-slate-100 text-slate-600 px-2.5 py-1 text-[12px] font-bold">Qty: {Number(itemToRemove.qty || itemToRemove.quantity) || 1}</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 pt-4">
+                <button type="button" data-testid="remove-popup-wishlist" onClick={() => handleConfirmRemove(true)} className="h-12 rounded-2xl text-white font-bold text-[14px] flex items-center justify-center gap-1.5 active:scale-[0.98]" style={{ background: accentHex }}>
+                  <Heart size={18} /> {t('cart.moveToWishlist')}
+                </button>
+                <button type="button" data-testid="remove-popup-save-later" onClick={handleSaveForLater} className="h-12 rounded-2xl font-bold text-[14px] border-2 flex items-center justify-center gap-1.5 active:scale-[0.98]" style={{ color: accentHex, borderColor: accentHex, background: `${accentHex}12` }}>
+                  <Bookmark size={18} /> {t('cart.saveForLater', 'Save for Later')}
+                </button>
+              </div>
+              <button type="button" data-testid="remove-popup-remove" onClick={() => handleConfirmRemove(false)} className="w-full h-12 mt-2.5 rounded-2xl bg-rose-100 text-rose-600 font-bold text-[15px] border border-rose-200 flex items-center justify-center gap-2 active:scale-[0.98]">
+                <Trash2 size={18} /> {t('cart.removeFromCart')}
               </button>
-              <button type="button" onClick={() => handleConfirmRemove(false)} className="w-full h-12 rounded-2xl bg-rose-50 text-rose-600 font-bold text-[14px] border border-rose-100 flex items-center justify-center gap-2 active:scale-[0.98]">
-                <Trash2 size={16} /> {t('cart.removeFromCart')}
-              </button>
-              <button type="button" onClick={() => setItemToRemove(null)} className="w-full h-10 text-slate-500 font-semibold text-[13px]">{t('auto.cancel')}</button>
+              <button type="button" data-testid="remove-popup-cancel" onClick={() => setItemToRemove(null)} className="w-full h-10 mt-1.5 text-blue-600 font-bold text-[15px]">{t('auto.cancel')}</button>
             </div>
           </div>
         </div>
@@ -1044,6 +1100,12 @@ const Cart = () => {
             const section = document.querySelector('[data-rail="wishlist"]');
             if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
             else navigate('/profile/wishlist', { state: { from: 'cart' } });
+          }
+          else if (key === 'saved_items') {
+            // Slide down to this cart's Saved for Later section; with nothing saved here, open the Saved for Later page.
+            const section = document.querySelector('[data-rail="saved_later"]');
+            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            else navigate('/profile/saved-for-later', { state: { tab: activeCartTab, from: 'cart' } });
           }
           else if (key === 'merge') {
             if (!cartItems.length) toast.error('Add items to this cart first, or open the cart you want to merge into.');

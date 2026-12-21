@@ -176,7 +176,8 @@
     "removeItemTitle": "कार्ट सँ सामान हटाबी?",
     "removeItemHint": "\"{{name}}\" केँ बादक लेल इच्छा सूची मे राखल जा सकैत अछि वा हटाओल जा सकैत अछि।",
     "moveToWishlist": "इच्छा सूची मे लऽ जाउ",
-    "removeFromCart": "कार्ट सँ हटाउ"
+    "removeFromCart": "कार्ट सँ हटाउ",
+    "saveForLater": "बादक लेल सहेजू"
   },
   "profile": {
     "title": "हमर खाता",

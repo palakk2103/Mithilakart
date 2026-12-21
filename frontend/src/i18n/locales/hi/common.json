@@ -176,7 +176,8 @@
     "removeItemTitle": "कार्ट से सामान हटाएं?",
     "removeItemHint": "\"{{name}}\" को बाद के लिए इच्छा सूची में सहेजा जा सकता है या हटाया जा सकता है।",
     "moveToWishlist": "इच्छा सूची में ले जाएं",
-    "removeFromCart": "कार्ट से हटाएं"
+    "removeFromCart": "कार्ट से हटाएं",
+    "saveForLater": "बाद के लिए सहेजें"
   },
   "profile": {
     "title": "मेरा खाता",

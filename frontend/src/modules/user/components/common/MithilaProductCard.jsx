@@ -162,6 +162,7 @@ const MithilaProductCard = React.memo(({
   hideHeart = false,  // wishlist page: the heart is replaced by its own delete button
   imageOverlay = null,// extra nodes placed inside the image box (e.g. a remove button)
   note = null,        // small line under the price (e.g. "From Quick Shop")
+  detailExtra = null, // extra nodes under the note (e.g. quantity + stock badge on Saved for Later)
   outOfStock = false,
   variant,            // 'default' | 'mithilak'; defaults to the active tab
   frame,              // frame settings {imageUrl, fit, padTop, padSide, padBottom}; undefined = the active section's admin frame, null = none (admin preview uses this)
@@ -270,6 +271,7 @@ const MithilaProductCard = React.memo(({
             )}
           </div>
           {note && <p className="text-[9px] md:text-[10px] font-semibold text-slate-500 mt-0.5 line-clamp-1">{note}</p>}
+          {detailExtra}
         </div>
 
         {/* Add to cart */}

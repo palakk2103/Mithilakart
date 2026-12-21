@@ -179,7 +179,7 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
  * CART-1 recommendation rails (admin controls which, order, titles). `only`
  * limits them to some keys, for pages that show just a few (wishlist).
  */
-const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) => {
+const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null, injectAfter = null }) => {
   const navigate = useNavigate();
   const [rails, setRails] = useState([]);
   const [destPopupTab, setDestPopupTab] = useState(null);
@@ -208,10 +208,14 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) =
   }, [navigate, marketplaceTab]);
 
   const shown = only ? rails.filter((r) => only.includes(r.key)) : rails;
-  if (!shown.length) return null;
+  // `injectAfter: { key, node }` puts an extra section right under that rail (at the top when the rail is not there).
+  const injectHere = injectAfter?.node && shown.some((r) => r.key === injectAfter.key);
+  if (!shown.length && !injectAfter?.node) return null;
   return (
     <div className="flex flex-col" style={{ gap: 'var(--cd-gap, 14px)' }} data-testid="cart-rails">
+      {injectAfter?.node && !injectHere && injectAfter.node}
       {shown.map((r) => (
+        <React.Fragment key={r.key}>
         <Rail
           key={r.key}
           railKey={r.key}
@@ -224,6 +228,8 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null }) =
           onViewAll={viewAll}
           onDifferentCartAdded={(dTab) => setDestPopupTab(dTab)}
         />
+        {injectHere && injectAfter.key === r.key && injectAfter.node}
+        </React.Fragment>
       ))}
 
       <DestinationCartPopup tab={destPopupTab} accentHex={accentHex} onClose={() => setDestPopupTab(null)} />

@@ -1,5 +1,8 @@
 import React from 'react';
 import MithilaProductCard from '../common/MithilaProductCard';
+import { usePublicConfig } from '../../../../shared/config/publicConfig';
+
+const TAB_TO_FLOW = { mithilakart: 'mithilakart', mithilak: 'mithilak', quick_shop: 'quickshop', groceries_fresh: 'freshgrocery' };
 
 const TAB_LABEL = { mithilakart: 'Mithilakart', mithilak: 'Mithilak', quick_shop: 'Quick Shop', groceries_fresh: 'Fresh & Groceries' };
 
@@ -15,7 +18,8 @@ export const RAIL_CARD_WIDTH = 'w-[165px] sm:w-[195px] md:w-[220px]';
  * `children` are placed inside the image (e.g. the wishlist remove button).
  * `action` replaces the Add / qty control (e.g. "Move to cart").
  */
-const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, children, action = null, hideHeart = false }) => {
+const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, children, action = null, hideHeart = false, note: noteOverride = null, detailExtra = null, frameTab = null }) => {
+  const { productCardFrames } = usePublicConfig();
   const out = item.stock !== undefined && item.stock !== null && Number(item.stock) <= 0;
   const otherTab = currentTab && item.marketplaceTab && item.marketplaceTab !== currentTab ? TAB_LABEL[item.marketplaceTab] : null;
   // `w-full` (grids) must not be capped; fixed widths (rails) must not shrink in a flex row.
@@ -26,7 +30,10 @@ const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, child
       <MithilaProductCard
         product={item}
         title={item.name || item.title}
-        note={otherTab ? `From ${otherTab}` : null}
+        note={noteOverride || (otherTab ? `From ${otherTab}` : null)}
+        detailExtra={detailExtra}
+        // A card shown for another section (Saved for Later of Quick Shop, viewed from anywhere) wears THAT section's frame.
+        {...(frameTab ? { frame: (productCardFrames?.[TAB_TO_FLOW[frameTab]]?.enabled ? productCardFrames[TAB_TO_FLOW[frameTab]] : null) } : {})}
         outOfStock={out}
         action={action}
         imageOverlay={children}

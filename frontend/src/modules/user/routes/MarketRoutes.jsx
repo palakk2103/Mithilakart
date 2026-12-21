@@ -54,6 +54,7 @@ const PurohitBookingDetail = lazyWithRetry(() => import('../pages/PurohitBooking
 const EditProfile = lazyWithRetry(() => import('../pages/profile/EditProfile'));
 const MyOrders = lazyWithRetry(() => import('../pages/profile/MyOrders'));
 const Wishlist = lazyWithRetry(() => import('../pages/profile/Wishlist'));
+const SavedForLater = lazyWithRetry(() => import('../pages/profile/SavedForLater'));
 const BuyAgain = lazyWithRetry(() => import('../pages/profile/BuyAgain'));
 const Coupons = lazyWithRetry(() => import('../pages/profile/Coupons'));
 const HelpCenter = lazyWithRetry(() => import('../pages/profile/HelpCenter'));
@@ -126,6 +127,7 @@ const MarketRoutes = () => {
         <Route path="/profile/orders" element={<MyOrders />} />
         <Route path="/profile/orders/:orderId" element={<OrderDetail />} />
         <Route path="/profile/wishlist" element={<Wishlist />} />
+        <Route path="/profile/saved-for-later" element={<SavedForLater />} />
         <Route path="/profile/coupons" element={<Coupons />} />
         <Route path="/profile/help-center" element={<HelpCenter />} />
         <Route path="/profile/addresses" element={<SavedAddresses />} />

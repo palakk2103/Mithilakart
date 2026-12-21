@@ -33,6 +33,7 @@ const row = (key, label, sub, icon) => ({ key, enabled: true, label, sub, icon }
 const DEFAULT_GROUPS = [
   { key: 'personal', title: 'PERSONAL COLLECTION', items: [
     row('wishlist', 'My Wishlist', 'View saved items from all carts', 'heart'),
+    row('saved_items', 'Saved for Later', 'View items saved for later purchase', 'bookmark'),
   ] },
   { key: 'management', title: 'CART MANAGEMENT', items: [
     row('merge', 'Merge Other Carts', 'Combine selected carts', 'refresh'),

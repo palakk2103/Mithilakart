@@ -40,6 +40,15 @@ export const addToWishlist = (productId, marketplaceTab) =>
 export const removeFromWishlist = (productId) =>
   customerApi.delete(`/users/me/wishlist/${productId}`);
 
+/** Saved for later: set aside from ONE tab's cart. Each entry belongs to that tab only and keeps its quantity. */
+export const getSavedForLater = () => customerApi.get('/users/me/saved-for-later');
+
+export const saveForLater = (productId, marketplaceTab, quantity = 1) =>
+  customerApi.post('/users/me/saved-for-later', { productId, marketplaceTab, quantity });
+
+export const removeSavedForLater = (productId, marketplaceTab) =>
+  customerApi.delete(`/users/me/saved-for-later/${productId}`, { params: { marketplaceTab } });
+
 export const getMyReviews = (params) => customerApi.get('/users/me/reviews', { params });
 
 export const getMyQuestions = (params) => customerApi.get('/users/me/questions', { params });

@@ -23,6 +23,7 @@ function createUsersRoutes(controllers, middleware) {
     paymentMethodController,
     walletController,
     wishlistController,
+    savedForLaterController,
     reviewController,
     qnaController,
     couponController,
@@ -54,6 +55,15 @@ function createUsersRoutes(controllers, middleware) {
   router.get('/me/wishlist', authCustomer, wishlistController.list);
   router.post('/me/wishlist', authCustomer, validateBody(Joi.object({ productId: objectIdSchema.required(), marketplaceTab: Joi.string().valid(...MARKETPLACE_TAB_VALUES).allow(null, '') })), wishlistController.add);
   router.delete('/me/wishlist/:productId', authCustomer, validateParams(Joi.object({ productId: objectIdSchema })), wishlistController.remove);
+
+  // Saved for later: set aside from one tab's cart (that tab only), with its quantity.
+  router.get('/me/saved-for-later', authCustomer, savedForLaterController.list);
+  router.post('/me/saved-for-later', authCustomer, validateBody(Joi.object({
+    productId: objectIdSchema.required(),
+    marketplaceTab: Joi.string().valid(...MARKETPLACE_TAB_VALUES).required(),
+    quantity: Joi.number().integer().min(1).max(99).default(1),
+  })), savedForLaterController.add);
+  router.delete('/me/saved-for-later/:productId', authCustomer, validateParams(Joi.object({ productId: objectIdSchema })), validateQuery(Joi.object({ marketplaceTab: Joi.string().valid(...MARKETPLACE_TAB_VALUES).required() })), savedForLaterController.remove);
 
   router.get('/me/reviews', authCustomer, reviewController.listMine);
   router.get('/me/questions', authCustomer, qnaController.listMine);

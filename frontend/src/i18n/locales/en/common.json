@@ -176,7 +176,8 @@
     "removeItemTitle": "Remove Item from Cart?",
     "removeItemHint": "\"{{name}}\" can be saved to your Wishlist for later or deleted.",
     "moveToWishlist": "Move to Wishlist",
-    "removeFromCart": "Remove from Cart"
+    "removeFromCart": "Remove from Cart",
+    "saveForLater": "Save for Later"
   },
   "profile": {
     "title": "My Account",
