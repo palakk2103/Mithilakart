@@ -8,10 +8,30 @@ let base = null;
 let override = null;
 let pending = false;
 
+// iPhones (iOS 26 Safari, installed web apps) do not always follow <meta name="theme-color"> changes:
+// they look at what is painted at the very top edge instead and, with only a sticky header there, fall
+// back to the page background (cream) - which is why the bar never matched the section colour.
+// A thin fixed strip in the section colour at the top edge gives them the right colour to pick up.
+const STRIP_ID = 'status-bar-strip';
+const paintStrip = (hex, show) => {
+  let strip = document.getElementById(STRIP_ID);
+  if (!show) { if (strip) strip.style.display = 'none'; return; }
+  if (!strip) {
+    strip = document.createElement('div');
+    strip.id = STRIP_ID;
+    strip.setAttribute('aria-hidden', 'true');
+    strip.style.cssText = 'position:fixed;top:0;left:0;right:0;height:3px;z-index:2147483000;pointer-events:none;';
+    document.body.appendChild(strip);
+  }
+  strip.style.display = 'block';
+  strip.style.backgroundColor = hex;
+};
+
 const write = () => {
   pending = false;
   if (typeof document === 'undefined') return;
   const hex = override || base || FALLBACK;
+  if (document.body) paintStrip(hex, !!(override || base));
   const existing = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
   if (existing.length === 1 && existing[0].getAttribute('content') === hex) return;
   // Mobile Chrome often keeps the old bar colour when only the attribute of an existing tag is edited

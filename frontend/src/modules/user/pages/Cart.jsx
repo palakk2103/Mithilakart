@@ -986,8 +986,6 @@ const Cart = () => {
                 {t('cart.shopNow')}
               </Link>
             </div>
-            {/* Everything may have been saved for later: keep that section reachable from an empty cart. */}
-            <div className="pb-6" style={{ padding: '0 var(--cd-px)' }}><SavedForLaterRail tab={activeCartTab} accentHex={accentHex} /></div>
           </>
         ) : (
           <div className="mt-2 md:grid md:grid-cols-3 md:gap-6 md:max-w-6xl md:mx-auto md:w-full md:py-4 md:items-start" style={{ padding: '0 var(--cd-px)', paddingTop: 8 }}>

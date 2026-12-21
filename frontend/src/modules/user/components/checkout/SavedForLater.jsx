@@ -26,11 +26,11 @@ export const StockBadge = ({ item, big = false }) => {
   );
 };
 
-/** "Qty: 2" + stock badge shown under the price on a saved card. */
+/** "Qty: 2" (plus a badge only when the product cannot be bought) shown under the price on a saved card. */
 const SavedDetails = ({ item }) => (
   <div className="mt-1 flex flex-col items-start gap-1">
     <span data-testid="saved-qty" className="text-[10px] md:text-[11px] font-semibold text-slate-500">Qty: {item.quantity || 1}</span>
-    <StockBadge item={item} />
+    {stockOf(item).ok ? null : <StockBadge item={item} />}
   </div>
 );
 
