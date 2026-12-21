@@ -21,6 +21,7 @@ import ShopClosedCard from '../components/vendor/ShopClosedCard';
 import PackagePromo from '../components/vendor/PackagePromo';
 import CategoryPurohits from '../components/purohit/CategoryPurohits';
 import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlider';
+import PriceTag from '../components/common/PriceTag';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -1044,16 +1045,7 @@ const QuickShopSubcategory = () => {
 
                               {/* Price and Add CTA bar */}
                               <div className="mt-auto pt-1.5 flex items-center justify-between border-t border-gray-50">
-                                <div className="flex flex-col">
-                                  <span className="text-[12.5px] md:text-[14px] font-bold text-gray-955 leading-none">
-                                    {formatPrice(product.price)}
-                                  </span>
-                                  {product.oldPrice && (
-                                    <span className="text-[9px] md:text-[10px] text-gray-405 line-through mt-0.5">
-                                      {formatPrice(product.oldPrice)}
-                                    </span>
-                                  )}
-                                </div>
+                                <div className="flex flex-col"><PriceTag price={product.price} mrp={product.oldPrice} size="xs" plainClass="font-bold text-gray-950" /></div>
 
                                 <div className="w-[74px] md:w-[84px] flex-shrink-0">
                                   <CartQtyControl

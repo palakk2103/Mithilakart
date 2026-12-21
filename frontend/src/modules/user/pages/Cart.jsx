@@ -37,6 +37,7 @@ import {
   SaveCartModal, CartCouponModal, AlertsModal, ShareCartModal,
   CartHelpModal, ReturnPolicyModal
 } from '../components/checkout/CartOptionsModals';
+import PriceTag from '../components/common/PriceTag';
 
 // Each shopping tab keeps its own cart; the switcher below lets the shopper reach the others.
 const CART_TABS = [
@@ -1060,8 +1061,7 @@ const Cart = () => {
                 <div className="min-w-0 flex-1">
                   <h4 className="text-[16px] font-extrabold text-slate-900 leading-snug line-clamp-3" data-testid="remove-popup-name">{itemToRemove.name}</h4>
                   <div className="flex items-center gap-2 flex-wrap mt-1.5">
-                    <span className="text-[21px] font-black text-slate-900 leading-none">{formatPrice(itemToRemove.price)}</span>
-                    {Number(itemToRemove.oldPrice) > Number(itemToRemove.price) && <span className="text-[14px] text-slate-400 line-through leading-none">{formatPrice(itemToRemove.oldPrice)}</span>}
+                    <PriceTag price={itemToRemove.price} mrp={itemToRemove.oldPrice} size="lg" />
                     {Number(itemToRemove.stock) > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-1 text-[12.5px] font-bold"><CheckCircle2 size={14} className="fill-emerald-600 text-white" />In Stock</span>}
                   </div>
                   <span className="inline-block mt-2 rounded-full bg-slate-100 text-slate-600 px-2.5 py-1 text-[12px] font-bold">Qty: {Number(itemToRemove.qty || itemToRemove.quantity) || 1}</span>

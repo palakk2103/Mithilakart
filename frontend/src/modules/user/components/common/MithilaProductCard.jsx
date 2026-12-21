@@ -2,13 +2,14 @@ import React from 'react';
 import { Heart, Star } from 'lucide-react';
 import { tName } from '../../../../shared/utils/translateName';
 import { handleImageError, getImageUrl } from '../../../../shared/utils/imageUtils';
-import { formatPrice, parsePrice } from '../../../../shared/utils/priceFormatter';
+import { parsePrice } from '../../../../shared/utils/priceFormatter';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import { usePublicConfig } from '../../../../shared/config/publicConfig';
 import useWishlistToggle from '../../hooks/useWishlistToggle';
 import CartQtyControl from './CartQtyControl';
 import ShareButton from './ShareButton';
 import { DISCOUNT_BADGE_COLOR } from './discountBadge';
+import PriceTag from './PriceTag';
 
 /**
  * THE product card. Home's "Today's Special Deals" card, extracted so every
@@ -118,14 +119,6 @@ const VARIANTS = {
 const firstImage = (p) => {
   const img = p?.image || p?.img || p?.imageUrl || p?.images?.[0]?.url || p?.images?.[0];
   return typeof img === 'string' ? img : '';
-};
-
-// "₹1,299" for numbers, "₹1299" for already-formatted strings, without doubling the symbol.
-const money = (v) => {
-  if (v === undefined || v === null || v === '') return '';
-  if (typeof v === 'number') return formatPrice(v);
-  const s = String(v).trim();
-  return s.startsWith('₹') ? s : `₹${s}`;
 };
 
 const isPositive = (v) => parsePrice(v) > 0;
@@ -264,12 +257,7 @@ const MithilaProductCard = React.memo(({
             {cardTitle}
           </h3>
 
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-[12px] md:text-[14px] font-black text-slate-900">{money(cardPrice)}</span>
-            {showMrp && (
-              <span className="text-[9px] md:text-[10px] text-gray-400 line-through font-semibold">{money(cardMrp)}</span>
-            )}
-          </div>
+          <div className="mt-1"><PriceTag price={cardPrice} mrp={showMrp ? cardMrp : undefined} size="xs" /></div>
           {note && <p className="text-[9px] md:text-[10px] font-semibold text-slate-500 mt-0.5 line-clamp-1">{note}</p>}
           {detailExtra}
         </div>

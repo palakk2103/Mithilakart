@@ -13,6 +13,7 @@ import { panditCardPath, ritualPath, useBackToMithilak, useMithilakFlowFlags } f
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import { usePanditRatings, usePanditReviews } from '../../../features/purohit/reviews';
 import { formatDate, toISODate } from '../../../features/purohit/booking';
+import PriceTag from '../components/common/PriceTag';
 
 const Block = ({ title, icon: Icon, children, testId }) => (
   <section className="bg-white rounded-[18px] border border-[#EADCC9]/70 p-3.5 md:p-4" data-testid={testId}>
@@ -118,10 +119,7 @@ const PurohitPanditDetail = () => {
               <div className="mt-4 flex items-end justify-between gap-3 flex-wrap border-t border-slate-100 pt-3">
                 <div>
                   <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{settings.posterPriceLabel || 'Dakshina'} · starting price</p>
-                  <p className="flex items-baseline gap-2">
-                    <span className="text-[24px] md:text-[28px] font-black text-slate-900" data-testid="purohit-detail-price">{formatINR(service.price)}</span>
-                    {service.mrp > service.price && <span className="text-[13px] text-gray-400 line-through font-semibold">{formatINR(service.mrp)}</span>}
-                  </p>
+                  <div data-testid="purohit-detail-price"><PriceTag price={service.price} mrp={service.mrp} size="xl" plainClass="font-black text-slate-900" /></div>
                   {service.duration && <p className="flex items-center gap-1 text-[12px] font-semibold text-slate-500"><Clock size={12} /> {service.duration}</p>}
                 </div>
                 <div className="w-full sm:w-[220px]">

@@ -8,7 +8,7 @@ import { removeSavedForLater } from '../../services/userApi';
 import { SAVED_TAB_FLOW, SAVED_TAB_LABEL, notifySavedChanged, useSavedForLater } from '../../utils/savedForLater';
 import { resolvedTabColours, useActiveTabThemes } from '../../../../shared/theme/tabThemes';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
-import { formatPrice } from '../../../../shared/utils/priceFormatter';
+import PriceTag from '../common/PriceTag';
 
 const stockOf = (item) => {
   if (item.unavailable) return { text: 'Unavailable', ok: false };
@@ -128,7 +128,7 @@ export const MoveSavedModal = ({ item, onClose, onDone }) => {
           <div className="min-w-0">
             <h3 className="text-[17px] font-extrabold text-slate-900 leading-tight line-clamp-2" data-testid="move-saved-name">{item.name}</h3>
             <p className="text-[13.5px] text-slate-500 mt-0.5">Quantity: {qty}</p>
-            <p className="text-[21px] font-black text-slate-900 leading-tight mt-0.5">{formatPrice(item.price)}</p>
+            <div className="mt-1"><PriceTag price={item.price} mrp={item.mrp} size="lg" /></div>
             <div className="mt-1.5"><StockBadge item={item} big /></div>
           </div>
         </div>

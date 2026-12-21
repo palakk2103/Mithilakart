@@ -7,6 +7,7 @@ import useCartCount from '../../../shared/hooks/useCartCount';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
 import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
+import PriceTag from '../components/common/PriceTag';
 
 const AllOffers = () => {
   const navigate = useNavigate();
@@ -98,10 +99,7 @@ const AllOffers = () => {
               <div className="text-[9px] font-black text-[color:var(--mk-dark,#3E5A44)] bg-emerald-50 px-2 py-0.5 rounded-full w-fit mx-auto mt-0.5">
                 {offer.brand || 'Special Offer'}
               </div>
-              <div className="flex items-baseline gap-1 justify-center pt-1.5">
-                <span className="text-[13px] font-black text-slate-900">₹{offer.price}</span>
-                {offer.oldPrice && <span className="text-[9.5px] text-gray-400 line-through">₹{offer.oldPrice}</span>}
-              </div>
+              <div className="flex justify-center pt-1.5"><PriceTag price={offer.price} mrp={offer.oldPrice} size="xs" /></div>
             </div>
           </div>
           ))

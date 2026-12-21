@@ -14,6 +14,7 @@ import { getFlowHome } from '../services/storefrontApi';
 import { extractList, findCategoryByName, mapProductForCard, mapHomeBanners } from '../utils/mappers';
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
+import PriceTag from '../components/common/PriceTag';
 
 
 
@@ -116,10 +117,7 @@ const ToysLanding = () => {
                  </div>
                  <div className="flex flex-col gap-1">
                    <p className="text-[13px] font-bold text-slate-800 line-clamp-1">{product.name || product.title}</p>
-                   <div className="flex items-center gap-2">
-                     <span className="text-[14px] font-black text-slate-900">₹{product.price}</span>
-                     {product.oldPrice && <span className="text-[11px] text-gray-400 line-through">₹{product.oldPrice}</span>}
-                   </div>
+                   <PriceTag price={product.price} mrp={product.oldPrice} size="sm" />
                  </div>
                </div>
              ))}

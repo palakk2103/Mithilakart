@@ -2,10 +2,11 @@ import { memo } from 'react';
 import { Check, Landmark, Star, MapPin } from 'lucide-react';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import { POSTER_ASSETS } from '../../../../features/purohit/purohitSeed';
-import { qualificationList, badgeLines, posterImages, formatINR } from '../../../../features/purohit/selectors';
+import { qualificationList, badgeLines, posterImages } from '../../../../features/purohit/selectors';
 import { usePanditRatings } from '../../../../features/purohit/reviews';
 import { ServiceAddControl } from './PurohitCards';
 import { useCardStyle, withCardStyle, SIZE_SCALE } from '../../../../features/purohit/cardStyle';
+import PriceTag from '../common/PriceTag';
 
 /**
  * Pandit poster card — the client's "Verified Purohit" template.
@@ -212,10 +213,7 @@ export const PanditPosterCard = memo(({ listing, settings, cardStyle, onOpen, te
       <div className={`mt-auto px-1 pt-1.5 pb-0.5 ${compact ? 'flex flex-col gap-1.5' : 'flex items-center gap-2'}`}>
         <div className="flex-1 min-w-0">
           <p className="text-[9.5px] md:text-[10.5px] font-bold uppercase tracking-wider text-slate-500 leading-none">{cs.texts.priceLabel}</p>
-          <p className="flex items-baseline gap-1.5 mt-0.5">
-            <span className="text-[15px] md:text-[17px] font-black text-slate-900">{formatINR(service.price)}</span>
-            {service.mrp > service.price && <span className="text-[10.5px] text-gray-400 line-through font-semibold">{formatINR(service.mrp)}</span>}
-          </p>
+          <div className="mt-0.5"><PriceTag price={service.price} mrp={service.mrp} size="sm" /></div>
         </div>
         <div className={compact ? 'w-full' : 'w-[48%] flex-shrink-0'}>
           <ServiceAddControl listing={listing} disabled={!available} />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
+import PriceTag from '../common/PriceTag';
 
 const stockBadge = (item) => {
   const stock = Number(item.stock);
@@ -46,8 +46,7 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
           </h3>
           {item.brand && <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide leading-tight mt-0.5 truncate">{item.brand}</p>}
           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-            <span className="text-[16.5px] font-extrabold text-slate-900 leading-none">{formatPrice(item.price)}</span>
-            {hasMrp && <span className="text-[11.5px] text-slate-400 line-through leading-none">{formatPrice(item.oldPrice)}</span>}
+            <PriceTag price={item.price} mrp={hasMrp ? item.oldPrice : undefined} size="md" plainClass="font-extrabold text-slate-900" />
             {badge && <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded leading-none ${badge.cls}`}>{badge.text}</span>}
           </div>
           {item.mergedFromLabel && (

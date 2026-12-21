@@ -8,6 +8,7 @@ import { dispatchCartUpdated, ensureLoggedIn, getMarketplaceTab, TAB_TO_COMMERCE
 import { quoteSelection } from '../utils/packagePricing';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
+import PriceTag from '../components/common/PriceTag';
 
 const ACCENT = 'var(--ml-primary, #207C8A)';
 
@@ -218,8 +219,7 @@ const PackageBuilder = () => {
           <div className="flex items-center gap-3">
             <div className="flex-shrink-0">
               <p className="text-[11.5px] font-semibold text-slate-500">{quote.selectedCount} of {quote.totalCount} items</p>
-              <p className="text-[22px] font-extrabold text-slate-900 leading-none mt-0.5" data-testid="package-price">{formatPrice(quote.price, quote.price % 1 !== 0)}</p>
-              {quote.savings > 0 && <p className="text-[11px] font-semibold text-slate-500 line-through mt-0.5">{formatPrice(quote.fullPrice)}</p>}
+              <div className="mt-1"><PriceTag price={formatPrice(quote.price, quote.price % 1 !== 0)} mrp={quote.savings > 0 ? formatPrice(quote.fullPrice) : undefined} size="lg" plainClass="font-extrabold text-slate-900" testId="package-price" mrpPrefix="" /></div>
             </div>
             {added ? (
               <button type="button" onClick={() => navigate('/cart')} className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95" style={{ background: '#16A34A' }}>

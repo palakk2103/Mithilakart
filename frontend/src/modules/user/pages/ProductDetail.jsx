@@ -41,6 +41,7 @@ import FashionHero from '../../../assets/products/product06.jpg';
 import LorealShampoo from '../../../assets/products/product07.jpg';
 import EarbudsDeal from '../../../assets/products/product03.jpg';
 import { useLanguage } from '../../../shared/context/LanguageContext';
+import PriceTag from '../components/common/PriceTag';
 
 const ProductDetail = () => {
   const { t } = useTranslation();
@@ -874,18 +875,7 @@ const ProductDetail = () => {
             <div className="bg-white border border-slate-100 rounded-3xl p-4 shadow-sm mt-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="bg-[#FFD633] text-slate-900 text-[20px] font-black px-5 py-0.5 rounded-[4px] relative flex items-center shadow-[0_1px_3px_rgba(0,0,0,0.05)] select-none mr-1">
-                    {/* Coupon style side cutouts */}
-                    <div className="absolute left-[-4px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full border-r border-slate-100"></div>
-                    <div className="absolute right-[-4px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 bg-white rounded-full border-l border-slate-100"></div>
-                    {formatPrice(unitPrice)}
-                  </div>
-                  {effectiveOldPrice > unitPrice && (
-                    <span className="text-sm text-slate-400 line-through">MRP {formatPrice(effectiveOldPrice)}</span>
-                  )}
-                  {unitSavings > 0 && (
-                    <span className="text-emerald-600 text-sm font-bold">({product.discount || `${Math.round((unitSavings / effectiveOldPrice) * 100)}% OFF`})</span>
-                  )}
+                  <PriceTag price={unitPrice} mrp={effectiveOldPrice} size="xl" showOff testId="pdp-price" />
                 </div>
                 <div className="text-[10px] bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-100 font-extrabold">
                   {t('auto.inclusiveOfGst')}
@@ -1602,12 +1592,7 @@ const ProductDetail = () => {
                         {item.off}
                       </div>
                     )}
-                    <div className="flex items-baseline gap-1.5 mt-2 flex-wrap">
-                      <span className="text-[13px] font-black text-slate-900">{formatPrice(item.price)}</span>
-                      {item.oldPrice && (
-                        <span className="text-[9.5px] text-gray-400 line-through">MRP {formatPrice(item.oldPrice)}</span>
-                      )}
-                    </div>
+                    <div className="mt-2"><PriceTag price={item.price} mrp={item.oldPrice} size="xs" /></div>
                   </div>
                 </div>
               ))}
@@ -1928,16 +1913,7 @@ const ProductDetail = () => {
           <span className="text-[10px] font-extrabold text-slate-500 leading-none mb-1">
             {product.pack || `${quantity} unit${quantity > 1 ? 's' : ''}`}
           </span>
-          <div className="flex items-center gap-1.5">
-            <span className="text-slate-900 text-[18px] font-black">
-              {formatPrice(totalPrice)}
-            </span>
-            {totalOldPrice > totalPrice && (
-              <span className="text-[11px] text-slate-400 line-through leading-none">
-                {formatPrice(totalOldPrice)}
-              </span>
-            )}
-          </div>
+          <PriceTag price={totalPrice} mrp={totalOldPrice} size="lg" testId="pdp-bar-price" />
           {totalSavings > 0 ? (
             <span className="text-[9px] text-emerald-600 font-bold mt-0.5 leading-none">
               {t('auto.youSave')} {formatPrice(totalSavings)}

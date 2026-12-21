@@ -45,6 +45,7 @@ import SurgeBanner from '../components/vendor/SurgeBanner';
 import TabTopBanners from '../components/vendor/landing/TabTopBanners';
 import { scrollToExplore } from '../utils/scrollToExplore';
 import { tName } from '../../../shared/utils/translateName';
+import PriceTag from '../components/common/PriceTag';
 
 
 // Custom SVG Icons for Grocery Redesign
@@ -539,12 +540,7 @@ const QuickShop = () => {
 
                 <div>
                   <h3 className="text-[11px] font-black text-[#3F2A20] leading-tight mt-0.5 truncate">{prod.title || prod.name}</h3>
-                  <div className="flex items-baseline gap-1 mt-1.5">
-                    {prod.oldPrice > prod.price && (
-                      <span className="text-[10px] text-slate-400 line-through">₹{prod.oldPrice}</span>
-                    )}
-                    <span className="text-[12px] font-black text-slate-900">₹{prod.price}</span>
-                  </div>
+                  <div className="mt-1.5"><PriceTag price={prod.price} mrp={prod.oldPrice} size="xs" /></div>
                   <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
                     <AddToCartButton product={{ ...prod, marketplaceTab }} />
                   </div>
@@ -714,12 +710,7 @@ const QuickShop = () => {
 
                     <div>
                       <h3 className="text-[11.5px] font-black text-[#3F2A20] leading-tight truncate">{prod.name}</h3>
-                      <div className="flex items-baseline gap-1 mt-1">
-                        {prod.oldPrice > prod.price && (
-                          <span className="text-[9.5px] text-[#3F2A20]/45 line-through">₹{prod.oldPrice}</span>
-                        )}
-                        <span className="text-[12.5px] font-black text-[#3F2A20]">₹{prod.price}</span>
-                      </div>
+                      <div className="mt-1"><PriceTag price={prod.price} mrp={prod.oldPrice} size="xs" plainClass="font-black text-[#3F2A20]" /></div>
                       <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
                         <AddToCartButton product={prod} />
                       </div>
@@ -811,12 +802,7 @@ const QuickShop = () => {
 
                     <div>
                       <h3 className="text-[11px] font-black text-[#3F2A20] leading-tight mt-0.5 truncate">{prod.name}</h3>
-                      <div className="flex items-baseline gap-1 mt-1.5">
-                        {prod.oldPrice > prod.price && (
-                          <span className="text-[10px] text-slate-400 line-through">₹{prod.oldPrice}</span>
-                        )}
-                        <span className="text-[12px] font-black text-slate-900">₹{prod.price}</span>
-                      </div>
+                      <div className="mt-1.5"><PriceTag price={prod.price} mrp={prod.oldPrice} size="xs" /></div>
                       <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
                         <AddToCartButton product={prod} />
                       </div>
@@ -1080,12 +1066,7 @@ const QuickShop = () => {
                       )}
                     </div>
                     <h3 className="text-[11.5px] font-black text-slate-850 leading-tight truncate">{prod.name}</h3>
-                    <div className="flex items-baseline gap-1 mt-1">
-                      {prod.oldPrice > prod.price && (
-                        <span className="text-[9.5px] text-slate-400 line-through">₹{prod.oldPrice}</span>
-                      )}
-                      <span className="text-[12.5px] font-black text-slate-900">₹{prod.price}</span>
-                    </div>
+                    <div className="mt-1"><PriceTag price={prod.price} mrp={prod.oldPrice} size="xs" /></div>
                     <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
                       <AddToCartButton product={prod} />
                     </div>
@@ -1210,12 +1191,7 @@ const QuickShop = () => {
                       )}
                     </div>
                     <h3 className="text-[11px] font-black text-slate-850 leading-tight mt-0.5 truncate">{prod.name}</h3>
-                    <div className="flex items-baseline gap-1 mt-1">
-                      {prod.oldPrice > prod.price && (
-                        <span className="text-[10px] text-slate-400 line-through">₹{prod.oldPrice}</span>
-                      )}
-                      <span className="text-[12px] font-black text-slate-900">₹{prod.price}</span>
-                    </div>
+                    <div className="mt-1"><PriceTag price={prod.price} mrp={prod.oldPrice} size="xs" /></div>
                     <div className="mt-1.5" onClick={(e) => e.stopPropagation()}>
                       <AddToCartButton product={prod} />
                     </div>
