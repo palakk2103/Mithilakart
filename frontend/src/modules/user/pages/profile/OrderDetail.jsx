@@ -22,6 +22,7 @@ import CatchYourDeliveryGame from '../../components/common/CatchYourDeliveryGame
 import OrderInvoiceModal from '../../../../shared/components/OrderInvoiceModal';
 import OrderRatingModal from '../../../../shared/components/OrderRatingModal';
 import { soundEffects } from '../../../../shared/utils/soundEffects';
+import { useSupportWhatsapp, whatsappLink } from '../../../../shared/config/publicConfig';
 
 const STATUS_STEPS = [
   { key: 'pending', title: 'Checkout Started', desc: 'Payment pending.' },
@@ -68,6 +69,8 @@ const buildTimeline = (tracking = [], currentStatus = 'pending', steps = STATUS_
 
 const OrderDetail = () => {
   const navigate = useNavigate();
+  // The number is set by the admin (Settings > Support WhatsApp Number); with none set the button is hidden.
+  const supportWhatsapp = useSupportWhatsapp();
   const { orderId } = useParams();
   const orders = useAccountStore((state) => state.orders);
   const [order, setOrder] = useState(null);
@@ -368,6 +371,11 @@ const OrderDetail = () => {
   const pageBg = isMithilakFlow ? 'bg-gradient-to-b from-[#f3e8ff]/60 via-[#faf5ff] to-[#f5f3ff]' : isFreshGroceryFlow ? 'bg-gradient-to-b from-[color:var(--fg-light,#FFF0A0)]/25 via-[#FFFDF3] to-[#FFF]' : (isQuickShopFlow ? 'bg-[color:var(--qs-light,#fff5f7)]' : 'bg-bg-cream');
   const headerBg = isMithilakFlow ? 'bg-gradient-to-r from-[#8b5cf6] to-[#6366f1]' : isFreshGroceryFlow ? 'bg-[color:var(--fg-light,#FFF0A0)]' : (isQuickShopFlow ? 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[color:var(--qs-accent,#FF7A00)]' : 'bg-[#FCF7EE] border-b border-[#F3E3CD]/60');
   const headerTextColor = (isMithilakFlow || isQuickShopFlow) ? 'text-white' : (isFreshGroceryFlow ? 'text-black' : 'text-[#3C2415]');
+
+  const supportChatLink = whatsappLink(
+    supportWhatsapp,
+    `Hello Mithilakart Support! I need help with my Order #${order.id} (Current Status: ${order.status}).`
+  );
 
   return (
     <div className={`min-h-screen pb-20 font-sans text-slate-800 relative transition-colors duration-300 ${pageBg}`}>
@@ -865,19 +873,20 @@ const OrderDetail = () => {
               </span>
             </button>
 
-            <a
-              href={`https://wa.me/919876543210?text=${encodeURIComponent(
-                `Hello Mithilakart Support! I need help with my Order #${order.id} (Current Status: ${order.status}).`
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="w-full bg-emerald-50 hover:bg-emerald-100/80 active:bg-emerald-100 text-emerald-900 border border-emerald-200/80 py-3.5 rounded-2xl flex items-center justify-center gap-2.5 transition-colors shadow-xs"
-            >
-              <MessageCircle size={18} className="text-emerald-700" />
-              <span className="text-[12.5px] font-bold">
-                Need Help with this Order? Chat on WhatsApp
-              </span>
-            </a>
+            {supportChatLink && (
+              <a
+                href={supportChatLink}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="order-whatsapp-help"
+                className="w-full bg-emerald-50 hover:bg-emerald-100/80 active:bg-emerald-100 text-emerald-900 border border-emerald-200/80 py-3.5 rounded-2xl flex items-center justify-center gap-2.5 transition-colors shadow-xs"
+              >
+                <MessageCircle size={18} className="text-emerald-700" />
+                <span className="text-[12.5px] font-bold">
+                  Need Help with this Order? Chat on WhatsApp
+                </span>
+              </a>
+            )}
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ const PLATFORM_SETTING_KEYS = {
   PLATFORM_NAME: 'platformName',
   SUPPORT_EMAIL: 'supportEmail',
   HELPLINE: 'helpline',
+  SUPPORT_WHATSAPP: 'supportWhatsapp',
   GST: 'gst',
   PLATFORM_FEE: 'platformFee',
   PACKAGING_FEE: 'packagingFee',
@@ -191,6 +192,8 @@ const DEFAULT_PLATFORM_SETTINGS = {
   [PLATFORM_SETTING_KEYS.PLATFORM_NAME]: 'Mithilakart',
   [PLATFORM_SETTING_KEYS.SUPPORT_EMAIL]: 'support@mithilakart.com',
   [PLATFORM_SETTING_KEYS.HELPLINE]: '+91 1800 123 4567',
+  // Customer support WhatsApp (digits with country code). Empty until the admin sets one.
+  [PLATFORM_SETTING_KEYS.SUPPORT_WHATSAPP]: '',
   [PLATFORM_SETTING_KEYS.GST]: '',
   [PLATFORM_SETTING_KEYS.PLATFORM_FEE]: 0,
   [PLATFORM_SETTING_KEYS.PACKAGING_FEE]: 0,

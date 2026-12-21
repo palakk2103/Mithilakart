@@ -1,4 +1,6 @@
-import { openQuickCategory, openQuickListing } from '../utils/categoryLandingNav';
+import { openQuickCategory, openQuickListing, openCategoryExplorer, resolveChipCategory } from '../utils/categoryLandingNav';
+import { MithilaHeaderChips } from '../components/common/FolderTabChips';
+import { useTabChips } from '../utils/useTabChips';
 import WishlistHeart from '../components/common/WishlistHeart';
 import ShareButton from '../components/common/ShareButton';
 import { DISCOUNT_BADGE_COMPACT } from '../components/common/discountBadge';
@@ -229,6 +231,9 @@ const QuickShop = () => {
   // instance when switching between them, so everything below keys off this.
   const isFreshGrocery = pathname.includes('/fresh-grocery');
   const marketplaceTab = isFreshGrocery ? 'groceries_fresh' : 'quick_shop';
+  // Header category chips admin created for this tab (Admin → Category Chips). No chips = no row.
+  const tabChips = useTabChips(isFreshGrocery ? 'fresh_grocery' : 'quick_shop');
+  const chipAccent = isFreshGrocery ? 'var(--fg-primary,#D9A21B)' : 'var(--qs-primary,#F26522)';
 
   const { setPromptOpen } = useLiveLocation();
   // Where we deliver = the address the customer chose (saved or live), same as the header.
@@ -552,9 +557,40 @@ const QuickShop = () => {
     </div>
   );
 
+  // Tapping a chip opens the category it is linked to (or the one with the same name); a chip with neither
+  // opens the categories explorer, and a "You Buy"/"Home" chip just returns to the top of this page.
+  const handleChipSelect = (chip) => {
+    const key = String(chip?.rawLabel || chip?.label || '').trim().toLowerCase();
+    if (key === 'you buy' || key === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const flow = isFreshGrocery ? 'freshgrocery' : 'quickshop';
+    try {
+      localStorage.setItem('isFreshGroceryFlow', isFreshGrocery ? 'true' : 'false');
+      localStorage.setItem('isQuickShopFlow', isFreshGrocery ? 'false' : 'true');
+      localStorage.setItem('isMithilakFlow', 'false');
+    } catch { /* storage may be unavailable */ }
+    const target = resolveChipCategory(chip, categoryTree);
+    if (target?.id) {
+      openQuickCategory(navigate, { flow, id: target.id, name: target.name });
+      return;
+    }
+    openCategoryExplorer(navigate, { flow, id: null, name: chip?.rawLabel || chip?.label });
+  };
+
+  const chipsRow = tabChips.length > 0 ? (
+    <div data-testid="tab-chips" data-flow={marketplaceTab}>
+      <MithilaHeaderChips chips={tabChips} onSelect={handleChipSelect} themeVar={chipAccent} />
+    </div>
+  ) : null;
+
   if (isFreshGrocery) {
     return (
-      <div className="min-h-screen pb-6 bg-[#FFF8EE] flex flex-col font-sans text-[#3F2A20] relative overflow-x-hidden">
+      <div
+        className="min-h-screen pb-6 bg-[#FFF8EE] flex flex-col font-sans text-[#3F2A20] relative overflow-x-clip"
+        style={{ '--ml-primary': 'var(--fg-primary,#D9A21B)' }}
+      >
         
         {/* Repeating Mithila Art Page Background Texture */}
         <div 
@@ -566,6 +602,7 @@ const QuickShop = () => {
         />
 
         <div className="relative z-10 flex flex-col">
+          {chipsRow}
           <TabTopBanners commerceFlow="fresh_grocery" accent="#D9A21B" />
           <SurgeBanner marketplaceTab={marketplaceTab} />
           {/* Banner Section */}
@@ -886,7 +923,10 @@ const QuickShop = () => {
   }
 
   return (
-    <div className="min-h-screen pb-6 bg-[#FFF9F5] flex flex-col font-sans text-slate-800 relative">
+    <div
+      className="min-h-screen pb-6 bg-[#FFF9F5] flex flex-col font-sans text-slate-800 relative"
+      style={{ '--ml-primary': 'var(--qs-primary,#F26522)' }}
+    >
       
       {/* Repeating Mithila Art Page Background Texture */}
       <div 
@@ -898,6 +938,7 @@ const QuickShop = () => {
       />
 
       <div className="relative z-10 flex flex-col">
+          {chipsRow}
           <TabTopBanners commerceFlow="quick_shop" accent="#F26522" />
           <SurgeBanner marketplaceTab={marketplaceTab} />
         <SeasonalHero className="mx-4 mt-4" />

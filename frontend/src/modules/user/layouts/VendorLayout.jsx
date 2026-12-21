@@ -18,6 +18,8 @@ const Footer = lazyWithRetry(() => import('../../../shared/components/Footer'));
 import HeaderTop from '../components/common/HeaderTop';
 import DesktopHeader from '../components/common/DesktopHeader';
 import HeaderTabs from '../components/common/HeaderTabs';
+import ShopClosedGate from '../components/vendor/ShopClosedGate';
+import { closedBrowseTab } from '../utils/shopGate';
 import SearchBar from '../components/common/SearchBar';
 import CategoryNavbar from '../components/common/CategoryNavbar';
 import LanguageSelector from '../components/common/LanguageSelector';
@@ -171,6 +173,9 @@ const VendorLayout = () => {
       : effectiveFlow === 'quickshop' ? 'quick_shop' : 'mithilakart';
   const { shopStatus } = usePublicConfig();
   const isActiveTabClosed = shopStatus?.[cartTab]?.open === false;
+  // Outside shop hours the closed section's browse pages are replaced by the "Closed for the day" screen.
+  const closedTab = closedBrowseTab({ pathname: location.pathname, search: location.search, state: location.state, activeFlow, shopStatus });
+  const closedGateStatus = closedTab ? shopStatus[closedTab] : null;
   useEffect(() => {
     // There is no guest cart: logged out means nothing to count (the sync handler above clears it).
     if (!customerLoggedIn) return undefined;
@@ -285,16 +290,17 @@ const VendorLayout = () => {
     location.pathname.includes('/category') ||
     location.pathname.includes('wishlist');
 
-  const isDualScrollPage = 
+  const isDualScrollPage = !closedTab && (
     location.pathname === '/categories' || 
     location.pathname === '/vendor/categories' ||
-    location.pathname.includes('/category');
+    location.pathname.includes('/category'));
 
   const isProfileMainPage = location.pathname === '/profile' || location.pathname === '/vendor/profile';
   // Purohit & Ritual Services pages have their own back bar, so the site header is hidden there
   // (bottom navigation stays).
-  const hideHeader = isImmersivePage || isPurohitPagePath(location.pathname);
-  const hideFooter = isImmersivePage && !location.pathname.includes('all-offers') && !location.pathname.includes('/section/') && !isProfileMainPage;
+  // While the closed screen is up, the tab switcher (header) and bottom navigation stay, so the shopper can leave.
+  const hideHeader = !closedTab && (isImmersivePage || isPurohitPagePath(location.pathname));
+  const hideFooter = !closedTab && isImmersivePage && !location.pathname.includes('all-offers') && !location.pathname.includes('/section/') && !isProfileMainPage;
 
   const isCartOrCheckoutPage = 
     location.pathname.includes('/cart') || 
@@ -365,6 +371,7 @@ const VendorLayout = () => {
           cartTotalItems={cartTotalItems}
           cartTotalPrice={cartTotalPrice}
           cartBadgeBg={cartBadgeBg}
+          searchLocked={!!closedTab}
         />
       )}
 
@@ -394,7 +401,10 @@ const VendorLayout = () => {
           <HeaderTabs />
 
           {/* Row 3 : Search + QR */}
-          <SearchBar selectedAddress={selectedAddress} deliverTo={deliverTo} onLocationClick={() => setPromptOpen(true)} />
+          {/* Browsing is locked while the section is closed, so its search is too. */}
+          <div inert={closedTab ? true : undefined} className={closedTab ? 'opacity-60' : ''} data-testid="header-search-wrap">
+            <SearchBar selectedAddress={selectedAddress} deliverTo={deliverTo} onLocationClick={() => setPromptOpen(true)} />
+          </div>
         </motion.header>
       )}
 
@@ -406,7 +416,7 @@ const VendorLayout = () => {
           <div className={`w-full max-w-[1600px] mx-auto px-0 md:px-8 xl:px-12 flex h-full min-h-0 ${isDualScrollPage ? 'overflow-hidden' : ''}`}>
             <main className={`flex-1 min-w-0 min-h-0 flex flex-col pb-0 ${isDualScrollPage ? 'overflow-hidden h-full' : ''}`}>
               <Suspense fallback={<PageLoader />}>
-                <Outlet />
+                {closedGateStatus ? <ShopClosedGate status={closedGateStatus} /> : <Outlet />}
               </Suspense>
             </main>
           </div>

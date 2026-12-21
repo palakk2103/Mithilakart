@@ -2,6 +2,7 @@ const { DEFAULT_SHOP_HOURS } = require('../../constants/platformSettings');
 const { AppError } = require('../../utils/AppError');
 
 const IST_OFFSET_MINUTES = 330;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const toMinutes = (hhmm) => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
@@ -26,10 +27,12 @@ function resolveShopHours(config = {}) {
 function shopStatusForTab(config, tab, now = new Date()) {
   const s = resolveShopHours(config);
   const tabs = Array.isArray(s.tabs) ? s.tabs : [];
-  const open = { open: true, opensAt: null, message: '' };
+  const open = { open: true, opensAt: null, message: '', changesInMs: null };
   if (!tabs.includes(tab)) return open;
 
-  const closed = { open: false, opensAt: s.open, message: s.message || DEFAULT_SHOP_HOURS.message };
+  // `changesInMs`: how long until open/closed flips, so a screen left open at midnight can re-check on time
+  // (a duration, not a clock time, so a wrong phone clock cannot break it). null = no scheduled change.
+  const closed = { open: false, opensAt: s.open, message: s.message || DEFAULT_SHOP_HOURS.message, changesInMs: null };
   if (s.forceClosed === true) return { ...closed, opensAt: null };
   if (s.enabled === false) return open;
 
@@ -40,7 +43,12 @@ function shopStatusForTab(config, tab, now = new Date()) {
   const ist = new Date(now.getTime() + IST_OFFSET_MINUTES * 60000);
   const minute = ist.getUTCHours() * 60 + ist.getUTCMinutes();
   const isOpen = from < to ? minute >= from && minute < to : minute >= from || minute < to;
-  return isOpen ? open : closed;
+  const msOfDay = ((minute * 60) + ist.getUTCSeconds()) * 1000 + ist.getUTCMilliseconds();
+  const untilMs = (targetMinute) => {
+    const d = (targetMinute * 60000 - msOfDay + DAY_MS) % DAY_MS;
+    return d === 0 ? DAY_MS : d;
+  };
+  return isOpen ? { ...open, changesInMs: untilMs(to) } : { ...closed, changesInMs: untilMs(from) };
 }
 
 /** What the storefront needs: one entry per tab that has shop hours. */

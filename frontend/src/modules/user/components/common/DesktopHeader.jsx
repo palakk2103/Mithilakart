@@ -34,6 +34,7 @@ const DesktopHeader = React.forwardRef(({
   cartTotalItems = 0,
   cartTotalPrice = 0,
   cartBadgeBg = 'bg-[color:var(--mk-primary,#65B842)]',
+  searchLocked = false,
 }, ref) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -206,7 +207,7 @@ const DesktopHeader = React.forwardRef(({
         </div>
 
         {/* Central Search Bar */}
-        <div className="flex-1 max-w-[560px] mx-0 lg:mx-2 min-w-[140px]">
+        <div inert={searchLocked ? true : undefined} className={`flex-1 max-w-[560px] mx-0 lg:mx-2 min-w-[140px] ${searchLocked ? 'opacity-60' : ''}`}>
           <form onSubmit={handleSearchSubmit} className="relative flex items-center w-full">
             <Search
               size={16}

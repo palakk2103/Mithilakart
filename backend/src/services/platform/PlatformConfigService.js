@@ -112,6 +112,7 @@ class PlatformConfigService extends BaseService {
       // Customer-facing contact details and the admin's tab colour theme.
       supportEmail: config.supportEmail || null,
       helpline: config.helpline || null,
+      supportWhatsapp: config.supportWhatsapp || '',
       tabThemes: config.tabThemes || null,
       // FEE-3: surge banner on the quick-commerce tab landings.
       surge: publicSurgeInfo(config),

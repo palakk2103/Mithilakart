@@ -1,6 +1,9 @@
 import React from 'react';
+import { useSupportWhatsapp, whatsappLink } from '../config/publicConfig';
 
 const SocialIcons = ({ className = "" }) => {
+  // Admin's number from Settings; the old number stays until one is set so the icon never goes dead.
+  const whatsappUrl = whatsappLink(useSupportWhatsapp('918076109547'));
   const socialLinks = [
     {
       name: 'Facebook',
@@ -48,7 +51,7 @@ const SocialIcons = ({ className = "" }) => {
     },
     {
       name: 'WhatsApp',
-      url: 'https://wa.me/918076109547',
+      url: whatsappUrl,
       bg: 'bg-[#25D366]',
       icon: (
         <svg className="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">

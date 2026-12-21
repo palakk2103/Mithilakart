@@ -54,3 +54,10 @@ export function withPublicCache(client) {
 
 /** For screens that must see fresh data right away (e.g. after an admin edit in the same browser). */
 export const clearPublicCache = () => store.clear();
+
+/** Drops the cached answers of ONE endpoint (any language / params), e.g. '/storefront/config'. */
+export const clearPublicCacheFor = (path) => {
+  for (const key of [...store.keys()]) {
+    if (key.split('|')[1]?.split('?')[0] === path) store.delete(key);
+  }
+};

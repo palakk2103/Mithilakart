@@ -4,6 +4,7 @@ const { YOU_POPUP_SETTING_KEY, YOU_POPUP_LABEL_MAX, YOU_POPUP_ITEMS } = require(
 const { mergeYouPopupItems } = require('../platform/youPopupMerge');
 const { HELP_CENTER_SETTING_KEY } = require('../../constants/helpCenter');
 const { validateHelpCenter, resolveHelpCenter } = require('../platform/helpCenterContent');
+const { normalizeWhatsappNumber } = require('../../utils/whatsappNumber');
 
 class AdminPlatformSettingsService extends BaseService {
   constructor({ platformSettingRepository, commissionRuleRepository, platformConfigService = null }) {
@@ -60,6 +61,9 @@ class AdminPlatformSettingsService extends BaseService {
       if (typeof m !== 'string' || !m.trim() || m.length > 160 || /[<>]/.test(m)) {
         throw AppError.validation('limitedQuantityMessage must be 1-160 characters without < or >');
       }
+    }
+    if (updates.supportWhatsapp !== undefined && normalizeWhatsappNumber(updates.supportWhatsapp) === null) {
+      throw AppError.validation('Support WhatsApp Number must be a phone number with the country code, for example 919876500000');
     }
     if (updates.surgeConfig !== undefined) this._validateSurgeConfig(updates.surgeConfig);
     if (updates.shopHours !== undefined) this._validateShopHours(updates.shopHours);
@@ -468,6 +472,8 @@ class AdminPlatformSettingsService extends BaseService {
   async updateSettings(updates, adminId) {
     this._validateCheckoutSettings(updates || {});
     const results = [];
+    // Stored as plain digits so the storefront can drop it straight into a wa.me link.
+    if (updates.supportWhatsapp !== undefined) updates = { ...updates, supportWhatsapp: normalizeWhatsappNumber(updates.supportWhatsapp) };
     for (const [key, value] of Object.entries(updates)) {
       const existing = await this.platformSettingRepository.findByKey(key);
       if (existing) {

@@ -15,6 +15,8 @@ import { getCurrentMarketplaceTab, productBelongsToTab } from '../../../shared/u
 import SamsungImg from '../../../assets/products/product01.jpg';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
+import ShopClosedCard from '../components/vendor/ShopClosedCard';
 
 const MARKETPLACE_TAB_CONFIG = [
   {
@@ -90,6 +92,9 @@ const Search = () => {
   const initialTab = resolveTabKey(searchParams.get('tab') || searchParams.get('flow')) || getCurrentMarketplaceTab() || 'mithilakart';
   
   const [activeTab, setActiveTab] = useState(initialTab);
+  // A section outside its shop hours shows the closed screen instead of results (the other sections' chips still work).
+  const { shopStatus } = usePublicConfig();
+  const tabClosedStatus = shopStatus?.[activeTab]?.open === false ? shopStatus[activeTab] : null;
   const [viewMode, setViewMode] = useState('grid');
   const [sortBy, setSortBy] = useState('Relevance');
   const [filterPrice, setFilterPrice] = useState('all');
@@ -381,6 +386,12 @@ const Search = () => {
       </div>
 
       <div className="container mx-auto px-3 py-4 md:px-4 md:py-6 max-w-5xl">
+        {tabClosedStatus ? (
+          <div data-testid="search-closed">
+            <ShopClosedCard status={tabClosedStatus} />
+            <p className="mx-6 mt-1 text-center text-[12.5px] font-semibold text-slate-500">Search is paused while this section is closed. Pick another section above to keep shopping.</p>
+          </div>
+        ) : (<>
         {/* Results Info & Display Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
            <div>
@@ -578,6 +589,7 @@ const Search = () => {
              </p>
           </div>
         )}
+        </>)}
       </div>
     </motion.div>
   );

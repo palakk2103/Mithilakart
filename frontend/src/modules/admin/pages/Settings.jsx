@@ -38,6 +38,7 @@ const Settings = () => {
     platformName: 'Mithilakart',
     supportEmail: 'support@mithilakart.com',
     helpline: '+91 1800 123 4567',
+    supportWhatsapp: '',
     commission: 10,
     gst: '',
     platformFee: 0,
@@ -89,6 +90,7 @@ const Settings = () => {
           platformName: s.platformName ?? prev.platformName,
           supportEmail: s.supportEmail ?? prev.supportEmail,
           helpline: s.helpline ?? prev.helpline,
+          supportWhatsapp: s.supportWhatsapp ?? prev.supportWhatsapp,
           gst: s.gst ?? prev.gst,
           platformFee: s.platformFee ?? prev.platformFee,
           packagingFee: s.packagingFee ?? prev.packagingFee,
@@ -141,6 +143,7 @@ const Settings = () => {
       platformName: formValues.platformName,
       supportEmail: formValues.supportEmail,
       helpline: formValues.helpline,
+      supportWhatsapp: String(formValues.supportWhatsapp || '').trim(),
       gst: formValues.gst,
       platformFee: Number(formValues.platformFee) || 0,
       packagingFee: Number(formValues.packagingFee) || 0,
@@ -282,6 +285,21 @@ const Settings = () => {
                   <div className="space-y-2">
                     <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Helpline Number</label>
                     <input type="text" value={formValues.helpline} onChange={(e) => updateField('helpline', e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Support WhatsApp Number</label>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      value={formValues.supportWhatsapp}
+                      onChange={(e) => updateField('supportWhatsapp', e.target.value)}
+                      placeholder="e.g. 919876500000"
+                      data-testid="support-whatsapp-input"
+                      className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none"
+                    />
+                    <p className="text-[11px] text-slate-400 font-semibold normal-case tracking-normal">
+                      Customers chat with you on this number from "Need Help with this Order" and the footer. Write it with the country code (91 for India). Leave empty to hide the order-page button.
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">GST Registration</label>

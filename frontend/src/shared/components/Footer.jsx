@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import footerBorder from '../../assets/footer-border.png';
-import { useSupportContact } from '../config/publicConfig';
+import { useSupportContact, useSupportWhatsapp, whatsappLink } from '../config/publicConfig';
 
 const Footer = () => {
   const contact = useSupportContact();
+  // Admin's number from Settings; the old number stays until one is set so the icon never goes dead.
+  const whatsappUrl = whatsappLink(useSupportWhatsapp('918076109547'));
   return (
     <footer className="w-full bg-white pb-20 mt-auto border-t border-gray-100 flex flex-col items-center">
       {/* Decorative Mithila painting border with opacity */}
@@ -131,7 +133,7 @@ const Footer = () => {
 
         {/* WhatsApp */}
         <a
-          href="https://wa.me/918076109547"
+          href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="w-8 h-8 rounded-full flex items-center justify-center bg-[#25D366] transition-transform hover:scale-110 active:scale-95 shadow-sm"
