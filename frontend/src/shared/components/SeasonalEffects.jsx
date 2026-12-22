@@ -7,8 +7,8 @@ import EffectLayer from '../theme/EffectLayer';
 import ThemeIcon from '../theme/ThemeIcon';
 import useTabTheme from '../hooks/useTabTheme';
 
-// Admin / seller / delivery portals and the focused auth + cart + payment screens stay calm.
-const QUIET_PREFIXES = ['/admin', '/seller', '/delivery', '/login', '/signup', '/forgot-password', '/checkout', '/vendor/checkout', '/cart', '/vendor/cart'];
+// The effect covers the whole shopper app; only the admin / seller / delivery work portals stay calm.
+const QUIET_PREFIXES = ['/admin', '/seller', '/delivery'];
 
 const OFF_KEY = 'mk_fx_off';
 const OFF_FOR_MS = 7 * 24 * 60 * 60 * 1000; // re-test the device after a week

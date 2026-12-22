@@ -717,7 +717,8 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             )}
           </div>
 
-          <ScrollRow className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
+          {/* Keyed by category: each main category starts its row at "All Items", not where the last one was scrolled. */}
+          <ScrollRow key={`${selectedCategory}:${landingCategoryId}`} className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
             {/* "All" chip */}
             <button
               type="button"
@@ -804,7 +805,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             )}
           </div>
 
-          <ScrollRow className="flex items-stretch gap-2.5 sm:gap-3 pb-2 pt-1 -mx-0.5 px-0.5 snap-x">
+          <ScrollRow key={activeParentSub.id} className="flex items-stretch gap-2.5 sm:gap-3 pb-2 pt-1 -mx-0.5 px-0.5 snap-x">
             {/* "All [Parent]" tile */}
             <button
               type="button"
