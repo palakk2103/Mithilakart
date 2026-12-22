@@ -77,8 +77,9 @@ function FrameBox({ tab, value, onChange }) {
         </label>
       </div>
 
-      <div className="grid grid-cols-[150px_1fr] gap-4 items-start">
-        <div className="pointer-events-none w-[150px]" aria-hidden="true" data-testid={`frame-preview-${tab}`}>
+      {/* One column on phones (preview above, settings full width); side by side when there is room. */}
+      <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] gap-4 items-start">
+        <div className="pointer-events-none w-[150px] justify-self-center sm:justify-self-start" aria-hidden="true" data-testid={`frame-preview-${tab}`}>
           <MithilaProductCard
             product={SAMPLE}
             frame={has && value.enabled ? value : null}
@@ -108,7 +109,7 @@ function FrameBox({ tab, value, onChange }) {
             <div className="space-y-3 pt-1" data-testid={`frame-settings-${tab}`}>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Picture fit</p>
-                <div className="flex gap-1.5" role="radiogroup" aria-label={`${TAB_LABELS[tab]} picture fit`}>
+                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${TAB_LABELS[tab]} picture fit`}>
                   {FITS.map((f) => (
                     <button key={f.value} type="button" role="radio" aria-checked={value.fit === f.value} onClick={() => onChange({ ...value, fit: f.value })}
                       data-testid={`frame-fit-${tab}-${f.value}`}
