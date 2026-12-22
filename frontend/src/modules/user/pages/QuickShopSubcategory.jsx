@@ -783,14 +783,12 @@ const QuickShopSubcategory = () => {
 
         {/* Right Product Grid Area - Scrolls Separately */}
         <div ref={rightGridRef} className={`flex-1 min-w-0 ${rightGridBg} overflow-y-auto overscroll-contain h-full p-3 pb-24`}>
-          {/* Mithilak: admin-managed listing banners (Admin > Listing Page Banners) first. The fixed "Fresh & Premium Products" label is only for the Quick Shop and Fresh sections: in Mithilak it would be a second, unrelated heading above the category's own title. */}
-          {isMithilakFlow && (
-            <ListingBannerSlider
-              className="mb-4"
-              categoryId={bannerCategoryId}
-              onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
-            />
-          )}
+          {/* Admin-managed sub-category banners (Banner Manager > Sub-category Page) first, in every section. The fixed "Fresh & Premium Products" label is only for the Quick Shop and Fresh sections: in Mithilak it would be a second, unrelated heading above the category's own title. */}
+          <ListingBannerSlider
+            className="mb-4"
+            categoryId={bannerCategoryId}
+            onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+          />
           {!isMithilakFlow && <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`} data-testid="promo-label">
             <div className="z-10 flex flex-col">
               <span className="text-[12px] font-bold text-gray-900 leading-tight">

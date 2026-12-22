@@ -9,7 +9,7 @@ import ListingBannerManager from './ListingBannerManager';
 const SECTIONS = [
   { id: 'home', label: 'Home & Cart', hint: 'Home page, cart page and top banners for each tab', Panel: HomeBannersPanel },
   { id: 'category', label: 'Category Page', hint: 'Banner slider on a main-category page', Panel: CategoryBannersPanel },
-  { id: 'listing', label: 'Sub-category Page', hint: 'Banner on a sub-category / child-category page (Mithilakart and Mithilak)', Panel: ListingBannerManager },
+  { id: 'listing', label: 'Sub-category Page', hint: 'Banner on a sub-category / child-category page (all four tabs)', Panel: ListingBannerManager },
 ];
 
 const BannerManager = () => {

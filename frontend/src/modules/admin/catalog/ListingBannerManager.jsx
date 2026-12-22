@@ -62,7 +62,7 @@ const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId
 };
 
 const ListingBannerManager = () => {
-  // Which tab's categories to pick from: Mithilakart (Fashion > Men's Wear > Jeans) or Mithilak.
+  // Which tab's categories to pick from, e.g. Mithilakart (Fashion > Men's Wear > Jeans).
   const [flow, setFlow] = useState('mithilakart');
   const [tree, setTree] = useState([]);
   // Chosen ids from main category downwards: [main, sub, child, ...]. The banner target is the deepest one below main.
@@ -139,11 +139,11 @@ const ListingBannerManager = () => {
   return (
     <div className="space-y-6" data-testid="listing-banners-panel">
       <p className="text-xs text-slate-500 font-bold max-w-2xl">
-        Banner shown below the sub-category strip on a Mithilakart page (for example Fashion, Men's Wear, Jeans) and at the top of a Mithilak sub-category page (the page with the left sidebar). Live after save.
+        Banner shown below the sub-category strip on a Mithilakart page (for example Fashion, Men's Wear, Jeans) and at the top of a Mithilak, Quick Shop or Fresh &amp; Groceries sub-category page (the page with the left sidebar). Live after save.
       </p>
 
       <div className="flex flex-wrap gap-2" data-testid="listing-flow-switch">
-        {[['mithilakart', 'Mithilakart'], ['mithilak', 'Mithilak']].map(([id, label]) => (
+        {[['mithilakart', 'Mithilakart'], ['mithilak', 'Mithilak'], ['quick_shop', 'Quick Shop'], ['groceries_fresh', 'Fresh & Groceries']].map(([id, label]) => (
           <button
             key={id}
             type="button"

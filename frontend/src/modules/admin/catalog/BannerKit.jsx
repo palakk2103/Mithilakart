@@ -242,7 +242,7 @@ const DialogBody = ({
             const more = Boolean(openMore[idOf(b)]);
             return (
               <div key={idOf(b)} data-banner-id={idOf(b)} data-testid={`${testId}-existing-row`} className={`p-3 border rounded-xl ${idOf(b) === focusId ? 'ring-2 ring-slate-900' : ''} ${b.isActive === false ? 'border-slate-200 bg-slate-50' : 'border-green-100'}`}>
-                <div className="flex gap-3 items-start">
+                <div className="flex flex-wrap sm:flex-nowrap gap-3 items-start">
                   <div className="flex flex-col gap-1 flex-shrink-0">
                     <button type="button" onClick={() => move(b, -1)} disabled={idx === 0} data-testid="banner-up" aria-label="Move up" className="p-1 rounded-md bg-slate-100 disabled:opacity-30"><ChevronUp size={14} /></button>
                     <span className="text-[10px] font-black text-center text-slate-400">{idx + 1}</span>
@@ -252,7 +252,7 @@ const DialogBody = ({
                     <img src={e.imageUrl} alt="" className={`absolute inset-0 w-full h-full object-cover ${b.isActive === false ? 'opacity-40 grayscale' : ''}`} />
                     <input type="file" accept="image/*" className="hidden" onChange={async (ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; const url = await uploadInto(() => {}, f); if (url) patchExisting(b, { imageUrl: url }); }} />
                   </label>
-                  <div className="flex-1 min-w-0 space-y-2">
+                  <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 min-w-0 space-y-2">
                     <input value={e.title} onChange={(ev) => patchExisting(b, { title: ev.target.value })} placeholder="Name (only for you)" className={inputCls} />
                     <input value={e.linkUrl} onChange={(ev) => patchExisting(b, { linkUrl: ev.target.value })} placeholder={linkPlaceholder} className={inputCls} />
                     {fields.length > 0 && (
@@ -261,7 +261,7 @@ const DialogBody = ({
                       </button>
                     )}
                   </div>
-                  <RowActions banner={b} onToggle={toggle} onDelete={askDelete} />
+                  <div className="ml-auto sm:ml-0"><RowActions banner={b} onToggle={toggle} onDelete={askDelete} /></div>
                 </div>
                 {more && (
                   <div className="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="banner-more-fields">
@@ -302,16 +302,16 @@ const DialogBody = ({
           </div>
           <div className="space-y-3 max-h-[34vh] overflow-y-auto pr-1">
             {rows.map((r, i) => (
-              <div key={r.key} data-testid={`${testId}-row`} className="flex gap-3 items-start p-3 border border-slate-100 rounded-xl">
+              <div key={r.key} data-testid={`${testId}-row`} className="flex flex-wrap sm:flex-nowrap gap-3 items-start p-3 border border-slate-100 rounded-xl">
                 <label className={`relative flex-shrink-0 overflow-hidden rounded-lg bg-slate-100 border border-dashed border-slate-300 cursor-pointer flex items-center justify-center text-slate-400 ${thumbCls}`} style={{ aspectRatio: ratioCss(shape) }} aria-label={`Image ${i + 1}`}>
                   {r.imageUrl ? <img src={r.imageUrl} alt="" className="absolute inset-0 w-full h-full object-cover" /> : r.uploading ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
                   <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadInto((p) => patchRow(r.key, { ...p, ...(p.imageUrl && !r.title ? { title: nameFromFile(f) } : {}) }), f); }} />
                 </label>
-                <div className="flex-1 min-w-0 space-y-2">
+                <div className="order-last w-full sm:order-none sm:w-auto sm:flex-1 min-w-0 space-y-2">
                   <input value={r.title} onChange={(e) => patchRow(r.key, { title: e.target.value })} placeholder="Name (only for you)" className={inputCls} />
                   <input value={r.linkUrl} onChange={(e) => patchRow(r.key, { linkUrl: e.target.value })} placeholder={linkPlaceholder} className={inputCls} />
                 </div>
-                <button type="button" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [newRow()]))} aria-label="Remove this row" className="p-1.5 text-slate-400 hover:text-red-500"><X size={16} /></button>
+                <button type="button" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [newRow()]))} aria-label="Remove this row" className="ml-auto sm:ml-0 p-1.5 text-slate-400 hover:text-red-500"><X size={16} /></button>
               </div>
             ))}
           </div>
