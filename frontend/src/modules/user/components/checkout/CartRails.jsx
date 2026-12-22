@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, Clock, Star, Flame, Moon, Heart, Zap, Bell, ThumbsUp, ShoppingBag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getCartRecommendations } from '../../services/cartApi';
+import { removeFromWishlist as removeWishlistApi } from '../../services/userApi';
+import useAccountStore from '../../../../store/useAccountStore';
 import { getRecentlyViewed } from '../../utils/recentlyViewed';
 import toast from 'react-hot-toast';
 import RailCard from './RailCard';
@@ -21,8 +23,8 @@ const TAB_TO_FLOW = {
   groceries_fresh: 'freshgrocery',
 };
 
-/** Wishlist rail: smart Move to Cart — keeps item in wishlist, adds to its dedicated cart, and confirms only when destination differs from active cart. */
-export const MoveToCart = ({ item, currentTab, accentHex, onDifferentCartAdded }) => {
+/** Move to Cart: adds to the item's own cart, takes it out of the wishlist, and shows the popup when that cart is not the one on screen. */
+export const MoveToCart = ({ item, currentTab, accentHex, onDifferentCartAdded, onMoved }) => {
   const [busy, setBusy] = useState(false);
   const move = async (e) => {
     e.stopPropagation();
@@ -31,6 +33,15 @@ export const MoveToCart = ({ item, currentTab, accentHex, onDifferentCartAdded }
     const destTab = item.marketplaceTab || currentTab || 'mithilakart';
     try {
       await addProductToCart({ ...item, marketplaceTab: destTab }, 1, TAB_TO_COMMERCE_FLOW[destTab]);
+      // Only after the cart has it: a failed add must not lose the saved item.
+      const productId = item.productId || item.id;
+      try {
+        await removeWishlistApi(productId);
+        useAccountStore.getState().removeFromWishlist(productId);
+        onMoved?.(productId);
+      } catch {
+        toast.error('Added to cart, but it could not be removed from your wishlist');
+      }
       if (currentTab && destTab !== currentTab && typeof onDifferentCartAdded === 'function') {
         onDifferentCartAdded(destTab);
       } else {
@@ -88,6 +99,8 @@ export const DestinationCartPopup = ({ tab, accentHex, onClose }) => {
               onClose();
               useVendorStore.getState().setActiveFlow(TAB_TO_FLOW[tab] || 'mithilakart');
               navigate('/cart');
+              // Already on /cart the route does not change, so go to the top where that cart's items are.
+              window.scrollTo(0, 0);
             }}
             className="flex-1 h-11 rounded-xl text-white text-[13px] font-bold active:scale-95"
             style={{ background: accentHex }}
@@ -121,7 +134,7 @@ const RailIcon = ({ railKey }) => {
   );
 };
 
-const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, onViewAll, onDifferentCartAdded }) => {
+const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, onViewAll, onDifferentCartAdded, onMoved }) => {
   const [active, setActive] = useState(0);
   const tab = tabs ? tabs[Math.min(active, tabs.length - 1)] : null;
   const list = tab ? tab.items : items;
@@ -160,7 +173,7 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
             item={item}
             onOpen={onOpen}
             currentTab={marketplaceTab}
-            action={isWishlist ? <MoveToCart item={item} currentTab={marketplaceTab} accentHex={accentHex} onDifferentCartAdded={onDifferentCartAdded} /> : null}
+            action={isWishlist ? <MoveToCart item={item} currentTab={marketplaceTab} accentHex={accentHex} onDifferentCartAdded={onDifferentCartAdded} onMoved={onMoved} /> : null}
           />
         ))}
       </div>
@@ -207,6 +220,10 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null, inj
     navigate(`/picks/${railKey}?${params}`);
   }, [navigate, marketplaceTab]);
 
+  const dropFromWishlistRail = useCallback((productId) => {
+    setRails((list) => list.map((r) => (r.key === 'wishlist' ? { ...r, items: r.items.filter((i) => String(i.productId) !== String(productId)) } : r)));
+  }, []);
+
   const shown = only ? rails.filter((r) => only.includes(r.key)) : rails;
   // `injectAfter: { key, node }` puts an extra section right under that rail (at the top when the rail is not there).
   const injectHere = injectAfter?.node && shown.some((r) => r.key === injectAfter.key);
@@ -227,6 +244,7 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null, inj
           onOpen={open}
           onViewAll={viewAll}
           onDifferentCartAdded={(dTab) => setDestPopupTab(dTab)}
+          onMoved={dropFromWishlistRail}
         />
         {injectHere && injectAfter.key === r.key && injectAfter.node}
         </React.Fragment>
