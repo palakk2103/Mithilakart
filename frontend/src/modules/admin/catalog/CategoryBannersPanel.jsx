@@ -5,7 +5,7 @@ import { BannerBox, ManageBannersDialog } from './BannerKit';
 import { Loader2, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-// Banners shown at the top of a main-category page (Mithilakart / Mithilak tabs).
+// Banners shown at the top of a main-category page (all four tabs).
 // Section order, sub-category heading and promo sections stay in Category Landing.
 
 const idOf = (o) => String(o?._id || o?.id || '');
@@ -60,7 +60,7 @@ const CategoryBannersPanel = () => {
       </p>
 
       <div className="flex flex-wrap gap-2" data-testid="category-banner-tab-switch">
-        {[['mithilakart', 'Mithilakart tab'], ['mithilak', 'Mithilak tab']].map(([id, label]) => (
+        {[['mithilakart', 'Mithilakart tab'], ['mithilak', 'Mithilak tab'], ['quick_shop', 'Quick Shop tab'], ['groceries_fresh', 'Fresh & Groceries tab']].map(([id, label]) => (
           <button
             key={id}
             onClick={() => setTab(id)}
