@@ -14,14 +14,14 @@ export const RAIL_CARD_WIDTH = 'w-[165px] sm:w-[195px] md:w-[220px]';
  * category landing rows. It is the shared MithilaProductCard (identical size and
  * spacing to Home) — only the data mapping lives here.
  *
- * `currentTab` shows a small note when the product sells in another tab's cart.
+ * `currentTab` turns on the "From <section>" note (on every card, also the current cart's own products).
  * `children` are placed inside the image (e.g. the wishlist remove button).
  * `action` replaces the Add / qty control (e.g. "Move to cart").
  */
 const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, children, action = null, hideHeart = false, note: noteOverride = null, detailExtra = null, frameTab = null }) => {
   const { productCardFrames } = usePublicConfig();
   const out = item.stock !== undefined && item.stock !== null && Number(item.stock) <= 0;
-  const otherTab = currentTab && item.marketplaceTab && item.marketplaceTab !== currentTab ? TAB_LABEL[item.marketplaceTab] : null;
+  const fromTab = currentTab ? TAB_LABEL[item.marketplaceTab || currentTab] : null;
   // `w-full` (grids) must not be capped; fixed widths (rails) must not shrink in a flex row.
   const sizing = className.includes('w-full') ? className : `flex-shrink-0 ${className}`;
 
@@ -30,7 +30,7 @@ const RailCard = ({ item, onOpen, currentTab, className = RAIL_CARD_WIDTH, child
       <MithilaProductCard
         product={item}
         title={item.name || item.title}
-        note={noteOverride || (otherTab ? `From ${otherTab}` : null)}
+        note={noteOverride || (fromTab ? `From ${fromTab}` : null)}
         detailExtra={detailExtra}
         // A card shown for another section (Saved for Later of Quick Shop, viewed from anywhere) wears THAT section's frame.
         {...(frameTab ? { frame: (productCardFrames?.[TAB_TO_FLOW[frameTab]]?.enabled ? productCardFrames[TAB_TO_FLOW[frameTab]] : null) } : {})}
