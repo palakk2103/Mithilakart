@@ -13,7 +13,7 @@ import { extractList, mapWishlistItem } from '../../utils/mappers';
 import { fetchCartCount } from '../../utils/cartUtils';
 import { mergeWishlistLive, wishlistEntries } from '../../utils/wishlistTabs';
 import RailCard from '../../components/checkout/RailCard';
-import CartRails, { MoveToCart, DestinationCartPopup } from '../../components/checkout/CartRails';
+import CartRails, { MoveToCart } from '../../components/checkout/CartRails';
 import SafePayments from '../../components/checkout/SafePayments';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../../shared/hooks/useIncremental';
@@ -48,7 +48,6 @@ const WishlistPage = () => {
   const [filter, setFilter] = useState('all');
   const [cartCounts, setCartCounts] = useState({}); // tab -> items in that tab's cart
   const [confirmItem, setConfirmItem] = useState(null); // item waiting for the "remove?" confirmation
-const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart" product went to, when not this tab's
 
   useEffect(() => {
     let cancelled = false;
@@ -191,7 +190,7 @@ const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart"
             {visible.map((item) => (
               <RailCard key={`${item.productId}:${item.marketplaceTab || ''}`} item={item.unavailable ? { ...item, stock: 0 } : item} onOpen={open} currentTab={viewTab} className="w-full" hideHeart
                 // Adding from the wishlist moves the item: into the cart, out of the wishlist.
-                action={<MoveToCart item={item} currentTab={viewTab} accentHex={viewHex} onDifferentCartAdded={setDestPopupTab} />}>
+                action={<MoveToCart item={item} currentTab={viewTab} accentHex={viewHex} />}>
                 <button type="button" aria-label={`Remove ${item.name} from wishlist`} data-testid="wishlist-delete" onClick={(e) => { e.stopPropagation(); setConfirmItem(item); }}
                   className="absolute top-1.5 right-1.5 md:top-2 md:right-2 z-10 w-6 h-6 md:w-7 md:h-7 rounded-full bg-white/90 shadow-sm flex items-center justify-center text-rose-600 active:scale-90">
                   <Trash2 size={12} />
@@ -242,7 +241,6 @@ const [destPopupTab, setDestPopupTab] = useState(null); // cart a "Move to cart"
           </div>
         </div>
       )}
-      <DestinationCartPopup tab={destPopupTab} accentHex={viewHex} onClose={() => setDestPopupTab(null)} />
     </div>
   );
 };

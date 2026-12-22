@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, Clock, ShoppingCart, X } from 'lucide-react
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import RailCard from './RailCard';
+import { showAddedToCart } from './AddedToCartPopup';
 import { addProductToCart, TAB_TO_COMMERCE_FLOW } from '../../utils/cartUtils';
 import { removeSavedForLater } from '../../services/userApi';
 import { SAVED_TAB_FLOW, SAVED_TAB_LABEL, notifySavedChanged, useSavedForLater } from '../../utils/savedForLater';
@@ -87,7 +88,7 @@ export const MoveSavedModal = ({ item, onClose, onDone }) => {
     }
     try {
       await removeSavedForLater(item.productId, tab);
-      toast.success(`Moved to your ${label} cart`);
+      showAddedToCart(tab, accent);
     } catch {
       toast.error('Added to your cart, but it could not be cleared from Saved for Later. Please delete it there.');
     }

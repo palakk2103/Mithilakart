@@ -16,6 +16,7 @@ import LocationPrompt from './shared/components/LocationPrompt';
 import { PublicConfigLoader } from './shared/config/publicConfig';
 import InstallAppPrompt from './shared/components/InstallAppPrompt';
 import ScrollToTop from './shared/components/ScrollToTop';
+import AddedToCartPopup from './modules/user/components/checkout/AddedToCartPopup';
 import LoginRequiredBridge from './shared/components/LoginRequiredBridge';
 import SeasonalEffects from './shared/components/SeasonalEffects';
 import StatusBarTheme from './shared/components/StatusBarTheme';
@@ -63,6 +64,7 @@ function App() {
         <LocationProvider>
           <BrowserRouter>
           <ScrollToTop />
+          <AddedToCartPopup />
           <LoginRequiredBridge />
           <SeasonalEffects />
           <StatusBarTheme />
