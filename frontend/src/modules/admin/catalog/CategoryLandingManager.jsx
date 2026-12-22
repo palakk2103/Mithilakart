@@ -84,7 +84,7 @@ const SubcategoryHeadingField = ({ initial, initialMedia, onSave }) => {
     <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3" data-testid="subcategory-heading-field">
       <div>
         <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
-        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on the Mithilak category page, for example "Shop by Category". Leave empty for no heading.</p>
+        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on the category page, for example "Shop by Category". If left empty, Mithilak shows no heading; Quick Shop and Fresh &amp; Groceries show "Shop by sub category".</p>
       </div>
       <div className="flex gap-2">
         <input
@@ -306,12 +306,12 @@ const CategoryLandingManager = () => {
       <div>
         <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tight">Category Landing Pages</h1>
         <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-1">
-          MithilaKart main categories — sections, layout order and (Mithilak tab only) sub-category heading. Banners are in Banner Manager. Live after save.
+          Main categories of every tab — sections, layout order and sub-category heading. Banners are in Banner Manager. Live after save.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2" data-testid="landing-tab-switch">
-        {[['mithilakart', 'MithilaKart tab'], ['mithilak', 'Mithilak tab']].map(([id, label]) => (
+        {[['mithilakart', 'MithilaKart tab'], ['mithilak', 'Mithilak tab'], ['quick_shop', 'Quick Shop tab'], ['groceries_fresh', 'Fresh & Groceries tab']].map(([id, label]) => (
           <button
             key={id}
             onClick={() => setTab(id)}
@@ -368,8 +368,8 @@ const CategoryLandingManager = () => {
             ))}
           </section>
 
-          {/* The heading is only drawn on the Mithilak category page, so it is only editable on the Mithilak tab. */}
-          {tab === 'mithilak' ? (
+          {/* The MithilaKart category page draws no heading above its sub-categories; the other three tabs do. */}
+          {tab !== 'mithilakart' ? (
             <SubcategoryHeadingField
               key={`${categoryId}-${landing.subcategoriesTitle || ''}-${headingMediaKey(landing.subcategoriesTitleMedia)}`}
               initial={landing.subcategoriesTitle || ''}
@@ -389,7 +389,7 @@ const CategoryLandingManager = () => {
             <section className="bg-white border border-slate-100 rounded-2xl p-4" data-testid="subcategory-heading-note">
               <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
               <p className="text-[11px] text-slate-400 font-bold mt-1">
-                Not used on the MithilaKart category page, so there is nothing to set here. The heading above the sub-category tiles is available only in the Mithilak tab.
+                Not used on the MithilaKart category page, so there is nothing to set here. The heading above the sub-category tiles is available in the Mithilak, Quick Shop and Fresh & Groceries tabs.
               </p>
             </section>
           )}
@@ -409,6 +409,9 @@ const CategoryLandingManager = () => {
               <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Promotional sections ({landing.sections.length})</h2>
               <button onClick={() => openSection()} className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest"><Plus size={14} /> Add Section</button>
             </div>
+            {(tab === 'quick_shop' || tab === 'groceries_fresh') && landing.sections.length === 0 && (
+              <p className="text-[11px] text-slate-500 font-bold" data-testid="landing-auto-sections-note">No sections added yet, so customers see the automatic ones. Once you add a section here, only your sections are shown.</p>
+            )}
             <div className="space-y-2">
               {landing.sections.map((section) => (
                 <div key={idOf(section)} className="flex items-center gap-3 bg-white border border-slate-100 rounded-2xl p-3">
