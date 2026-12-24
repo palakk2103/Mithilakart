@@ -152,7 +152,7 @@ const StockAlerts = () => {
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-50 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
             <div className="w-full sm:max-w-md">
-               <SearchInput type="text" placeholder="Search by product or vendor..." value={search} onChange={(e) => setSearch(e.target.value)} />
+               <SearchInput type="text" placeholder="Search inventory alerts by product or vendor..." value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
            <div className="flex gap-3 justify-end">
               <label className="flex items-center gap-2 px-4 py-3 bg-slate-50 text-slate-500 rounded-xl border border-slate-100 w-full sm:w-auto">

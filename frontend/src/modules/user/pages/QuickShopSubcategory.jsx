@@ -1042,8 +1042,8 @@ const QuickShopSubcategory = () => {
                               </div>
 
                               {/* Price and Add CTA bar */}
-                              <div className="mt-auto pt-1.5 flex items-center justify-between border-t border-gray-50">
-                                <div className="flex flex-col"><PriceTag price={product.price} mrp={product.oldPrice} size="xs" plainClass="font-bold text-gray-950" /></div>
+                              <div className="mt-auto pt-1.5 flex flex-col items-end gap-1.5 border-t border-gray-50">
+                                <div className="w-full min-w-0"><PriceTag price={product.price} mrp={product.oldPrice} size="xs" plainClass="font-bold text-gray-950" /></div>
 
                                 <div className="w-[74px] md:w-[84px] flex-shrink-0">
                                   <CartQtyControl

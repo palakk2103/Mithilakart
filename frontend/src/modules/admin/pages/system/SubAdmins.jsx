@@ -161,7 +161,7 @@ const SubAdmins = () => {
                  type="text"
                  value={searchQuery}
                  onChange={(e) => setSearchQuery(e.target.value)}
-                 placeholder="Search by name or email..."
+                 placeholder="Search sub-admins by name or email..."
                />
             </div>
         </div>

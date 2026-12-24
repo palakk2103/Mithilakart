@@ -42,6 +42,7 @@ import LorealShampoo from '../../../assets/products/product07.jpg';
 import EarbudsDeal from '../../../assets/products/product03.jpg';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import PriceTag from '../components/common/PriceTag';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const ProductDetail = () => {
   const { t } = useTranslation();
@@ -874,10 +875,10 @@ const ProductDetail = () => {
             {/* High-end Pricing Card */}
             <div className="bg-white border border-slate-100 rounded-3xl p-4 shadow-sm mt-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <PriceTag price={unitPrice} mrp={effectiveOldPrice} size="xl" showOff testId="pdp-price" />
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <PriceTag price={unitPrice} mrp={effectiveOldPrice} size="xl" testId="pdp-price" />
                 </div>
-                <div className="text-[10px] bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-100 font-extrabold">
+                <div className="flex-shrink-0 text-[10px] bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-100 font-extrabold">
                   {t('auto.inclusiveOfGst')}
                 </div>
               </div>
@@ -1223,13 +1224,16 @@ const ProductDetail = () => {
                 <div className="mt-4 pt-4 border-t border-slate-50 animate-in fade-in duration-350">
                   {/* Search Specs Bar */}
                   <div className="mb-4">
-                    <input 
-                      type="text" 
-                      value={specSearchQuery}
-                      onChange={(e) => setSpecSearchQuery(e.target.value)}
-                      placeholder={t('auto.searchSpecifications')}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-800"
-                    />
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={specSearchQuery}
+                        onChange={(e) => setSpecSearchQuery(e.target.value)}
+                        placeholder={t('auto.searchSpecifications')}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-16 py-2 text-xs focus:outline-none focus:border-slate-800"
+                      />
+                      <SearchActions value={specSearchQuery} onChange={setSpecSearchQuery} className="absolute right-1 top-1/2 -translate-y-1/2" size={14} />
+                    </div>
                   </div>
 
                   <div className="flex gap-2 overflow-x-auto no-scrollbar mb-4 pb-1">
@@ -1587,11 +1591,6 @@ const ProductDetail = () => {
                   </div>
                   <div className="px-2.5 pb-2.5 pt-0.5">
                     <h4 className="text-[11px] font-black text-slate-800 truncate uppercase tracking-tight">{item.name}</h4>
-                    {item.off && (
-                      <div className="text-[9px] font-black text-[#e47911] border border-[#e47911] px-1.5 py-0.5 rounded-full w-fit mt-1 uppercase">
-                        {item.off}
-                      </div>
-                    )}
                     <div className="mt-2"><PriceTag price={item.price} mrp={item.oldPrice} size="xs" /></div>
                   </div>
                 </div>
@@ -1907,9 +1906,10 @@ const ProductDetail = () => {
       )}
 
       {/* Sticky Bottom Action Bar (Mobile Only) */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-4 py-3 flex justify-between items-center z-50 shadow-[0_-2px_15px_rgba(0,0,0,0.08)] md:hidden">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-4 py-3 flex flex-wrap justify-between items-center gap-2 z-50 shadow-[0_-2px_15px_rgba(0,0,0,0.08)] md:hidden">
         {/* Unit and Price Details */}
-        <div className="flex flex-col justify-center select-none">
+        {/* On a narrow phone the buttons drop to their own row, so the price line stays whole. */}
+        <div className="flex flex-col justify-center flex-1 min-w-[140px] select-none">
           <span className="text-[10px] font-extrabold text-slate-500 leading-none mb-1">
             {product.pack || `${quantity} unit${quantity > 1 ? 's' : ''}`}
           </span>
@@ -1926,7 +1926,7 @@ const ProductDetail = () => {
         </div>
 
         {/* Quantity selector & Add to Cart */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
           <div className="flex items-center bg-slate-100 border border-slate-200/80 rounded-xl p-1 gap-1">
             <button 
               type="button"

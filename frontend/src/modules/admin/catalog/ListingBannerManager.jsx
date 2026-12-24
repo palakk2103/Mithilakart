@@ -4,6 +4,7 @@ import { extractList } from '../utils/mappers';
 import { BannerBox, ManageBannersDialog } from './BannerKit';
 import { Loader2, ChevronDown, Check, Search, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const idOf = (o) => String(o?._id || o?.id || '');
 const inputCls = 'w-full border rounded-xl px-4 py-2.5 text-sm font-bold outline-none';
@@ -37,7 +38,8 @@ const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId
           {searchable && (
             <div className="relative p-2 border-b border-slate-100">
               <Search size={14} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full pl-8 pr-3 py-2 text-sm font-bold rounded-lg bg-slate-50 outline-none" />
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full pl-8 pr-16 py-2 text-sm font-bold rounded-lg bg-slate-50 outline-none" />
+              <SearchActions value={q} onChange={setQ} className="absolute right-1 top-1/2 -translate-y-1/2" />
             </div>
           )}
           <ul role="listbox" className="max-h-64 overflow-y-auto py-1">

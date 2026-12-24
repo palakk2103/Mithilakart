@@ -3,6 +3,7 @@ import { Upload, Loader2, X, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { uploadCompressedImage } from '../../../../features/purohit/imageFile';
 import { POSTER_ASSETS } from '../../../../features/purohit/purohitSeed';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 export const inputCls = 'w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm font-semibold outline-none focus:border-blue-500';
 export const labelCls = 'text-[10px] font-semibold text-slate-500 uppercase tracking-widest block mb-1';
@@ -60,7 +61,8 @@ export const CheckboxRow = ({ checked, onChange, children }) => (
 export const SearchBox = ({ value, onChange, placeholder }) => (
   <div className="relative flex-1 min-w-[180px]">
     <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-    <input className={`${inputCls} pl-9 bg-white`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+    <input className={`${inputCls} pl-9 pr-16 bg-white`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+    <SearchActions value={value} onChange={onChange} className="absolute right-1 top-1/2 -translate-y-1/2" />
   </div>
 );
 

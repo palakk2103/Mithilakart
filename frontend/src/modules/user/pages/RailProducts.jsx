@@ -80,7 +80,7 @@ const RailProductsPage = () => {
         sort={tools.sort}
         onSort={tools.setSort}
         accent={theme.primaryHex}
-        placeholder="Search products"
+        section={data?.title}
       />
 
       {data?.tabs?.length > 1 && (

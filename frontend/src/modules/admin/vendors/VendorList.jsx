@@ -140,7 +140,7 @@ const VendorList = () => {
           <div className="flex-1 md:w-80">
             <SearchInput 
               type="text" 
-              placeholder="Search vendor, email or owner..."
+              placeholder="Search vendors by name, email or owner..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

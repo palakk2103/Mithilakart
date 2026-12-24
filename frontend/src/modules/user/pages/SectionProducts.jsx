@@ -85,7 +85,7 @@ const SectionProducts = () => {
         sort={tools.sort}
         onSort={tools.setSort}
         accent={theme.primaryHex}
-        placeholder="Search products"
+        section={headingTitle}
       />
 
       <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50">

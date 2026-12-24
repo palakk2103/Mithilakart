@@ -135,7 +135,7 @@ const Tickets = () => {
                 </button>
               ))}
             </div>
-            <SearchInput type="text" placeholder="Search tickets..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <SearchInput type="text" placeholder="Search support tickets..." value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <div className="flex-1 overflow-y-auto no-scrollbar divide-y divide-slate-50">
             {loading && <div className="flex justify-center py-10 text-slate-400"><Loader2 className="animate-spin" /></div>}

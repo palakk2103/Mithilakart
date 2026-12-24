@@ -62,7 +62,7 @@ const AllOffers = () => {
         sort={tools.sort}
         onSort={tools.setSort}
         accent={theme.primaryHex}
-        placeholder="Search products"
+        section="All Offers"
       />
 
       {/* Results Header */}

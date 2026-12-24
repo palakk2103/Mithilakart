@@ -4,6 +4,8 @@ import { Zap, XCircle, Trash2, Edit2, ShoppingBag, Users, Timer, Search, Loader2
 import { motion, AnimatePresence } from 'framer-motion';
 import { flashSalesApi, productsApi } from '../../services/api';
 import { extractList, mapFlashSale, formatCurrency } from '../../utils/mappers';
+import PriceTag from '../../../user/components/common/PriceTag';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 const STATUS_STYLE = {
   Live: 'bg-red-50 text-red-600 border-red-100 animate-pulse',
@@ -230,14 +232,15 @@ const FlashSale = () => {
                       <div key={item.productId} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-slate-900 truncate">{item.name}</p>
-                          <p className="text-[11px] font-semibold text-slate-500">{formatCurrency(item.salePrice)}{item.price ? <span className="line-through ml-1.5 text-slate-400">{formatCurrency(item.price)}</span> : null}</p>
+                          <div><PriceTag price={item.salePrice} mrp={item.price} size="xs" plainClass="font-semibold text-slate-500" /></div>
                         </div>
                         <button type="button" aria-label={`Remove ${item.name}`} onClick={() => removeProduct(item)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg"><Trash2 size={15} /></button>
                       </div>
                     ))}
                     <div className="relative">
                       <Search size={15} className="absolute left-3 top-3.5 text-slate-400" />
-                      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a product to add…" className={`${inputCls} pl-9`} />
+                      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a product to add…" className={`${inputCls} pl-9 pr-16`} />
+                      <SearchActions value={query} onChange={setQuery} className="absolute right-1 top-1/2 -translate-y-1/2" />
                     </div>
                     {results.map((p) => (
                       <div key={p.id} className="flex items-center gap-2 p-3 rounded-xl border border-slate-100">

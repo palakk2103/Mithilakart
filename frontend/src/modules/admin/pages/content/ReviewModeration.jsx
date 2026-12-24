@@ -78,7 +78,7 @@ const ReviewModeration = () => {
           <SearchInput
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search product or review..."
+            placeholder="Search reviews by product or text..."
           />
         </div>
 

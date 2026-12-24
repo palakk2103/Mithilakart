@@ -216,7 +216,7 @@ const Users = () => {
           <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search by Name, Email or Phone..."
+              placeholder="Search customers by name, email or phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

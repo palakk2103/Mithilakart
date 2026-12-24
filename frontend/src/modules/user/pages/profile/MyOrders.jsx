@@ -466,16 +466,9 @@ const MyOrdersPage = () => {
            <div className="flex gap-3">
               <SearchInput
                 type="text" 
-                placeholder={t('auto.searchYourOrderHere')} 
+                placeholder={t('search.inSection', { section: t('auto.myOrders') })} 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                rightElement={
-                  searchQuery && (
-                    <button onClick={() => setSearchQuery('')} className="text-gray-400 hover:text-slate-600">
-                      <X size={16} />
-                    </button>
-                  )
-                }
               />
               <button 
                 onClick={() => setShowFilterSheet(true)}

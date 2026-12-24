@@ -5,6 +5,7 @@ import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { HEADING_EMOJI_PRESETS, HEADING_ICON_OPTIONS, getHeadingIcon } from '../../../shared/constants/headingIcons';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { normalizeHeadingMediaForForm, HEADING_MEDIA_EMPTY } from '../../../shared/utils/headingMedia';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const BASE_MODES = [
   { id: 'none', label: 'None', Icon: Ban },
@@ -184,14 +185,17 @@ const HeadingMediaPicker = ({
                 return SelectedIcon ? <SelectedIcon size={17} /> : <Shapes size={14} className="text-slate-300" />;
               })()}
             </div>
-            <input
-              type="text"
-              value={iconSearch}
-              onChange={(e) => setIconSearch(e.target.value)}
-              placeholder="Search icon e.g. sparkle, fire, diya, gift..."
-              data-testid={`${testIdPrefix}-icon-search`}
-              className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:border-slate-900"
-            />
+            <div className="relative flex-1 min-w-0">
+              <input
+                type="text"
+                value={iconSearch}
+                onChange={(e) => setIconSearch(e.target.value)}
+                placeholder="Search icon e.g. sparkle, fire, diya, gift..."
+                data-testid={`${testIdPrefix}-icon-search`}
+                className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-16 py-2 text-xs font-semibold outline-none focus:border-slate-900"
+              />
+              <SearchActions value={iconSearch} onChange={setIconSearch} className="absolute right-1 top-1/2 -translate-y-1/2" />
+            </div>
             {current.iconKey && (
               <button
                 type="button"

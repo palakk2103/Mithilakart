@@ -9,11 +9,11 @@ import { Plus, Grid3X3, List, Edit3, Trash2, Copy, Eye, Package, MoreVertical, S
 import { PageHeader, StatusBadge, SearchFilter, ConfirmModal, DataTable } from '../../components/common';
 import { Button, EmptyState } from '../../components/ui';
 import { getProducts, deleteProduct, duplicateProduct, updateProduct } from '../../services/sellerApi';
-import { formatCurrency } from '../../utils/formatters';
 import usePagination from '../../hooks/usePagination';
 import useDebounce from '../../hooks/useDebounce';
 import toast from 'react-hot-toast';
 import { getProductImage } from '../../../../shared/utils/imageUtils';
+import PriceTag from '../../../user/components/common/PriceTag';
 
 const ProductList = () => {
   const navigate = useNavigate();
@@ -156,8 +156,7 @@ const ProductList = () => {
     )},
     { key: 'price', label: 'Price', render: (_, row) => (
       <div>
-        <p className="text-xs font-bold text-slate-900">{formatCurrency(row.discountPrice || row.price)}</p>
-        {row.discountPrice && <p className="text-[10px] text-slate-400 line-through">{formatCurrency(row.price)}</p>}
+        <PriceTag price={row.discountPrice || row.price} mrp={row.discountPrice ? row.price : undefined} size="xs" plainClass="font-bold text-slate-900" />
       </div>
     )},
     { key: 'stock', label: 'Stock & Availability', render: (val, row) => {
@@ -288,8 +287,7 @@ const ProductList = () => {
                   <p className="text-xs text-gray-400 mt-1">{product.category} • SKU: {product.sku}</p>
                   <div className="flex items-center justify-between mt-3">
                     <div>
-                      <p className="text-base font-bold text-gray-900">{formatCurrency(product.discountPrice || product.price)}</p>
-                      {product.discountPrice && <p className="text-xs text-gray-400 line-through">{formatCurrency(product.price)}</p>}
+                      <PriceTag price={product.discountPrice || product.price} mrp={product.discountPrice ? product.price : undefined} size="md" plainClass="font-bold text-gray-900" />
                     </div>
                     <div className="flex items-center gap-1 text-xs text-gray-400">
                       <Star size={12} className="text-amber-400 fill-amber-400" />

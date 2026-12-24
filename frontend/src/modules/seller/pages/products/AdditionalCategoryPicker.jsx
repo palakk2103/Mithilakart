@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { X, Search } from 'lucide-react';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 const idOf = (n) => String(n?.id || n?._id || '');
 
@@ -72,8 +73,9 @@ const AdditionalCategoryPicker = ({ tree, value = [], onChange, primaryId = '', 
           disabled={disabled}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search a category path, e.g. Dairy Products › Lassi"
-          className={`${inputClass} pl-9`}
+          className={`${inputClass} pl-9 pr-16`}
         />
+        <SearchActions value={query} onChange={setQuery} disabled={disabled} className="absolute right-1 top-1.5" />
         {matches.length > 0 && (
           <ul className="absolute z-20 mt-1 w-full max-h-56 overflow-auto bg-white border border-gray-200 rounded-xl shadow-lg">
             {matches.map((p, i) => (

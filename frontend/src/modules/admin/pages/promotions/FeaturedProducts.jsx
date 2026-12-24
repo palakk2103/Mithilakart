@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Star, Plus, Trash2, ArrowUp, ArrowDown, Search, X, Loader2, Info } from 'lucide-react';
 import { featuredApi, productsApi } from '../../services/api';
 import { extractList, mapFeaturedProduct } from '../../utils/mappers';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 /**
  * Featured products (shown on the customer "All Offers" page, in this order).
@@ -111,7 +112,8 @@ const FeaturedProducts = () => {
           </div>
           <div className="relative">
             <Search size={16} className="absolute left-3 top-3.5 text-slate-400" />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Type at least 2 letters of a product name…" className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-9 pr-3 text-sm font-semibold outline-none focus:border-blue-500" />
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Type at least 2 letters of a product name…" className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-9 pr-16 text-sm font-semibold outline-none focus:border-blue-500" />
+            <SearchActions value={query} onChange={setQuery} className="absolute right-1 top-1/2 -translate-y-1/2" />
           </div>
           {results.length > 0 && (
             <ul className="divide-y divide-slate-50 border border-slate-100 rounded-xl max-h-72 overflow-auto">

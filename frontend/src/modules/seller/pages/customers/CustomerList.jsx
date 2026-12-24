@@ -60,7 +60,7 @@ const CustomerList = () => {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader title="Customers" subtitle={`${customers.length} customers have ordered from your store`} />
-      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search by name or email..." />
+      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search customers by name or email..." />
       <DataTable columns={columns} data={filtered} emptyIcon="search" emptyTitle="No customers found" />
     </div>
   );

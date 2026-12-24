@@ -140,7 +140,7 @@ const InventoryList = () => {
           <div className="flex-1 md:w-80">
             <SearchInput 
               type="text" 
-              placeholder="Search products, category..."
+              placeholder="Search inventory by product or category..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

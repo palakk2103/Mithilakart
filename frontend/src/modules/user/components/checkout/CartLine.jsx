@@ -28,32 +28,24 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
 
   return (
     <div data-testid="cart-line">
-      <div className="flex gap-3 items-center">
+      {/* The price has its own full-width row: beside the stepper a phone leaves it too little room. */}
+      <div className="grid grid-cols-[72px_minmax(0,1fr)_auto] gap-x-3 items-center">
         {/* Same square frame + same inner padding for every image, whatever its size or ratio. */}
         {onOpen ? (
-          <button type="button" onClick={() => onOpen(item)} aria-label={`View ${item.name}`} data-testid="cart-line-image" className="w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 flex-shrink-0 p-1 flex items-center justify-center overflow-hidden cursor-pointer active:scale-95 transition-transform">
+          <button type="button" onClick={() => onOpen(item)} aria-label={`View ${item.name}`} data-testid="cart-line-image" className="row-span-2 w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden cursor-pointer active:scale-95 transition-transform">
             <img src={item.image} alt={item.name} className="max-w-full max-h-full w-auto h-auto object-contain" loading="lazy" decoding="async" onError={handleImageError} />
           </button>
         ) : (
-          <div className="w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 flex-shrink-0 p-1 flex items-center justify-center overflow-hidden">
+          <div className="row-span-2 w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden">
             <img src={item.image} alt={item.name} className="max-w-full max-h-full w-auto h-auto object-contain" loading="lazy" decoding="async" onError={handleImageError} />
           </div>
         )}
 
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0">
           <h3 className="text-[15px] font-bold cd-heading leading-tight line-clamp-2">
             {onOpen ? <button type="button" onClick={() => onOpen(item)} data-testid="cart-line-name" className="text-left cursor-pointer hover:underline underline-offset-2">{item.name}</button> : item.name}
           </h3>
           {item.brand && <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide leading-tight mt-0.5 truncate">{item.brand}</p>}
-          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-            <PriceTag price={item.price} mrp={hasMrp ? item.oldPrice : undefined} size="md" plainClass="font-extrabold text-slate-900" />
-            {badge && <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded leading-none ${badge.cls}`}>{badge.text}</span>}
-          </div>
-          {item.mergedFromLabel && (
-            <p className="text-[10.5px] font-bold text-sky-700 bg-sky-50 border border-sky-200/70 rounded px-1.5 py-0.5 inline-block mt-1">
-              Merged from {item.mergedFromLabel}
-            </p>
-          )}
         </div>
 
         {editable ? (
@@ -91,6 +83,18 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
         ) : (
           <span className="text-[12px] font-semibold text-slate-500 flex-shrink-0">Qty: {qty}</span>
         )}
+
+        <div className="col-span-2 min-w-0">
+          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            <PriceTag price={item.price} mrp={hasMrp ? item.oldPrice : undefined} size="md" plainClass="font-extrabold text-slate-900" />
+            {badge && <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded leading-none ${badge.cls}`}>{badge.text}</span>}
+          </div>
+          {item.mergedFromLabel && (
+            <p className="text-[10.5px] font-bold text-sky-700 bg-sky-50 border border-sky-200/70 rounded px-1.5 py-0.5 inline-block mt-1">
+              Merged from {item.mergedFromLabel}
+            </p>
+          )}
+        </div>
       </div>
       {atMax && limitMessage && (
         <p className="text-[11px] font-semibold text-amber-700 mt-1 pl-[84px]" role="status">

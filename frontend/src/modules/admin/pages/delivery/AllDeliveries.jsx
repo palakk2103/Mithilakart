@@ -152,7 +152,7 @@ const DeliveryPartners = () => {
           <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search by Agent Name, Phone or Zone..."
+              placeholder="Search logistics partners by name, phone or zone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

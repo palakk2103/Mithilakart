@@ -49,7 +49,7 @@ const BookingsPanel = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={query} onChange={setQuery} placeholder="Search booking ID, customer, pandit" />
+        <SearchBox value={query} onChange={setQuery} placeholder="Search bookings by ID, customer or pandit" />
         <select className={`${inputCls} w-auto bg-white`} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter bookings by status">
           <option value="">All statuses</option>
           {Object.entries(BOOKING_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

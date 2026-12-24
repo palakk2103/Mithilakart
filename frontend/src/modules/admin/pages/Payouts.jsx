@@ -28,6 +28,7 @@ const StatusBadge = ({ status }) => {
 const Payouts = () => {
   const [activeTab, setActiveTab] = useState('All');
   const [payouts, setPayouts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [earnings, setEarnings] = useState(null);
   const tabs = ['All', 'Pending', 'Processing', 'Settled', 'Rejected'];
 
@@ -102,7 +103,9 @@ const Payouts = () => {
     setReloadKey((k) => k + 1);
   };
 
-  const filteredPayouts = payouts.filter((p) => activeTab === 'All' || p.status === activeTab);
+  const term = searchQuery.trim().toLowerCase();
+  const filteredPayouts = payouts.filter((p) => (activeTab === 'All' || p.status === activeTab)
+    && (!term || `${p.vendor} ${p.id}`.toLowerCase().includes(term)));
 
   const quickStats = earnings ? [
     { label: 'Total Settled', value: formatCurrency(earnings.netCommission), sub: 'Platform commission', icon: CheckCircle2, color: 'text-green-500', bg: 'bg-green-50' },
@@ -174,7 +177,9 @@ const Payouts = () => {
           <div className="flex gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search by Vendor or Payout ID..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search vendor payouts by vendor or payout ID..."
             />
           </div>
         </div>

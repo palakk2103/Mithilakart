@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Bookmark, Search, Share2, ShoppingCart, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, Search, Share2, ShoppingCart } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import LoginGate from '../../../../shared/components/LoginGate';
@@ -13,6 +13,8 @@ import SafePayments from '../../components/checkout/SafePayments';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../../shared/hooks/useIncremental';
 import { useStatusBarColor } from '../../../../shared/hooks/useStatusBarColor';
+import SearchActions from '../../../../shared/components/SearchActions';
+import { useTranslation } from 'react-i18next';
 
 const FLOW_TO_TAB = { mithilakart: 'mithilakart', quickshop: 'quick_shop', mithilak: 'mithilak', freshgrocery: 'groceries_fresh' };
 const HOME = { mithilakart: '/home', quickshop: '/quick-shop', mithilak: '/mithilak', freshgrocery: '/fresh-grocery' };
@@ -33,6 +35,7 @@ const SavedForLaterPage = () => {
   const activeTab = FLOW_TO_TAB[theme.activeFlow] || 'mithilakart';
   const [tab, setTab] = useState(() => (SAVED_TAB_KEYS.includes(location.state?.tab) ? location.state.tab : activeTab));
   const [query, setQuery] = useState('');
+  const { t } = useTranslation();
   const [moving, setMoving] = useState(null);
   const [cartCounts, setCartCounts] = useState({});
 
@@ -115,12 +118,12 @@ const SavedForLaterPage = () => {
           })}
         </div>
 
-        <label className="relative flex items-center">
+        <div className="relative flex items-center">
           <Search size={18} className="absolute left-3.5 text-slate-500" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search saved items..." data-testid="saved-later-search"
-            className="w-full h-12 rounded-full bg-white border border-slate-200 pl-11 pr-10 text-[14px] font-medium text-slate-800 outline-none focus:border-slate-400" />
-          {query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="absolute right-3 w-7 h-7 rounded-full flex items-center justify-center text-slate-500"><X size={16} /></button>}
-        </label>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search.inSection', { section: 'Saved for Later' })} data-testid="saved-later-search"
+            className="w-full h-12 rounded-full bg-white border border-slate-200 pl-11 pr-[72px] text-[14px] font-medium text-slate-800 outline-none focus:border-slate-400" />
+          <SearchActions value={query} onChange={setQuery} className="absolute right-2.5" />
+        </div>
 
         {status === 'loading' && !items.length && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 animate-pulse" aria-busy>

@@ -140,7 +140,7 @@ const Products = () => {
           <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search by name, category, vendor..."
+              placeholder="Search products by name, category or vendor..."
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             />

@@ -222,7 +222,7 @@ const OrderList = () => {
         ))}
       </div>
 
-      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search by order ID or customer..." />
+      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search orders by order ID or customer..." />
 
       {loading ? (
         <div className="text-center py-12 text-xs text-slate-400">Loading orders...</div>

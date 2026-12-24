@@ -16,6 +16,7 @@ import { customerApi } from '../../../../shared/api/client';
 import { uploadProductMedia } from '../../../../shared/services/uploadService';
 import { parseSpreadsheet, downloadCsv, stripRowMeta, SPREADSHEET_ACCEPT } from '../../../../shared/utils/spreadsheet';
 import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUtils';
+import PriceTag from '../../../user/components/common/PriceTag';
 
 const PENDING_UPLOAD_PREFIX = '/pending-upload/';
 
@@ -91,7 +92,6 @@ const ACTION_BADGE = {
   update: 'bg-amber-50 text-amber-700 border-amber-100',
 };
 
-const formatPrice = (value) => (value === null || value === undefined ? '—' : `₹${Number(value).toLocaleString('en-IN')}`);
 
 const Stat = ({ label, value, tone = 'text-slate-900' }) => (
   <div className="bg-white rounded-xl border border-slate-100 p-3 shadow-2xs">
@@ -470,11 +470,7 @@ const BulkUpload = () => {
                   <p className="text-sm font-bold text-slate-900 truncate mt-0.5">{row.title || <span className="text-slate-400">No title</span>}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1">
                     <span>SKU <b className="text-slate-700">{row.sku || '—'}</b></span>
-                    <span>
-                      <b className="text-slate-900">{formatPrice(row.price)}</b>
-                      {row.mrp > row.price && <span className="line-through ml-1">{formatPrice(row.mrp)}</span>}
-                      {row.mrp > row.price && <span className="text-green-600 font-bold ml-1">{Math.round(((row.mrp - row.price) / row.mrp) * 100)}% off</span>}
-                    </span>
+                    <PriceTag price={row.price} mrp={row.mrp} size="xs" plainClass="font-bold text-slate-900" />
                     <span>Stock <b className="text-slate-700">{row.stock ?? '—'}</b></span>
                     {row.brand && <span>Brand <b className="text-slate-700">{row.brand}</b></span>}
                     {row.categoryPath && <span>{row.categoryPath}</span>}

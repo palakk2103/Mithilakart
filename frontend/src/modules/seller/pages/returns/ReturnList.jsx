@@ -86,7 +86,7 @@ const ReturnList = () => {
         ))}
       </div>
 
-      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search by order ID or customer..." />
+      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search returns by order ID or customer..." />
 
       <div className="space-y-4">
         {filtered.map((ret, i) => (

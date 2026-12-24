@@ -82,6 +82,9 @@ const HelpCenter = () => {
   ];
 
   const faqs = remote ? remote.faqs.map((f) => ({ q: f.question, a: f.answer })) : defaultFaqs;
+  // The search box narrows the questions below; the open answer is tracked by question, not position.
+  const term = searchQuery.trim().toLowerCase();
+  const shownFaqs = term ? faqs.filter((f) => `${tName(f.q)} ${tName(f.a)} ${f.q} ${f.a}`.toLowerCase().includes(term)) : faqs;
   const contactMethods = (remote ? remote.contactMethods : defaultContactMethods)
     .map((m) => ({ ...m, ...methodStyle[m.id] }));
 
@@ -134,7 +137,7 @@ const HelpCenter = () => {
             type="text" 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('auto.searchForHelp')} 
+            placeholder={t('search.inSection', { section: t('auto.helpSupport') })} 
           />
         </div>
       </div>
@@ -168,13 +171,16 @@ const HelpCenter = () => {
         <section>
           <h2 className="text-[16px] font-bold text-slate-900 mb-4">{t('auto.frequentlyAskedQuestions')}</h2>
           <div className="space-y-2">
-            {faqs.map((faq, idx) => (
+            {!shownFaqs.length && (
+              <p className="text-[12.5px] font-semibold text-slate-500" data-testid="faq-no-match">No questions match "{searchQuery.trim()}".</p>
+            )}
+            {shownFaqs.map((faq, idx) => (
               <div 
-                key={idx}
+                key={faq.q || idx}
                 className="bg-white border border-gray-200 rounded-xl overflow-hidden"
               >
                 <button
-                  onClick={() => setExpandedFaq(expandedFaq === idx ? null : idx)}
+                  onClick={() => setExpandedFaq(expandedFaq === faq.q ? null : faq.q)}
                   className="w-full p-4 flex items-center justify-between text-left active:bg-gray-50 transition-colors"
                 >
                   <div className="flex items-center gap-3 flex-1">
@@ -183,10 +189,10 @@ const HelpCenter = () => {
                   </div>
                   <ChevronRight 
                     size={18} 
-                    className={`text-gray-400 transition-transform ${expandedFaq === idx ? 'rotate-90' : ''}`}
+                    className={`text-gray-400 transition-transform ${expandedFaq === faq.q ? 'rotate-90' : ''}`}
                   />
                 </button>
-                {expandedFaq === idx && (
+                {expandedFaq === faq.q && (
                   <motion.div
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}

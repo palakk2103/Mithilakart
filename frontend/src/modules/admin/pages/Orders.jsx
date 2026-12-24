@@ -147,7 +147,7 @@ const Orders = () => {
           <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search by Order ID or Customer Name..."
+              placeholder="Search orders by order ID or customer name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

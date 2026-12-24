@@ -1,4 +1,7 @@
 {
+  "search": {
+    "inSection": "{{section}} খুঁজুন"
+  },
   "nav": {
     "home": "হোম",
     "categories": "বিভাগসমূহ",

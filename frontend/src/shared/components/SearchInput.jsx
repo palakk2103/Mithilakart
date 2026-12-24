@@ -1,5 +1,6 @@
 import React, { useState, useRef, useLayoutEffect } from 'react';
 import { Search } from 'lucide-react';
+import SearchActions from './SearchActions';
 
 const SearchInput = React.forwardRef(({
   value,
@@ -9,35 +10,28 @@ const SearchInput = React.forwardRef(({
   onBlur,
   disabled = false,
   className = '',
-  rightElement,
+  rightElement, // extra controls (e.g. camera) shown before clear and voice
+  onClear,      // optional: replaces the default "set text to empty"
+  onVoice,      // optional: receives the spoken text instead of just typing it
   style,
   ...props
 }, ref) => {
   const rightElementRef = useRef(null);
-  const [rightPadding, setRightPadding] = useState(rightElement ? 104 : 48);
+  const [rightPadding, setRightPadding] = useState(48);
+  const [isListening, setIsListening] = useState(false);
+  // Boxes read e.target.value, so clear and voice hand them the same shape as typing.
+  const setText = (text) => onChange?.({ target: { value: text } });
 
   useLayoutEffect(() => {
-    if (!rightElement) {
-      setRightPadding(48);
-      return;
-    }
-    const updatePadding = () => {
-      if (rightElementRef.current) {
-        const w = rightElementRef.current.offsetWidth;
-        setRightPadding(w + 24);
-      }
-    };
+    const el = rightElementRef.current;
+    if (!el) return undefined;
+    const updatePadding = () => setRightPadding(el.offsetWidth + 20);
     updatePadding();
-
-    let ro;
-    if (typeof ResizeObserver !== 'undefined' && rightElementRef.current) {
-      ro = new ResizeObserver(updatePadding);
-      ro.observe(rightElementRef.current);
-    }
-    return () => {
-      if (ro) ro.disconnect();
-    };
-  }, [rightElement]);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(updatePadding);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const isRoundedFull = className.includes('rounded-full');
 
@@ -52,27 +46,26 @@ const SearchInput = React.forwardRef(({
         type="text"
         value={value}
         onChange={onChange}
-        placeholder={placeholder}
+        placeholder={isListening ? 'Listening...' : placeholder}
         onFocus={onFocus}
         onBlur={onBlur}
         disabled={disabled}
         style={{
-          paddingRight: rightElement ? `${rightPadding}px` : undefined,
+          paddingRight: `${rightPadding}px`,
           ...style,
         }}
         className={`w-full h-[46px] md:h-[52px] pl-11 text-sm font-semibold bg-slate-50 border border-slate-200 ${
           isRoundedFull ? 'rounded-full' : 'rounded-xl'
-        } outline-none transition-all duration-200 text-slate-800 placeholder:text-slate-400 hover:bg-slate-100/70 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed`}
+        } outline-none transition-all duration-200 text-slate-800 placeholder:text-slate-400 hover:bg-slate-100/70 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:appearance-none`}
         {...props}
       />
-      {rightElement && (
-        <div
-          ref={rightElementRef}
-          className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center gap-2 flex-shrink-0 pointer-events-auto"
-        >
-          {rightElement}
-        </div>
-      )}
+      <div
+        ref={rightElementRef}
+        className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 flex-shrink-0 pointer-events-auto"
+      >
+        {rightElement}
+        <SearchActions value={value} onChange={setText} onClear={onClear} onVoice={onVoice} onListeningChange={setIsListening} disabled={disabled} />
+      </div>
     </div>
   );
 });

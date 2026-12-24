@@ -1512,6 +1512,7 @@
     "termsOfService": "सेवा की शर्तें"
   },
   "search": {
+    "inSection": "{{section}} में खोजें",
     "typeToSearchIn": "{{tab}} में खोजने के लिए लिखें",
     "resultsFor": "\"{{term}}\" के परिणाम",
     "itemsFoundIn": "{{tab}} में {{count}} सामान मिले",

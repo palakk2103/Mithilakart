@@ -3,7 +3,7 @@
  * Combined search + filter bar for table pages.
  */
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SearchInput from '../../../../shared/components/SearchInput';
 
@@ -42,17 +42,6 @@ const SearchFilter = ({
           onChange={(e) => onSearchChange?.(e.target.value)}
           placeholder={placeholder}
           aria-label="Search"
-          rightElement={
-            searchValue && (
-              <button
-                onClick={() => onSearchChange?.('')}
-                className="text-gray-300 hover:text-gray-500"
-                aria-label="Clear search"
-              >
-                <X size={16} />
-              </button>
-            )
-          }
         />
       </div>
 

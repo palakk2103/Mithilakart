@@ -11,6 +11,7 @@ import { clearPublicCache } from '../../../shared/api/publicCache';
 import HeadingMediaPicker from '../components/HeadingMediaPicker';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { sanitizeHeadingMedia, headingMediaKey } from '../../../shared/utils/headingMedia';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const idOf = (o) => String(o?._id || o?.id || '');
 const toLocalInput = (d) => (d ? new Date(d).toISOString().slice(0, 16) : '');
@@ -474,7 +475,8 @@ const CategoryLandingManager = () => {
               <span className={labelCls}>Products (only items from this category)</span>
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-3.5 text-slate-400" />
-                <input value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder="Search products to add…" className={`${inputCls} pl-9`} />
+                <input value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder="Search products to add…" className={`${inputCls} pl-9 pr-16`} />
+                <SearchActions value={productSearch} onChange={setProductSearch} className="absolute right-1 top-1/2 -translate-y-1/2" />
               </div>
               {productResults.length > 0 && (
                 <div className="border rounded-xl divide-y max-h-40 overflow-y-auto">

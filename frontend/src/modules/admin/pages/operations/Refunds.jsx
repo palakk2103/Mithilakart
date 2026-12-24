@@ -146,7 +146,7 @@ const Refunds = () => {
           <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search by Refund ID, Order ID, or Customer..."
+              placeholder="Search refunds by refund ID, order ID or customer..."
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             />

@@ -4,7 +4,6 @@ import { motion } from 'framer-motion';
 import {
   Search,
   Camera,
-  Mic,
   MapPin,
   ChevronDown,
   ShoppingCart,
@@ -14,7 +13,6 @@ import {
   Sparkles,
   HelpCircle,
   ShieldCheck,
-  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../shared/utils/translateName';
@@ -26,6 +24,7 @@ import { wishlistCountForTab } from '../../utils/wishlistTabs';
 import HeaderTabs from './HeaderTabs';
 import LanguageSelector from './LanguageSelector';
 import toast from 'react-hot-toast';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 const DesktopHeader = React.forwardRef(({
   effectiveFlow = 'mithilakart',
@@ -78,27 +77,9 @@ const DesktopHeader = React.forwardRef(({
     }
   };
 
-  const handleVoiceSearch = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      toast.error('Voice search is not supported in this browser.');
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => setIsListening(true);
-    recognition.onresult = (event) => {
-      const speechToText = event.results[0][0].transcript;
-      setQuery(speechToText);
-      navigate(`/search?q=${encodeURIComponent(speechToText)}&tab=${currentTab}`);
-    };
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => setIsListening(false);
-    recognition.start();
+  const handleVoiceText = (text) => {
+    setQuery(text);
+    navigate(`/search?q=${encodeURIComponent(text)}&tab=${currentTab}`);
   };
 
   const handleCameraClick = () => {
@@ -128,13 +109,9 @@ const DesktopHeader = React.forwardRef(({
         ? 'bg-gradient-to-r from-[#cf470c] via-[color:var(--qs-primary,#F26522)] to-[#cf470c]'
         : 'bg-gradient-to-r from-[#448b29] via-[#5ca83b] to-[#448b29]';
 
-  const searchPlaceholder = effectiveFlow === 'quickshop'
-    ? 'Search 15-min delivery items...'
-    : effectiveFlow === 'freshgrocery'
-      ? 'Search fresh fruits, vegetables...'
-      : effectiveFlow === 'mithilak'
-        ? 'Search Madhubani paintings...'
-        : 'Search products, crafts, groceries...';
+  const searchPlaceholder = t('search.inSection', {
+    section: tName({ quickshop: 'Quick Shop', freshgrocery: 'Fresh & Groceries', mithilak: 'Mithilak' }[effectiveFlow] || 'Mithilakart'),
+  });
 
   const trustBadgeText = effectiveFlow === 'quickshop'
     ? '⚡ 15-Minute Express Delivery'
@@ -218,21 +195,10 @@ const DesktopHeader = React.forwardRef(({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isListening ? 'Listening...' : isAnalyzingImage ? 'Analyzing...' : searchPlaceholder}
+              aria-label={searchPlaceholder}
               disabled={isAnalyzingImage}
-              className="w-full h-[40px] pl-9.5 pr-[98px] text-[13px] font-semibold bg-white text-slate-800 placeholder:text-slate-400 rounded-full outline-none focus:ring-2 focus:ring-white/40 shadow-xs transition-all truncate"
+              className="w-full h-[40px] pl-9.5 pr-[124px] text-[13px] font-semibold bg-white text-slate-800 placeholder:text-slate-400 rounded-full outline-none focus:ring-2 focus:ring-white/40 shadow-xs transition-all truncate"
             />
-
-            {/* Clear button if text present */}
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                className="absolute right-[82px] text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                title="Clear"
-              >
-                <X size={13} />
-              </button>
-            )}
 
             {/* Right Tools: Camera + Mic + Search Button */}
             <div className="absolute right-1 flex items-center gap-1 flex-shrink-0">
@@ -244,16 +210,7 @@ const DesktopHeader = React.forwardRef(({
               >
                 <Camera size={15} strokeWidth={2.2} />
               </button>
-              <button
-                type="button"
-                onClick={handleVoiceSearch}
-                className={`p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-full transition-colors cursor-pointer ${
-                  isListening ? 'text-rose-500 bg-rose-50 animate-pulse' : ''
-                }`}
-                title="Voice search"
-              >
-                <Mic size={15} strokeWidth={2.2} />
-              </button>
+              <SearchActions value={query} onChange={setQuery} onVoice={handleVoiceText} onListeningChange={setIsListening} disabled={isAnalyzingImage} size={14} />
               <button
                 type="submit"
                 className="w-7 h-7 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center transition-colors cursor-pointer shadow-xs"

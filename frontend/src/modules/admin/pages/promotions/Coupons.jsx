@@ -206,7 +206,7 @@ const Coupons = () => {
           <div className="flex flex-col sm:flex-row gap-4">
             <SearchInput
               type="text"
-              placeholder="Search by coupon code..."
+              placeholder="Search coupons by code..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />

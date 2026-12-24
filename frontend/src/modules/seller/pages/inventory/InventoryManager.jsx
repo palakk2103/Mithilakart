@@ -113,7 +113,7 @@ const InventoryManager = () => {
         </Card>
       )}
 
-      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search products..." />
+      <SearchFilter searchValue={searchQuery} onSearchChange={setSearchQuery} placeholder="Search inventory by product..." />
       <DataTable columns={columns} data={filtered} emptyIcon="products" emptyTitle="No products in inventory" />
 
       {/* Stock History */}

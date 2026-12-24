@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { Check, ChevronDown, Search } from 'lucide-react';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 /**
  * A select for long lists: tap it, type to filter, pick one. The list opens inline (not as a floating
@@ -68,9 +69,7 @@ const SearchableSelect = ({
               className="flex-1 min-w-0 py-2.5 text-sm font-semibold outline-none bg-transparent"
               data-testid={testId ? `${testId}-search` : undefined}
             />
-            {query && (
-              <button type="button" aria-label="Clear search" onClick={() => { setQuery(''); input.current?.focus(); }} className="text-slate-400 hover:text-slate-600 cursor-pointer"><X size={14} /></button>
-            )}
+            <SearchActions value={query} onChange={setQuery} onClear={() => { setQuery(''); input.current?.focus(); }} />
           </div>
           <ul role="listbox" aria-label={ariaLabel} className="max-h-60 overflow-y-auto py-1">
             {!query.trim() && (

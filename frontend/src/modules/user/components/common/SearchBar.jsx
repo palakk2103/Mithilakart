@@ -1,12 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Camera, Mic, MapPin, ChevronDown, Zap, X, Star } from 'lucide-react';
+import { Search, Camera, MapPin, ChevronDown, Zap, X, Star } from 'lucide-react';
 import LanguageSelector from './LanguageSelector';
 import { useTranslation } from 'react-i18next';
 import SearchInput from '../../../../shared/components/SearchInput';
 import toast from 'react-hot-toast';
 import { getCurrentMarketplaceTab } from '../../../../shared/utils/marketplaceHelpers';
+import { tName } from '../../../../shared/utils/translateName';
+
+const TAB_NAMES = { mithilakart: 'Mithilakart', mithilak: 'Mithilak', quick_shop: 'Quick Shop', groceries_fresh: 'Fresh & Groceries' };
 
 /**
  * SearchBar — Address selector (top) + Search input (bottom)
@@ -18,7 +21,6 @@ const SearchBar = ({ selectedAddress, deliverTo, onLocationClick }) => {
   const location = useLocation();
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [isListening, setIsListening] = useState(false);
 
   // Functional scanner & camera search states
   const [isScanning, setIsScanning] = useState(false);
@@ -47,38 +49,9 @@ const SearchBar = ({ selectedAddress, deliverTo, onLocationClick }) => {
     if (query.trim()) navigate(`/search?q=${encodeURIComponent(query.trim())}&tab=${currentTab}`);
   };
 
-  const handleVoiceSearch = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert("Voice recognition is not supported in this browser. Please use Chrome or Safari.");
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-    };
-
-    recognition.onresult = (event) => {
-      const speechToText = event.results[0][0].transcript;
-      setQuery(speechToText);
-      navigate(`/search?q=${encodeURIComponent(speechToText)}&tab=${currentTab}`);
-    };
-
-    recognition.onerror = (e) => {
-      console.error(e);
-      setIsListening(false);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognition.start();
+  const handleVoiceText = (text) => {
+    setQuery(text);
+    navigate(`/search?q=${encodeURIComponent(text)}&tab=${currentTab}`);
   };
 
   // Camera search handler
@@ -228,8 +201,9 @@ const SearchBar = ({ selectedAddress, deliverTo, onLocationClick }) => {
               }
             }}
             onBlur={() => setSearchFocused(false)}
-            placeholder={isAnalyzingImage ? t('common.analyzingImage', { defaultValue: 'Analyzing image...' }) : (isListening ? t('common.listening', { defaultValue: 'Listening...' }) : (isFreshGroceryActive ? t('nav.searchInGrocery', { defaultValue: 'Search in Grocery' }) : t('nav.searchPlaceholder', { defaultValue: 'Search for products, categories...' })))}
+            placeholder={isAnalyzingImage ? t('common.analyzingImage', { defaultValue: 'Analyzing image...' }) : t('search.inSection', { section: tName(TAB_NAMES[currentTab] || 'Mithilakart') })}
             disabled={isAnalyzingImage}
+            onVoice={handleVoiceText}
             className="rounded-full shadow-xs"
             rightElement={
               <div className="flex items-center gap-2.5 md:gap-4 pr-1 text-[#3F2A20]/60">
@@ -241,16 +215,6 @@ const SearchBar = ({ selectedAddress, deliverTo, onLocationClick }) => {
                     className="cursor-pointer hover:text-[#3F2A20] transition-colors" 
                   />
                 )}
-                <Mic 
-                  size={16} 
-                  strokeWidth={2.2} 
-                  onClick={handleVoiceSearch}
-                  className={`cursor-pointer hover:text-[#3F2A20] transition-colors ${
-                    isListening
-                      ? 'text-red-500 animate-pulse'
-                      : ''
-                  }`} 
-                />
               </div>
             }
           />

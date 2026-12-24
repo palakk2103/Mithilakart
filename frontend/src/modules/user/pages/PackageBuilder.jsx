@@ -217,9 +217,9 @@ const PackageBuilder = () => {
         <div className="max-w-2xl mx-auto">
           {quote.message && <p className="text-[12.5px] font-semibold text-amber-700 mb-2 leading-snug" role="status">{quote.message}</p>}
           <div className="flex items-center gap-3">
-            <div className="flex-shrink-0">
+            <div className="min-w-0">
               <p className="text-[11.5px] font-semibold text-slate-500">{quote.selectedCount} of {quote.totalCount} items</p>
-              <div className="mt-1"><PriceTag price={formatPrice(quote.price, quote.price % 1 !== 0)} mrp={quote.savings > 0 ? formatPrice(quote.fullPrice) : undefined} size="lg" plainClass="font-extrabold text-slate-900" testId="package-price" mrpPrefix="" /></div>
+              <div className="mt-1"><PriceTag price={formatPrice(quote.price, quote.price % 1 !== 0)} mrp={quote.savings > 0 ? formatPrice(quote.fullPrice) : undefined} size="lg" plainClass="font-extrabold text-slate-900" testId="package-price" /></div>
             </div>
             {added ? (
               <button type="button" onClick={() => navigate('/cart')} className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95" style={{ background: '#16A34A' }}>

@@ -229,7 +229,7 @@ const ServicesPanel = () => {
     <div className="space-y-4">
       <p className="text-xs text-slate-500">Each card is one pandit for one puja, with its own price, badge and images. Prices in the table save when you leave the field; use ✎ to edit everything on a card.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <SearchBox value={query} onChange={setQuery} placeholder="Search pandit or ritual" />
+        <SearchBox value={query} onChange={setQuery} placeholder="Search services by pandit or ritual" />
         <select className={`${inputCls} w-auto bg-white`} value={ritualFilter} onChange={(e) => setRitualFilter(e.target.value)} aria-label="Filter listings by ritual">
           <option value="">All rituals</option>
           {catalog.rituals.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}

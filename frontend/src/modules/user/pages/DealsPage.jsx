@@ -130,7 +130,7 @@ const DealsPage = () => {
         sort={tools.sort}
         onSort={tools.setSort}
         accent={primaryHex}
-        placeholder="Search products"
+        section={sectionTitle}
       />
 
       <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50 flex items-center justify-between gap-3">

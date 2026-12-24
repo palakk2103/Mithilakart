@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, LogOut,
@@ -16,6 +16,7 @@ const AdminLayout = () => {
   const [openMenus, setOpenMenus] = useState({});
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const globalSearchRef = useRef(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
@@ -415,6 +416,8 @@ const AdminLayout = () => {
                 }}
                 onFocus={() => searchQuery.length > 0 && setShowSearchDropdown(true)}
                 onBlur={() => setTimeout(() => setShowSearchDropdown(false), 200)}
+                ref={globalSearchRef}
+                onVoice={(text) => { globalSearchRef.current?.focus(); setSearchQuery(text); setShowSearchDropdown(true); }}
                 placeholder="Search global records..."
               />
 

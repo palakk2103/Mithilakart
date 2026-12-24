@@ -2,7 +2,7 @@ import { buildListParams, listParamsKey } from '../utils/listQuery';
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import useVendorStore from '../../../store/useVendorStore';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Search as SearchIcon, Filter, ArrowLeft, LayoutGrid, List, Mic, Clock, Plane, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Search as SearchIcon, Filter, ArrowLeft, LayoutGrid, List, Clock, Plane, ShoppingBag, Sparkles } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import useInfiniteProducts from '../../../shared/hooks/useInfiniteProducts';
@@ -31,7 +31,6 @@ const MARKETPLACE_TAB_CONFIG = [
     borderPrimary: 'border-[#2B5135]',
     activeTabBg: 'bg-white text-[#2B5135]',
     tabPillBorder: 'border-white/30',
-    searchPlaceholder: 'Search Mithilakart (Crafts, Fashion, Living)...',
   },
   {
     id: 'quick_shop',
@@ -43,7 +42,6 @@ const MARKETPLACE_TAB_CONFIG = [
     borderPrimary: 'border-[color:var(--qs-primary,#F26522)]',
     activeTabBg: 'bg-white text-[color:var(--qs-primary,#F26522)]',
     tabPillBorder: 'border-white/30',
-    searchPlaceholder: 'Search Quick Shop (Snacks, Electronics, Daily)...',
   },
   {
     id: 'mithilak',
@@ -55,7 +53,6 @@ const MARKETPLACE_TAB_CONFIG = [
     borderPrimary: 'border-[color:var(--ml-primary,#207C8A)]',
     activeTabBg: 'bg-white text-[color:var(--ml-primary,#207C8A)]',
     tabPillBorder: 'border-white/30',
-    searchPlaceholder: 'Search Mithilak (Handicrafts, Art, Heritage)...',
   },
   {
     id: 'groceries_fresh',
@@ -67,7 +64,6 @@ const MARKETPLACE_TAB_CONFIG = [
     borderPrimary: 'border-[color:var(--fg-dark,#7A3E17)]',
     activeTabBg: 'bg-white text-[color:var(--fg-dark,#7A3E17)]',
     tabPillBorder: 'border-white/30',
-    searchPlaceholder: 'Search Fresh Fruits, Veggies, Atta, Dal...',
   },
 ];
 
@@ -99,7 +95,6 @@ const Search = () => {
   const [sortBy, setSortBy] = useState('Relevance');
   const [filterPrice, setFilterPrice] = useState('all');
   const [filterRating, setFilterRating] = useState(0);
-  const [isListening, setIsListening] = useState(false);
   const [searchValue, setSearchValue] = useState(urlQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(urlQuery.trim());
   const isInitialMount = useRef(true);
@@ -252,39 +247,10 @@ const Search = () => {
     setSearchParams(nextParams, { replace: true });
   };
 
-  const handleVoiceSearch = () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      alert("Voice recognition is not supported in this browser. Please use Chrome or Safari.");
-      return;
-    }
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = () => {
-      setIsListening(true);
-    };
-
-    recognition.onresult = (event) => {
-      const speechToText = event.results[0][0].transcript;
-      setSearchValue(speechToText);
-      setDebouncedQuery(speechToText.trim());
-      navigate(`/search?q=${encodeURIComponent(speechToText)}&tab=${activeTab}`);
-    };
-
-    recognition.onerror = (e) => {
-      console.error(e);
-      setIsListening(false);
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognition.start();
+  const handleVoiceText = (text) => {
+    setSearchValue(text);
+    setDebouncedQuery(text);
+    navigate(`/search?q=${encodeURIComponent(text)}&tab=${activeTab}`);
   };
 
   const currentTabConfig = useMemo(() => {
@@ -337,27 +303,9 @@ const Search = () => {
                   handleSearchSubmit(e);
                 }
               }}
-              placeholder={isListening ? "Listening..." : currentTabConfig.searchPlaceholder}
-              rightElement={
-                <div className="flex items-center gap-2">
-                  {searchValue && (
-                    <button
-                      type="button"
-                      onClick={handleClear}
-                      className="p-1 text-slate-400 hover:text-slate-600 rounded-full"
-                    >
-                      <X size={16} />
-                    </button>
-                  )}
-                  <Mic 
-                    size={18} 
-                    onClick={handleVoiceSearch}
-                    className={`cursor-pointer hover:text-opacity-80 transition-colors ${
-                      isListening ? 'text-red-500 animate-pulse' : 'text-gray-400 hover:text-gray-600'
-                    }`} 
-                  />
-                </div>
-              }
+              placeholder={t('search.inSection', { section: tName(currentTabConfig.label) })}
+              onClear={handleClear}
+              onVoice={handleVoiceText}
             />
           </form>
         </div>

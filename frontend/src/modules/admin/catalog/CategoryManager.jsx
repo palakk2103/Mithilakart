@@ -12,6 +12,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const COMMERCE_FLOWS = [
   { value: 'standard', label: 'Mithilakart', tab: 'mithilakart' },
@@ -461,7 +462,7 @@ const CategoryManager = () => {
         <div className="flex-1">
           <SearchInput
             type="text"
-            placeholder="Search catalog..."
+            placeholder="Search categories..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -686,20 +687,12 @@ const CategoryManager = () => {
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Filter parent categories..."
+                  placeholder="Search parent categories..."
                   value={parentSearch}
                   onChange={(e) => setParentSearch(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-blue-100"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-16 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-blue-100"
                 />
-                {parentSearch && (
-                  <button
-                    type="button"
-                    onClick={() => setParentSearch('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
+                <SearchActions value={parentSearch} onChange={setParentSearch} className="absolute right-1 top-1/2 -translate-y-1/2" />
               </div>
 
               {/* Selected parents summary chips */}

@@ -8,6 +8,7 @@ import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { HEADER_CHIP_ICON_OPTIONS, getHeaderChipIcon } from '../../../shared/constants/headerChipIcons';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const COMMERCE_FLOWS = [
   { id: 'standard', label: 'Standard' },
@@ -261,13 +262,16 @@ const CategoryChipsManager = () => {
                     <Upload size={16} />
                   </div>
                 )}
-                <input
-                  type="text"
-                  placeholder="Search icons e.g. fashion, grocery, phone..."
-                  value={iconSearch}
-                  onChange={(e) => setIconSearch(e.target.value)}
-                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-blue-100"
-                />
+                <div className="relative flex-1 min-w-0">
+                  <input
+                    type="text"
+                    placeholder="Search icons e.g. fashion, grocery, phone..."
+                    value={iconSearch}
+                    onChange={(e) => setIconSearch(e.target.value)}
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-16 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-blue-100"
+                  />
+                  <SearchActions value={iconSearch} onChange={setIconSearch} className="absolute right-1 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
 
               <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto pr-1">

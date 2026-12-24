@@ -8,6 +8,7 @@ import HeadingMediaPicker from '../components/HeadingMediaPicker';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { sanitizeHeadingMedia } from '../../../shared/utils/headingMedia';
 import { clearPublicCache } from '../../../shared/api/publicCache';
+import SearchActions from '../../../shared/components/SearchActions';
 
 const TABS = [
   { value: 'mithilak', label: 'Mithilak' },
@@ -280,7 +281,10 @@ const PackageManager = () => {
               ) : (
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-3.5 text-slate-400" />
-                  <input className={`${inputCls} pl-9`} value={productQuery} onChange={(e) => setProductQuery(e.target.value)} placeholder="Search the product that carries this package's stock & price…" />
+                  <div className="relative">
+                    <input className={`${inputCls} pl-9 pr-16`} value={productQuery} onChange={(e) => setProductQuery(e.target.value)} placeholder="Search the product that carries this package's stock & price…" />
+                    <SearchActions value={productQuery} onChange={setProductQuery} className="absolute right-1 top-1/2 -translate-y-1/2" />
+                  </div>
                   {productResults.length > 0 && (
                     <ul className="absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-56 overflow-auto">
                       {productResults.map((p) => (
@@ -305,13 +309,16 @@ const PackageManager = () => {
             </div>
             <div className="md:col-span-2">
               <label className={labelCls}>Link to Category / Child Category</label>
-              <input
-                type="text"
-                value={catSearch}
-                onChange={(e) => setCatSearch(e.target.value)}
-                placeholder="Filter category or child category by name..."
-                className={`${inputCls} mb-2`}
-              />
+              <div className="relative mb-2">
+                <input
+                  type="text"
+                  value={catSearch}
+                  onChange={(e) => setCatSearch(e.target.value)}
+                  placeholder="Search categories by name..."
+                  className={`${inputCls} pr-16`}
+                />
+                <SearchActions value={catSearch} onChange={setCatSearch} className="absolute right-1 top-1/2 -translate-y-1/2" />
+              </div>
               <select aria-label="Package category" className={inputCls} value={form.categoryId} onChange={(e) => set({ categoryId: e.target.value })}>
                 <option value="">— Not set (use the sold-as product's category) —</option>
                 {categoryPaths

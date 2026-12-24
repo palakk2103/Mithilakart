@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpDown, Check, PackageSearch, Search, ShoppingCart, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpDown, Check, PackageSearch, Search, ShoppingCart } from 'lucide-react';
 import HeadingWithMedia from '../../../../shared/components/HeadingWithMedia';
 import { SORT_OPTIONS } from '../../utils/productListSearch';
+import { useTranslation } from 'react-i18next';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 /** Header of a "view all" product page: back button, section name, mini cart with its item count. */
 export const SectionListHeader = ({ title, media = null, onBack, cartCount = 0, onCart, barClass = '' }) => (
@@ -27,8 +29,11 @@ export const SectionListHeader = ({ title, media = null, onBack, cartCount = 0, 
  * White strip under the header: search box (with a clear "x") and, on its right, the Sort button.
  * Pure UI - the page owns `query` / `sort` (see useProductListTools).
  */
-export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E5A44', placeholder = 'Search in this list' }) => {
+export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E5A44', section }) => {
+  const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  // The box is named after the section it searches: "Search Top Deals", "Search Trending Products"…
+  const placeholder = t('search.inSection', { section: section || 'Products' });
   const inputRef = useRef(null);
   const sorted = sort && sort !== 'relevance';
   const current = SORT_OPTIONS.find((o) => o.key === sort) || SORT_OPTIONS[0];
@@ -58,22 +63,17 @@ export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E
             placeholder={placeholder}
             aria-label={placeholder}
             data-testid="list-search-input"
-            className="w-full h-11 pl-10 pr-10 rounded-xl bg-slate-50 border border-slate-200 text-[14px] font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none focus:bg-white"
+            className="w-full h-11 pl-10 pr-[68px] rounded-xl bg-slate-50 border border-slate-200 text-[14px] font-semibold text-slate-800 placeholder:text-slate-400 placeholder:font-medium outline-none focus:bg-white"
             style={{ '--tw-ring-color': accent }}
             onFocus={(e) => { e.currentTarget.style.borderColor = accent; }}
             onBlur={(e) => { e.currentTarget.style.borderColor = ''; }}
           />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              data-testid="list-search-clear"
-              onClick={() => { onQuery(''); inputRef.current?.focus(); }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center active:scale-90"
-            >
-              <X size={14} strokeWidth={2.75} />
-            </button>
-          )}
+          <SearchActions
+            value={query}
+            onChange={onQuery}
+            onClear={() => { onQuery(''); inputRef.current?.focus(); }}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2"
+          />
         </div>
 
         <div className="relative flex-shrink-0">

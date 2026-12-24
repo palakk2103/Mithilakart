@@ -105,7 +105,7 @@ const AuditLogs = () => {
           <div className="flex gap-4">
             <SearchInput 
               type="text" 
-              placeholder="Search audit trail..."
+              placeholder="Search audit logs..."
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             />

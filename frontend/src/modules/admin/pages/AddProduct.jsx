@@ -5,6 +5,7 @@ import { categoriesApi, productsApi, sellersApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import { uploadProductMedia } from '../../../shared/services/uploadService';
 import { getImageUrl } from '../../../shared/utils/imageUtils';
+import SearchActions from '../../../shared/components/SearchActions';
 
 // Tab → legacy commerce flow the API stores on the product.
 const TABS = [
@@ -314,7 +315,8 @@ const AddProduct = () => {
               ) : (
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input id="ap-cat" className={`${input} pl-9`} value={categorySearch} onChange={(e) => setCategorySearch(e.target.value)} placeholder="Type to search, e.g. Kadima" />
+                  <input id="ap-cat" className={`${input} pl-9 pr-16`} value={categorySearch} onChange={(e) => setCategorySearch(e.target.value)} placeholder="Type to search, e.g. Kadima" />
+                  <SearchActions value={categorySearch} onChange={setCategorySearch} className="absolute right-1 top-1/2 -translate-y-1/2" />
                   {matches.length > 0 && (
                     <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
                       {matches.map((m) => (

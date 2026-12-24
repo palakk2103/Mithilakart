@@ -7,7 +7,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Menu, Search, Bell, Sun, Moon, ChevronRight,
-  User, Settings, LogOut, X,
+  User, Settings, LogOut,
 } from 'lucide-react';
 import { useSellerAuth } from '../../context/SellerAuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -15,6 +15,7 @@ import { getNotifications } from '../../services/sellerApi';
 import { getRelativeTime } from '../../utils/formatters';
 import { SIDEBAR_MENU } from '../../constants';
 import useSellerOrderStream from '../../hooks/useSellerOrderStream';
+import SearchActions from '../../../../shared/components/SearchActions';
 
 const Topbar = ({ onMenuClick }) => {
   const { seller, logout } = useSellerAuth();
@@ -24,6 +25,7 @@ const Topbar = ({ onMenuClick }) => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const quickSearchRef = useRef(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -126,21 +128,25 @@ const Topbar = ({ onMenuClick }) => {
         <div className="relative hidden md:block">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
+            ref={quickSearchRef}
             type="text"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setShowSearch(e.target.value.length > 0); }}
             onFocus={() => searchQuery.length > 0 && setShowSearch(true)}
             onBlur={() => setTimeout(() => setShowSearch(false), 200)}
             placeholder="Quick search..."
-            className="w-40 lg:w-56 pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200/80
+            className="w-40 lg:w-56 pl-8 pr-16 py-1.5 text-xs bg-slate-50 border border-slate-200/80
                        rounded-lg focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 focus:bg-white
                        outline-none transition-all placeholder:text-slate-400"
           />
-          {searchQuery && (
-            <button onClick={() => { setSearchQuery(''); setShowSearch(false); }} className="absolute right-2 top-1/2 -translate-y-1/2">
-              <X size={12} className="text-slate-400" />
-            </button>
-          )}
+          <SearchActions
+            value={searchQuery}
+            onChange={setSearchQuery}
+            onClear={() => { setSearchQuery(''); setShowSearch(false); }}
+            onVoice={(text) => { quickSearchRef.current?.focus(); setSearchQuery(text); setShowSearch(true); }}
+            className="absolute right-0.5 top-1/2 -translate-y-1/2"
+            size={13}
+          />
 
           {/* Search Dropdown */}
           <AnimatePresence>
