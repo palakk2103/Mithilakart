@@ -92,6 +92,8 @@ const PLATFORM_SETTING_KEYS = {
   PUROHIT_CARD: 'purohitCard',
   // Decorative picture frame behind the product cards of each storefront section.
   PRODUCT_CARD_FRAMES: 'productCardFrames',
+  // Box around the "Shop by Category" tiles on each section's category page.
+  CATEGORY_BOX: 'categoryBox',
 
   // ── Customised packages (e.g. Mithila Dwirangman) ──────────────────────────
   PACKAGE_MIN_PRICE_PERCENT: 'packageMinPricePercent',

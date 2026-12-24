@@ -24,6 +24,8 @@ import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlide
 import PriceTag from '../components/common/PriceTag';
 import OfferBadge from '../components/common/OfferBadge';
 import { MITHILAK_ACTIVE_SHADOW } from '../utils/mithilakActiveShadow';
+import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
+import useHeaderSearch from '../hooks/useHeaderSearch';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -161,6 +163,7 @@ const QuickShopSubcategory = () => {
   );
   const requestedId = location.state?.categoryId || null;
   const [categoryName, setCategoryName] = useState(requestedName);
+  const search = useHeaderSearch();
 
   // Open/closed comes from the server (admin hours, IST clock); nothing in the browser can change it.
   const { shopStatus } = usePublicConfig();
@@ -647,6 +650,9 @@ const QuickShopSubcategory = () => {
 
       {/* Header Bar: back, category + delivery line, search */}
       <div className={`flex-shrink-0 z-50 ${isFreshGroceryFlow ? 'bg-[color:var(--fg-primary,#D9A21B)]' : isMithilakFlow ? 'bg-[color:var(--ml-primary,#207C8A)]' : 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[#FF8C00]'} px-4 py-2 flex items-center justify-between shadow-sm transition-colors`}>
+        {search.open ? (
+          <HeaderSearchBar search={search} section={categoryName} />
+        ) : (<>
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <button
             onClick={() => navigate(-1)}
@@ -673,18 +679,22 @@ const QuickShopSubcategory = () => {
 
         <div className="flex items-center gap-2 flex-shrink-0 ml-2">
           <button
-            onClick={() => navigate(`/search?tab=${isFreshGroceryFlow ? 'groceries_fresh' : isMithilakFlow ? 'mithilak' : 'quick_shop'}`)}
+            onClick={search.openSearch}
+            aria-label="Search"
+            data-testid="header-search-open"
             className="p-2 rounded-full text-white hover:bg-white/10"
           >
             <Search size={20} strokeWidth={2.2} />
           </button>
         </div>
+        </>)}
       </div>
 
       {/* Closed Banner */}
       {isClosed && <ShopClosedCard status={tabStatus} />}
 
-      <div className={`flex-1 flex flex-col overflow-hidden ${isClosed ? "filter grayscale opacity-75 select-none" : ""}`}>
+      <div className={`flex-1 flex flex-col overflow-hidden relative ${isClosed ? "filter grayscale opacity-75 select-none" : ""}`}>
+      <HeaderSearchResults search={search} marketplaceTab={marketplaceTab} categoryId={rootId} ready={!loading} className="absolute inset-0 z-40 overflow-y-auto overscroll-contain" />
 
       {/* Filters & Sort Header */}
       <div className={`flex-shrink-0 border-b border-gray-100/80 px-4 py-2.5 flex items-center gap-2.5 overflow-x-auto no-scrollbar shadow-3xs transition-colors duration-300 relative ${

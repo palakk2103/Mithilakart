@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import CategoryBox from '../components/common/CategoryBox';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import { getCategoryLanding } from '../services/storefrontApi';
@@ -20,6 +22,7 @@ import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
  * with nothing configured the server supplies Top Deals / Best Sellers / New Arrivals.
  */
 const QuickCategoryLanding = () => {
+  const { t } = useTranslation();
   const { categoryId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -127,10 +130,10 @@ const QuickCategoryLanding = () => {
 
           if (block.type === 'subcategories') {
             return (
-              <section key="subcategories" data-testid="landing-subcategories">
+              <CategoryBox key="subcategories" section={isFresh ? 'freshgrocery' : 'quickshop'} data-testid="landing-subcategories">
                 <h2 className="text-[16px] font-bold text-slate-900 mb-2.5">
                   <HeadingWithMedia media={block.titleMedia} size="md">
-                    {block.title || 'Shop by sub category'}
+                    {block.title || t('sidebar.shopByCategory')}
                   </HeadingWithMedia>
                 </h2>
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-2.5 gap-y-3.5">
@@ -143,7 +146,7 @@ const QuickCategoryLanding = () => {
                     </button>
                   ))}
                 </div>
-              </section>
+              </CategoryBox>
             );
           }
 

@@ -14,6 +14,10 @@ import { useTranslation } from 'react-i18next';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import { getFashionFallbackImage } from './home/SubCategoryGrid';
 import CategoryLandingBlocks from './landing/CategoryLandingBlocks';
+import useCategoryLanding from './landing/useCategoryLanding';
+import CategoryBox from '../common/CategoryBox';
+import HeadingWithMedia from '../../../../shared/components/HeadingWithMedia';
+import { TAB_SECTION } from '../../../../shared/theme/categoryBox';
 import ListingBannerSlider from './landing/ListingBannerSlider';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
 
@@ -67,6 +71,9 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const [adminSubcategories, setAdminSubcategories] = useState([]);
   // Main category the admin-configured landing blocks (banner / promo sections) belong to.
   const [landingCategoryId, setLandingCategoryId] = useState(null);
+  // The admin's own heading for the sub-category tiles (Category Landing).
+  const landing = useCategoryLanding(landingCategoryId, getCurrentMarketplaceTab());
+  const subBlock = landing?.blocks?.find((b) => b.type === 'subcategories');
   const [selectedSubcategory, setSelectedSubcategory] = useState(urlSubcategory || null);
   const [subProducts, setSubProducts] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -697,15 +704,11 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
       {/* ── SECTION 1: Subcategories Horizontal Row (100% Dynamic & Clickable) ── */}
       {subcategoriesToDisplay.length > 0 && (
         <div className="mb-6">
+        <CategoryBox section={TAB_SECTION[getCurrentMarketplaceTab()]} as="div" data-testid="subcategory-box">
           <div className="flex items-center justify-between gap-3 mb-3 px-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
-              <h3 className="text-[15px] font-black text-[#3F2A20] tracking-tight leading-snug">
-                {t('common.subcategoriesOf', { name: selectedCategory })}
-              </h3>
-              <span className="text-[10.5px] font-semibold text-slate-500 bg-[#EADCC9]/40 px-2 py-0.5 rounded-md whitespace-nowrap">
-                {t('common.clickToFilter')}
-              </span>
-            </div>
+            <h3 className="min-w-0 text-[17px] md:text-[19px] font-bold text-[#3F2A20] leading-snug">
+              <HeadingWithMedia media={subBlock?.titleMedia || null} size="md">{subBlock?.title || t('sidebar.shopByCategory')}</HeadingWithMedia>
+            </h3>
             {selectedSubcategory && (
               <button
                 type="button"
@@ -775,6 +778,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
               );
             })}
           </ScrollRow>
+        </CategoryBox>
         </div>
       )}
 

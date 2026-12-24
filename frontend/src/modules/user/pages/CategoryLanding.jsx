@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, useCallback, lazy, Suspense } fr
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import CategoryBox from '../components/common/CategoryBox';
 import { getCategoryLanding, getHome, getBanners } from '../services/storefrontApi';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapMithilaCategoryCards, mapNavChips, mapProductForCard } from '../utils/mappers';
@@ -21,30 +22,24 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 // ───────────────────────── Subcategory slider ─────────────────────────
 // `wrap` (Mithilak): no side scrolling - as many tiles as fit go in one row, the rest wrap to the next rows.
 // Mithilak: sub-categories and packages each sit in their own softly tinted box (same tint, taken from the theme colour).
+// Packages under the Mithilak tiles sit in the same kind of box.
 const SECTION_BOX = 'rounded-[20px] border border-[color:var(--ml-primary,#207C8A)]/15 bg-[color-mix(in_srgb,var(--ml-primary,#207C8A)_8%,white)] p-3 md:p-4';
 
-const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, wrap = false, className = '' }) => {
-  const Row = wrap ? 'div' : ScrollRow;
-  const rowClass = wrap
-    ? 'grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1'
-    : 'flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1';
-  return (
-  <section data-testid="landing-subcategories" className={className}>
-    {title && (
-      <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">
-        <HeadingWithMedia media={titleMedia} size="md">{title}</HeadingWithMedia>
-      </h2>
-    )}
-    <Row className={rowClass} {...(wrap ? { 'data-testid': 'landing-subcategory-grid' } : {})}>
+const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, section }) => (
+  <CategoryBox section={section} data-testid="landing-subcategories">
+    <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">
+      <HeadingWithMedia media={titleMedia} size="md">{title}</HeadingWithMedia>
+    </h2>
+    <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1" data-testid="landing-subcategory-grid">
       {items.map((item) => (
         <button
           type="button"
           key={item.id}
           data-testid="landing-subcategory"
           onClick={() => onSelect(item)}
-          className={`flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none ${wrap ? 'min-w-0' : 'flex-shrink-0 w-[72px] md:w-[88px]'}`}
+          className="min-w-0 flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none"
         >
-          <div className={`${wrap ? 'w-full max-w-[88px] aspect-square' : 'w-[64px] h-[64px] md:w-[80px] md:h-[80px]'} rounded-[16px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-0.5`}>
+          <div className={`w-full max-w-[88px] aspect-square rounded-[16px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-0.5`}>
             <img
               src={getImageUrl(item.imageUrl || item.iconUrl)}
               alt={item.name}
@@ -59,10 +54,9 @@ const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, wrap = f
           </span>
         </button>
       ))}
-    </Row>
-  </section>
-  );
-};
+    </div>
+  </CategoryBox>
+);
 
 // ───────────────────────── Promotional product section ─────────────────────────
 const ProductSection = ({ block, onProduct, onAdd, onCta }) => (
@@ -412,10 +406,9 @@ const CategoryLanding = () => {
                 return (
                   <Fragment key="subcategories">
                   <SubcategorySlider
-                    title={block.title || (isMithilakRoute ? null : landing.category.name)}
+                    title={block.title || t('sidebar.shopByCategory')}
                     titleMedia={block.titleMedia || null}
-                    wrap={isMithilakRoute}
-                    className={isMithilakRoute ? SECTION_BOX : ''}
+                    section={isMithilakRoute ? 'mithilak' : 'mithilakart'}
                     items={block.items}
                     onSelect={(sub) => {
                       if (isMithilakRoute) {

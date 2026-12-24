@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import MithilaProductCard from '../components/common/MithilaProductCard';
+import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
+import useHeaderSearch from '../hooks/useHeaderSearch';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { findCategoryByName, extractList, mapProductForCard } from '../utils/mappers';
 import useCartCount from '../../../shared/hooks/useCartCount';
@@ -62,6 +64,8 @@ const CategoryProducts = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [matchedId, setMatchedId] = useState(categoryIdParam); // the search stays inside this category
+  const search = useHeaderSearch();
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -79,6 +83,7 @@ const CategoryProducts = () => {
         const match = categoryIdParam
           ? { id: categoryIdParam }
           : findCategoryByName(await getCategories({ marketplaceTab }), category);
+        if (!cancelled) setMatchedId(match?.id || match?._id || null);
         if (!match) {
           if (!cancelled) setProducts([]);
           return;
@@ -132,6 +137,9 @@ const CategoryProducts = () => {
       {/* ── Dynamic Category Header ── */}
       <div className="sticky top-0 z-[100] bg-[color:var(--mk-primary,#6FAE4A)] text-white shadow-xs">
         {/* Row 1: Back + Title + Actions */}
+        {search.open ? (
+          <div className="px-3 py-2"><HeaderSearchBar search={search} section={category} /></div>
+        ) : (
         <div className="px-3 pt-1.5 pb-1 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Link to="/home" className="p-1 active:scale-90 transition-transform">
@@ -141,9 +149,9 @@ const CategoryProducts = () => {
           </div>
           
           <div className="flex items-center gap-0.5">
-            <Link to={`/search?tab=${marketplaceTab}`} className="p-1.5">
+            <button type="button" onClick={search.openSearch} aria-label="Search" data-testid="header-search-open" className="p-1.5">
               <Search size={18} strokeWidth={2} />
-            </Link>
+            </button>
             <Link to="/cart" className="relative p-1.5 active:scale-90 transition-transform">
               <ShoppingCart size={18} strokeWidth={2} />
               {cartCount > 0 && (
@@ -152,9 +160,10 @@ const CategoryProducts = () => {
             </Link>
           </div>
         </div>
+        )}
 
         {/* Row 2: Sort & Filter Bar (Compact) */}
-        <div className="flex items-center border-t border-white/10 bg-[color:var(--mk-primary,#6FAE4A)]">
+        <div className={`${search.term ? 'hidden' : 'flex'} items-center border-t border-white/10 bg-[color:var(--mk-primary,#6FAE4A)]`}>
           <button 
             onClick={() => setShowSortModal(true)}
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-bold uppercase tracking-wide active:bg-white/10"
@@ -171,6 +180,10 @@ const CategoryProducts = () => {
         </div>
       </div>
 
+      <HeaderSearchResults search={search} marketplaceTab={marketplaceTab} categoryId={matchedId} ready={Boolean(matchedId) || !loading} className="min-h-screen md:max-w-[1000px] md:mx-auto w-full" />
+
+      {/* Results take the page's place while something is typed. */}
+      <div className={search.term ? 'hidden' : ''}>
       {/* ── Category Hero Info ── */}
       <div className="px-3.5 py-2.5 bg-white border-b border-gray-100 flex items-center justify-between shadow-xs">
         <div>
@@ -220,6 +233,8 @@ const CategoryProducts = () => {
         {sortedProducts.slice(4).map((product) => (
           <CategoryProductCard product={product} key={product.id} />
         ))}
+      </div>
+
       </div>
 
       {/* 🔶 Sort Modal (Bottom Sheet) */}

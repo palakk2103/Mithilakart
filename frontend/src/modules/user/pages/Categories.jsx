@@ -12,6 +12,8 @@ import { tName } from '../../../shared/utils/translateName';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import { getStoredHeaderTabs } from '../../../config/userAppTabs';
 import { MITHILAK_ACTIVE_SHADOW } from '../utils/mithilakActiveShadow';
+import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
+import useHeaderSearch from '../hooks/useHeaderSearch';
 
 // Import Assets (aligned with categories)
 import SamsungS24 from '../../../assets/products/product01.jpg';
@@ -542,6 +544,16 @@ const Categories = () => {
     if (selectedSubCategory) openCategory(selectedSubCategory);
   };
 
+  const search = useHeaderSearch();
+  // Heading = name of the header tab the shopper is in (Mithilakart / Mithilak / Quick Shop).
+  const pageTitle = isFreshGroceryFlow ? t('categoriesPage.freshGroceries') : (() => {
+    const tabId = isMithilakFlow ? 'mithilak' : isQuickShopFlow ? 'quickshop' : 'mithilakart';
+    const fallbackKey = isMithilakFlow ? 'nav.mithilak' : isQuickShopFlow ? 'nav.quickShop' : 'home.title';
+    const tab = getStoredHeaderTabs().find((tb) => tb.id === tabId);
+    if (!tab) return t(fallbackKey);
+    return tab.i18nKey ? t(tab.i18nKey, { defaultValue: tab.label }) : tab.label;
+  })();
+
   return (
     <div className={`${pageBg} h-[100dvh] overflow-hidden flex flex-col font-roboto text-slate-800 relative`}>
       {/* Global Repeating Mithila Art Page Background Texture */}
@@ -557,8 +569,11 @@ const Categories = () => {
 
       {/* Header */}
       <div className={`sticky top-0 z-50 ${headerBg} px-4 py-3.5 flex items-center justify-between shadow-sm transition-colors`}>
+        {search.open ? (
+          <div className="w-full -my-1.5"><HeaderSearchBar search={search} section={pageTitle} /></div>
+        ) : (<>
         <div className="flex items-center gap-3">
-          <button 
+          <button
             onClick={() => {
               if (openChild) {
                 closeChild();
@@ -573,29 +588,24 @@ const Categories = () => {
             <ArrowLeft size={22} />
           </button>
           <h1 className={`text-[19px] font-black tracking-tight ${headerTextColor}`}>
-            {isFreshGroceryFlow ? t('categoriesPage.freshGroceries') : (() => {
-              // Heading = name of the header tab the shopper is in (Mithilakart / Mithilak / Quick Shop).
-              const tabId = isMithilakFlow ? 'mithilak' : isQuickShopFlow ? 'quickshop' : 'mithilakart';
-              const fallbackKey = isMithilakFlow ? 'nav.mithilak' : isQuickShopFlow ? 'nav.quickShop' : 'home.title';
-              const tab = getStoredHeaderTabs().find((tb) => tb.id === tabId);
-              if (!tab) return t(fallbackKey);
-              return tab.i18nKey ? t(tab.i18nKey, { defaultValue: tab.label }) : tab.label;
-            })()}
+            {pageTitle}
           </h1>
         </div>
-        <button 
-          onClick={() => {
-            const currentTab = isQuickShopFlow ? 'quick_shop' : isFreshGroceryFlow ? 'groceries_fresh' : isMithilakFlow ? 'mithilak' : 'mithilakart';
-            navigate(`/search?tab=${currentTab}`);
-          }} 
+        <button
+          onClick={search.openSearch}
+          aria-label="Search"
+          data-testid="header-search-open"
           className={`p-1 active:scale-95 transition-transform ${headerTextColor}`}
         >
           <Search size={22} />
         </button>
+        </>)}
       </div>
 
       {/* Split-pane Layout (All Screen Sizes — scrollable category tabs + content) */}
       <div className="flex relative z-10 flex-1 min-h-0 overflow-hidden md:max-w-5xl md:mx-auto md:w-full md:border-x md:border-slate-200/70 md:shadow-sm">
+        {/* Covers the page instead of replacing it, so closing the search finds it as it was. */}
+        <HeaderSearchResults search={search} marketplaceTab={marketplaceTab} className="absolute inset-0 z-40 overflow-y-auto overscroll-contain" />
         {/* Left Sidebar */}
         <div ref={sidebarRef} className="w-[100px] md:w-[190px] lg:w-[220px] flex-shrink-0 bg-slate-50 border-r border-slate-200/80 overflow-y-auto overscroll-contain no-scrollbar pb-24">
           {sectionsList.map((section, sIdx) => {

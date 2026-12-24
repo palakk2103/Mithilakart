@@ -9,6 +9,7 @@ import { Plus, Trash2, Edit2, Eye, EyeOff, Save, Loader2, Upload, ArrowUp, Arrow
 import toast from 'react-hot-toast';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import HeadingMediaPicker from '../components/HeadingMediaPicker';
+import CategoryBoxDesign from './CategoryBoxDesign';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { sanitizeHeadingMedia, headingMediaKey } from '../../../shared/utils/headingMedia';
 import SearchActions from '../../../shared/components/SearchActions';
@@ -85,7 +86,7 @@ const SubcategoryHeadingField = ({ initial, initialMedia, onSave }) => {
     <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-3" data-testid="subcategory-heading-field">
       <div>
         <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
-        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on the category page, for example "Shop by Category". If left empty, Mithilak shows no heading; Quick Shop and Fresh &amp; Groceries show "Shop by sub category".</p>
+        <p className="text-[11px] text-slate-400 font-bold">Shown above the sub-category tiles on the category page, for example "Vivah Sub Categories". If left empty, every tab shows "Shop by Category".</p>
       </div>
       <div className="flex gap-2">
         <input
@@ -324,6 +325,8 @@ const CategoryLandingManager = () => {
           </button>
         ))}
       </div>
+
+      <CategoryBoxDesign tab={tab} />
 
       <div className="flex gap-2 flex-wrap" data-testid="landing-category-tabs">
         {categories.map((c) => (

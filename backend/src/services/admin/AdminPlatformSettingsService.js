@@ -26,10 +26,11 @@ class AdminPlatformSettingsService extends BaseService {
     const { DEFAULT_CART_MENU } = require('../../constants/cartMenu');
     const { DEFAULT_PUROHIT_CARD } = require('../../constants/purohitCard');
     const { DEFAULT_PRODUCT_CARD_FRAMES } = require('../../constants/productCardFrames');
+    const { DEFAULT_CATEGORY_BOX } = require('../../constants/categoryBox');
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -78,6 +79,7 @@ class AdminPlatformSettingsService extends BaseService {
     if (updates.cartMenu !== undefined) this._validateCartMenu(updates.cartMenu);
     if (updates.purohitCard !== undefined) this._validatePurohitCard(updates.purohitCard);
     if (updates.productCardFrames !== undefined) this._validateProductCardFrames(updates.productCardFrames);
+    if (updates.categoryBox !== undefined) this._validateCategoryBox(updates.categoryBox);
     if (updates.handlingFeeTiers !== undefined) {
       const tiers = updates.handlingFeeTiers;
       if (!Array.isArray(tiers) || tiers.length > 10) throw AppError.validation('handlingFeeTiers must be a list of at most 10 tiers');
@@ -186,6 +188,26 @@ class AdminPlatformSettingsService extends BaseService {
         menu(m, `cartMenu.tabs.${tab}`);
       });
     }
+  }
+
+  /** Category box: only the four known sections, a #hex (or empty) colour and whole pixel sizes in range. */
+  _validateCategoryBox(d) {
+    const C = require('../../constants/categoryBox');
+    const bad = (m) => { throw AppError.validation(m); };
+    const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    if (!isObj(d)) bad('categoryBox must be an object');
+    Object.entries(d).forEach(([section, b]) => {
+      if (!C.BOX_SECTIONS.includes(section)) bad(`categoryBox has an unknown section: ${section}`);
+      if (!isObj(b)) bad(`categoryBox.${section} must be an object`);
+      Object.keys(b).forEach((k) => { if (!Object.keys(C.BOX_DEFAULTS).includes(k)) bad(`categoryBox.${section} has an unknown field: ${k}`); });
+      if (b.enabled !== undefined && typeof b.enabled !== 'boolean') bad(`categoryBox.${section}.enabled must be true or false`);
+      if (b.bgColor !== undefined && !(b.bgColor === '' || (typeof b.bgColor === 'string' && C.COLOR_RE.test(b.bgColor)))) bad(`categoryBox.${section}.bgColor must be a colour like #FFF8EE or empty`);
+      Object.entries(C.BOX_LIMITS).forEach(([key, [min, max]]) => {
+        if (b[key] !== undefined && !(typeof b[key] === 'number' && Number.isFinite(b[key]) && b[key] >= min && b[key] <= max)) {
+          bad(`categoryBox.${section}.${key} must be a number between ${min} and ${max}`);
+        }
+      });
+    });
   }
 
   /** Product card frames: only the four known sections, each { enabled, imageUrl } with an uploaded or https image. */
