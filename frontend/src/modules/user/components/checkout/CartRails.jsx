@@ -103,7 +103,7 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
             key={item.productId}
             item={item}
             onOpen={onOpen}
-            currentTab={marketplaceTab}
+            currentTab={isWishlist ? marketplaceTab : null}
             action={isWishlist ? <MoveToCart item={item} currentTab={marketplaceTab} accentHex={accentHex} onMoved={onMoved} /> : null}
           />
         ))}

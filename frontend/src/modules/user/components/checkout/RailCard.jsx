@@ -14,7 +14,7 @@ export const RAIL_CARD_WIDTH = 'w-[165px] sm:w-[195px] md:w-[220px]';
  * category landing rows. It is the shared MithilaProductCard (identical size and
  * spacing to Home) — only the data mapping lives here.
  *
- * `currentTab` turns on the "From <section>" note (on every card, also the current cart's own products).
+ * `currentTab` turns on the "From <section>" note. Pass it for wishlist cards only.
  * `children` are placed inside the image (e.g. the wishlist remove button).
  * `action` replaces the Add / qty control (e.g. "Move to cart").
  */

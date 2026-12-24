@@ -112,7 +112,7 @@ const RailProductsPage = () => {
         )}
         {status === 'ready' && (tools.filtered.length ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-            {visible.map((item) => <RailCard key={item.productId} item={item} onOpen={open} currentTab={tab} className="w-full" />)}
+            {visible.map((item) => <RailCard key={item.productId} item={item} onOpen={open} currentTab={railKey === 'wishlist' ? tab : null} className="w-full" />)}
             {hasMore && <div className="col-span-full"><InfiniteScrollSentinel onVisible={more} watch={visible.length} /></div>}
           </div>
         ) : tools.isSearching ? (

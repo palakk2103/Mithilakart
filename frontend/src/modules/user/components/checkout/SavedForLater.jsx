@@ -42,7 +42,6 @@ export const SavedCard = ({ item, onOpen, onMove, accentHex, className }) => {
     <RailCard
       item={{ ...item, stock: undefined }}
       onOpen={onOpen}
-      currentTab={item.marketplaceTab}
       frameTab={item.marketplaceTab}
       detailExtra={<SavedDetails item={item} />}
       {...(className ? { className } : {})}
