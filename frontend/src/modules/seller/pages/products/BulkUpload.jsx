@@ -470,7 +470,7 @@ const BulkUpload = () => {
                   <p className="text-sm font-bold text-slate-900 truncate mt-0.5">{row.title || <span className="text-slate-400">No title</span>}</p>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 mt-1">
                     <span>SKU <b className="text-slate-700">{row.sku || '—'}</b></span>
-                    <PriceTag price={row.price} mrp={row.mrp} size="xs" plainClass="font-bold text-slate-900" />
+                    <PriceTag price={row.price} mrp={row.mrp} size="xs" plainClass="font-bold text-slate-900" badge />
                     <span>Stock <b className="text-slate-700">{row.stock ?? '—'}</b></span>
                     {row.brand && <span>Brand <b className="text-slate-700">{row.brand}</b></span>}
                     {row.categoryPath && <span>{row.categoryPath}</span>}

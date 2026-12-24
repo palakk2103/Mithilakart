@@ -15,6 +15,7 @@ import { extractList, findCategoryByName, mapProductForCard, mapHomeBanners } fr
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import PriceTag from '../components/common/PriceTag';
+import OfferBadge from '../components/common/OfferBadge';
 
 
 
@@ -114,6 +115,7 @@ const ToysLanding = () => {
                >
                  <div className="aspect-square bg-gray-50 rounded-xl overflow-hidden relative flex items-center justify-center p-2">
                    <img src={product.image || product.img} className="w-full h-full object-cover rounded-lg group-hover:scale-105 transition-transform" alt={product.name || product.title} loading="lazy" decoding="async" onError={handleImageError} />
+                   <OfferBadge price={product.price} mrp={product.oldPrice} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
                  </div>
                  <div className="flex flex-col gap-1 min-w-0">
                    <p className="text-[13px] font-bold text-slate-800 line-clamp-1">{product.name || product.title}</p>

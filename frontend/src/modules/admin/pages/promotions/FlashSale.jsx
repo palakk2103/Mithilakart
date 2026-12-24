@@ -232,7 +232,7 @@ const FlashSale = () => {
                       <div key={item.productId} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50">
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-slate-900 truncate">{item.name}</p>
-                          <div><PriceTag price={item.salePrice} mrp={item.price} size="xs" plainClass="font-semibold text-slate-500" /></div>
+                          <div><PriceTag price={item.salePrice} mrp={item.price} size="xs" plainClass="font-semibold text-slate-500" badge /></div>
                         </div>
                         <button type="button" aria-label={`Remove ${item.name}`} onClick={() => removeProduct(item)} className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg"><Trash2 size={15} /></button>
                       </div>

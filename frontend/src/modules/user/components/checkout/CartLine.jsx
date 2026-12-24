@@ -2,6 +2,7 @@ import React from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import PriceTag from '../common/PriceTag';
+import OfferBadge from '../common/OfferBadge';
 
 const stockBadge = (item) => {
   const stock = Number(item.stock);
@@ -32,12 +33,14 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
       <div className="grid grid-cols-[72px_minmax(0,1fr)_auto] gap-x-3 items-center">
         {/* Same square frame + same inner padding for every image, whatever its size or ratio. */}
         {onOpen ? (
-          <button type="button" onClick={() => onOpen(item)} aria-label={`View ${item.name}`} data-testid="cart-line-image" className="row-span-2 w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden cursor-pointer active:scale-95 transition-transform">
+          <button type="button" onClick={() => onOpen(item)} aria-label={`View ${item.name}`} data-testid="cart-line-image" className="relative row-span-2 w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden cursor-pointer active:scale-95 transition-transform">
             <img src={item.image} alt={item.name} className="max-w-full max-h-full w-auto h-auto object-contain" loading="lazy" decoding="async" onError={handleImageError} />
+            <OfferBadge price={item.price} mrp={hasMrp ? item.oldPrice : undefined} className="absolute top-0 left-0 z-10 text-[8.5px] px-1 py-[2px]" />
           </button>
         ) : (
-          <div className="row-span-2 w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden">
+          <div className="relative row-span-2 w-[72px] h-[72px] rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center overflow-hidden">
             <img src={item.image} alt={item.name} className="max-w-full max-h-full w-auto h-auto object-contain" loading="lazy" decoding="async" onError={handleImageError} />
+            <OfferBadge price={item.price} mrp={hasMrp ? item.oldPrice : undefined} className="absolute top-0 left-0 z-10 text-[8.5px] px-1 py-[2px]" />
           </div>
         )}
 

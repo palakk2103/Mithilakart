@@ -43,6 +43,7 @@ import EarbudsDeal from '../../../assets/products/product03.jpg';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import PriceTag from '../components/common/PriceTag';
 import SearchActions from '../../../shared/components/SearchActions';
+import OfferBadge from '../components/common/OfferBadge';
 
 const ProductDetail = () => {
   const { t } = useTranslation();
@@ -777,6 +778,8 @@ const ProductDetail = () => {
                   } : undefined}
                   className="w-full h-full object-cover transition-transform duration-100 ease-out" fetchPriority="high" decoding="async" />
               )}
+
+              <OfferBadge price={unitPrice} mrp={effectiveOldPrice} className="absolute top-4 left-4 z-10 text-[12px] px-2.5 py-1.5" />
 
               {/* Lightbox Trigger */}
               <button
@@ -1582,8 +1585,9 @@ const ProductDetail = () => {
                 >
                   <div className="aspect-square m-1.5 rounded-xl overflow-hidden relative bg-slate-50 border border-slate-100/55 flex items-center justify-center">
                     <img src={item.image} className="w-full h-full object-cover" alt={item.name} loading="lazy" decoding="async" onError={handleImageError} />
+                    <OfferBadge price={item.price} mrp={item.oldPrice} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
                     {item.rating > 0 && (
-                      <div className="absolute top-1.5 left-1.5 bg-white/90 backdrop-blur-md px-1.5 py-0.5 rounded-full flex items-center gap-0.5 border border-gray-100 shadow-2xs">
+                      <div className="absolute bottom-1.5 left-1.5 bg-white/90 backdrop-blur-md px-1.5 py-0.5 rounded-full flex items-center gap-0.5 border border-gray-100 shadow-2xs">
                         <span className="text-[9px] font-black text-slate-800">{item.rating}</span>
                         <Star size={7} fill="#e2a750" className="text-[#e2a750]" />
                       </div>
@@ -1913,7 +1917,7 @@ const ProductDetail = () => {
           <span className="text-[10px] font-extrabold text-slate-500 leading-none mb-1">
             {product.pack || `${quantity} unit${quantity > 1 ? 's' : ''}`}
           </span>
-          <PriceTag price={totalPrice} mrp={totalOldPrice} size="lg" testId="pdp-bar-price" />
+          <PriceTag price={totalPrice} mrp={totalOldPrice} size="lg" testId="pdp-bar-price" badge />
           {totalSavings > 0 ? (
             <span className="text-[9px] text-emerald-600 font-bold mt-0.5 leading-none">
               {t('auto.youSave')} {formatPrice(totalSavings)}

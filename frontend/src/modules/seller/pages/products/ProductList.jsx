@@ -156,7 +156,7 @@ const ProductList = () => {
     )},
     { key: 'price', label: 'Price', render: (_, row) => (
       <div>
-        <PriceTag price={row.discountPrice || row.price} mrp={row.discountPrice ? row.price : undefined} size="xs" plainClass="font-bold text-slate-900" />
+        <PriceTag price={row.discountPrice || row.price} mrp={row.discountPrice ? row.price : undefined} size="xs" plainClass="font-bold text-slate-900" badge />
       </div>
     )},
     { key: 'stock', label: 'Stock & Availability', render: (val, row) => {
@@ -287,7 +287,7 @@ const ProductList = () => {
                   <p className="text-xs text-gray-400 mt-1">{product.category} • SKU: {product.sku}</p>
                   <div className="flex items-center justify-between mt-3">
                     <div>
-                      <PriceTag price={product.discountPrice || product.price} mrp={product.discountPrice ? product.price : undefined} size="md" plainClass="font-bold text-gray-900" />
+                      <PriceTag price={product.discountPrice || product.price} mrp={product.discountPrice ? product.price : undefined} size="md" plainClass="font-bold text-gray-900" badge />
                     </div>
                     <div className="flex items-center gap-1 text-xs text-gray-400">
                       <Star size={12} className="text-amber-400 fill-amber-400" />

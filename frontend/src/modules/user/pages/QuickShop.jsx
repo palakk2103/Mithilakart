@@ -3,7 +3,7 @@ import { MithilaHeaderChips } from '../components/common/FolderTabChips';
 import { useTabChips } from '../utils/useTabChips';
 import WishlistHeart from '../components/common/WishlistHeart';
 import ShareButton from '../components/common/ShareButton';
-import { DISCOUNT_BADGE_COMPACT } from '../components/common/discountBadge';
+import OfferBadge from '../components/common/OfferBadge';
 import SeasonalHero from '../../../shared/components/SeasonalHero';
 import React, { useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -519,11 +519,7 @@ const QuickShop = () => {
                 })}
                 className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
               >
-                {discount && (
-                  <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
-                    {tName(discount)}
-                  </div>
-                )}
+                <OfferBadge price={prod.price} mrp={prod.oldPrice} label={discount} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
 
                 <WishlistHeart product={prod} />
                 <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
@@ -692,11 +688,7 @@ const QuickShop = () => {
                     onClick={() => navigate(`/product-detail/${prod.id}`, { state: { product: prod } })}
                     className="bg-white rounded-2xl border border-[#EADCC9]/30 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform shadow-xs"
                   >
-                    {discount && (
-                      <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
-                        {tName(discount)}
-                      </div>
-                    )}
+                    <OfferBadge price={prod.price} mrp={prod.oldPrice} label={discount} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
 
                     <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
@@ -784,11 +776,7 @@ const QuickShop = () => {
                     onClick={() => navigate(`/product-detail/${prod.id}`, { state: { product: prod } })}
                     className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
                   >
-                    {discount && (
-                      <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
-                        {tName(discount)}
-                      </div>
-                    )}
+                    <OfferBadge price={prod.price} mrp={prod.oldPrice} label={discount} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
                     
                     <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
@@ -1042,11 +1030,7 @@ const QuickShop = () => {
                   onClick={() => navigate(`/product-detail/${prod.id}`, { state: { product: prod } })}
                   className="bg-white rounded-2xl border border-[#FFD9C7]/30 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform shadow-xs"
                 >
-                  {discount && (
-                    <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
-                      {tName(discount)}
-                    </div>
-                  )}
+                  <OfferBadge price={prod.price} mrp={prod.oldPrice} label={discount} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
 
                   <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
@@ -1167,11 +1151,7 @@ const QuickShop = () => {
                   onClick={() => navigate(`/product-detail/${prod.id}`, { state: { product: prod } })}
                   className="bg-white rounded-2xl border border-slate-100 p-2 flex flex-col justify-between relative cursor-pointer active:scale-98 transition-transform"
                 >
-                  {discount && (
-                    <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE_COMPACT} z-10`}>
-                      {tName(discount)}
-                    </div>
-                  )}
+                  <OfferBadge price={prod.price} mrp={prod.oldPrice} label={discount} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
 
                   <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />

@@ -10,6 +10,7 @@ import { SAVED_TAB_FLOW, SAVED_TAB_LABEL, notifySavedChanged, useSavedForLater }
 import { resolvedTabColours, useActiveTabThemes } from '../../../../shared/theme/tabThemes';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import PriceTag from '../common/PriceTag';
+import OfferBadge from '../common/OfferBadge';
 
 const stockOf = (item) => {
   if (item.unavailable) return { text: 'Unavailable', ok: false };
@@ -122,7 +123,8 @@ export const MoveSavedModal = ({ item, onClose, onDone }) => {
         </div>
 
         <div className="flex gap-3.5 items-center py-4 border-b border-slate-200">
-          <div className="w-[92px] h-[92px] rounded-2xl border border-slate-200 bg-white p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+          <div className="relative w-[92px] h-[92px] rounded-2xl border border-slate-200 bg-white p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+            <OfferBadge price={item.price} mrp={item.mrp} className="absolute top-0 left-0 z-10 text-[8.5px] px-1 py-[2px]" />
             <img src={item.image} alt={item.name} className="max-w-full max-h-full object-contain" onError={handleImageError} />
           </div>
           <div className="min-w-0">

@@ -1,6 +1,5 @@
 import React from 'react';
 import { Heart, Star } from 'lucide-react';
-import { tName } from '../../../../shared/utils/translateName';
 import { handleImageError, getImageUrl } from '../../../../shared/utils/imageUtils';
 import { parsePrice } from '../../../../shared/utils/priceFormatter';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
@@ -8,7 +7,7 @@ import { usePublicConfig } from '../../../../shared/config/publicConfig';
 import useWishlistToggle from '../../hooks/useWishlistToggle';
 import CartQtyControl from './CartQtyControl';
 import ShareButton from './ShareButton';
-import { DISCOUNT_BADGE_COLOR } from './discountBadge';
+import OfferBadge from './OfferBadge';
 import PriceTag from './PriceTag';
 
 /**
@@ -55,7 +54,6 @@ export const CardBottomDivider = ({ color = '#65B842' }) => (
   </div>
 );
 
-const DISCOUNT_BADGE = DISCOUNT_BADGE_COLOR;
 
 /**
  * Admin-uploaded decorative frame (Admin → Product card frames), one per section.
@@ -233,11 +231,7 @@ const MithilaProductCard = React.memo(({
           />
         </button>}
 
-        {cardDiscount && (
-          <div data-testid="discount-badge" className={`absolute top-1.5 left-1.5 ${DISCOUNT_BADGE} text-[9px] md:text-[10.5px] font-black uppercase tracking-wide px-1.5 py-[3px] md:px-2 md:py-1 rounded-md leading-none z-10`}>
-            {tName(cardDiscount)}
-          </div>
-        )}
+        <OfferBadge price={cardPrice} mrp={showMrp ? cardMrp : undefined} label={cardDiscount} className="absolute top-1.5 left-1.5 z-10 text-[9px] md:text-[10.5px] px-1.5 py-[3px] md:px-2 md:py-1" />
 
         {cardRating > 0 && (
           <div className={`absolute bottom-1 left-1 md:bottom-2 md:left-2 flex items-center gap-0.5 bg-white/95 backdrop-blur-xs px-1.5 py-0.5 rounded-[4px] shadow-xs border ${v.ratingBox}`}>

@@ -8,6 +8,7 @@ import useTabTheme from '../../../shared/hooks/useTabTheme';
 import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
 import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
 import PriceTag from '../components/common/PriceTag';
+import OfferBadge from '../components/common/OfferBadge';
 
 const AllOffers = () => {
   const navigate = useNavigate();
@@ -87,7 +88,8 @@ const AllOffers = () => {
             className="bg-white rounded-[24px] p-3 border border-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.01)] flex flex-col items-center justify-between active:scale-[0.98] transition-all cursor-pointer group hover:shadow-xs"
             onClick={() => navigate('/vendor/product-detail', { state: { product: offer } })}
           >
-            <div className="aspect-square bg-slate-50 border border-slate-100 rounded-xl overflow-hidden p-2 flex items-center justify-center w-full mb-3">
+            <div className="relative aspect-square bg-slate-50 border border-slate-100 rounded-xl overflow-hidden p-2 flex items-center justify-center w-full mb-3">
+              <OfferBadge price={offer.price} mrp={offer.oldPrice} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
               <img 
                 src={offer.image || offer.img} 
                 alt={offer.title || offer.name} 

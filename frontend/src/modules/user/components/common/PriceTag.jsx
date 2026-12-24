@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ArrowDown } from 'lucide-react';
 import { formatPrice, parsePrice } from '../../../../shared/utils/priceFormatter';
 import priceTagImage from '../../../../assets/price-tag.png';
+import OfferBadge from './OfferBadge';
 
 // "₹1,299" for numbers, "₹1299" for already-formatted strings, without doubling the symbol.
 const money = (v) => {
@@ -19,14 +19,6 @@ const SIZES = {
   xl: 'text-[23px]',
 };
 
-/** How many percent cheaper than the strike price, as a whole number (0 = show nothing). */
-export const discountPercent = (price, mrp) => {
-  const p = parsePrice(price);
-  const m = parsePrice(mrp);
-  if (!(m > p) || !(p > 0)) return 0;
-  return Math.round(((m - p) / m) * 100);
-};
-
 // The tag picture's zigzag ends keep their shape; only the middle stretches to the price's width.
 const TAG_STYLE = {
   borderStyle: 'solid',
@@ -36,7 +28,8 @@ const TAG_STYLE = {
   padding: '0.22em 0.16em',
 };
 
-const MIN_FONT_PX = 9.5;
+// Low enough for two four-digit prices on one line in a three-column card on a 320px phone.
+const MIN_FONT_PX = 8.5;
 
 /** Shrinks the text when the line is wider than its space (narrow cards). It wraps only if even the smallest text does not fit. */
 const useFitOneLine = (deps) => {
@@ -71,9 +64,10 @@ const useFitOneLine = (deps) => {
 };
 
 /**
- * The price of a product. With a strike (MRP) price it is one line: green discount percentage,
- * struck-through MRP, then the price on the yellow tag. Without one it stays plain bold text.
- * Used wherever a price with a strike price appears (cards, cart, wishlist, saved, PDP…).
+ * The price of a product. With a strike (MRP) price it is one line: struck-through MRP, then the
+ * price on the yellow tag. Without one it stays plain bold text.
+ * The discount is the red <OfferBadge> on the product picture; where there is no picture next to
+ * the price, pass `badge` to put it at the start of this line.
  */
 const PriceTag = ({
   price,
@@ -82,11 +76,11 @@ const PriceTag = ({
   plainClass = 'font-black text-slate-900',
   className = '',
   testId,
+  badge = false,
 }) => {
   const sizeClass = SIZES[size] || SIZES.sm;
   const hasStrike = parsePrice(mrp) > parsePrice(price) && parsePrice(price) > 0;
-  const percent = hasStrike ? discountPercent(price, mrp) : 0;
-  const ref = useFitOneLine([price, mrp, size]);
+  const ref = useFitOneLine([price, mrp, size, badge]);
 
   if (!hasStrike) {
     return (
@@ -98,11 +92,7 @@ const PriceTag = ({
 
   return (
     <span ref={ref} key="strike" data-testid={testId} className={`inline-flex items-center gap-[0.3em] min-w-0 max-w-full whitespace-nowrap leading-tight ${sizeClass} ${className}`}>
-      {percent >= 1 && (
-        <span data-testid="price-off" aria-label={`${percent}% off`} className="inline-flex items-center flex-shrink-0 font-extrabold text-[#14885C] text-[0.92em]">
-          <ArrowDown aria-hidden="true" strokeWidth={3.2} className="w-[0.9em] h-[0.9em]" />{percent}%
-        </span>
-      )}
+      {badge && <OfferBadge price={price} mrp={mrp} className="flex-shrink-0 text-[0.66em] px-1.5 py-[0.3em]" />}
       <span data-testid="price-mrp" className="flex-shrink-0 line-through font-semibold text-slate-400 text-[0.86em]">{money(mrp)}</span>
       <span data-testid="price-label" className="flex-shrink-0 font-black text-slate-900 select-none" style={TAG_STYLE}>{money(price)}</span>
     </span>

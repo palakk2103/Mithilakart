@@ -7,6 +7,7 @@ import { usePanditRatings } from '../../../../features/purohit/reviews';
 import { ServiceAddControl } from './PurohitCards';
 import { useCardStyle, withCardStyle, SIZE_SCALE } from '../../../../features/purohit/cardStyle';
 import PriceTag from '../common/PriceTag';
+import OfferBadge from '../common/OfferBadge';
 
 /**
  * Pandit poster card — the client's "Verified Purohit" template.
@@ -201,7 +202,12 @@ export const PanditPosterCard = memo(({ listing, settings, cardStyle, onOpen, te
   const { service, pandit } = listing;
   const cs = useCardStyle(cardStyle);
   const available = pandit.available !== false;
-  const poster = <PanditPoster listing={listing} settings={settings} cardStyle={cardStyle} />;
+  const poster = (
+    <div className="relative">
+      <PanditPoster listing={listing} settings={settings} cardStyle={cardStyle} />
+      <OfferBadge price={service.price} mrp={service.mrp} className="absolute top-1.5 left-1.5 z-10 text-[9.5px] px-1.5 py-[3px]" />
+    </div>
+  );
   return (
     <div data-testid={testId} className="h-full flex flex-col rounded-[18px] bg-white border border-[#E6C77A]/70 shadow-[0_4px_14px_rgba(122,16,16,0.08)] overflow-hidden p-1.5">
       {onOpen ? (

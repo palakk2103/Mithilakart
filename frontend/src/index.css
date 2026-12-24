@@ -47,6 +47,7 @@
 
 .font-raleway {
   font-family: 'Raleway', sans-serif;
+  font-variant-numeric: lining-nums;
 }
 
 .font-roboto {
@@ -70,6 +71,8 @@
   body {
     @apply bg-bg-cream text-primary-dark transition-colors duration-300;
     font-family: 'Nunito', Arial, sans-serif;
+    /* Raleway sections draw 3, 4, 5, 7, 9 below the line unless told otherwise. */
+    font-variant-numeric: lining-nums;
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
     overflow-x: hidden;

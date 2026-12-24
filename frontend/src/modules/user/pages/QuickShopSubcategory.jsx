@@ -22,6 +22,7 @@ import PackagePromo from '../components/vendor/PackagePromo';
 import CategoryPurohits from '../components/purohit/CategoryPurohits';
 import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlider';
 import PriceTag from '../components/common/PriceTag';
+import OfferBadge from '../components/common/OfferBadge';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -1006,6 +1007,7 @@ const QuickShopSubcategory = () => {
                                   onError={handleImageError}
                                 />
                                 
+                                <OfferBadge price={product.price} mrp={product.oldPrice} className="absolute top-0 left-0 z-10 text-[8.5px] px-1 py-[2px]" />
                                 {/* Carousel Dots */}
                                 <div className="absolute bottom-0 left-0 flex gap-0.5">
                                   <div className="w-1 h-1 rounded-full bg-gray-600" />

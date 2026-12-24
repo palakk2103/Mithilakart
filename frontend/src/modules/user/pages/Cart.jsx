@@ -38,6 +38,7 @@ import {
   CartHelpModal, ReturnPolicyModal
 } from '../components/checkout/CartOptionsModals';
 import PriceTag from '../components/common/PriceTag';
+import OfferBadge from '../components/common/OfferBadge';
 
 // Each shopping tab keeps its own cart; the switcher below lets the shopper reach the others.
 const CART_TABS = [
@@ -1055,7 +1056,8 @@ const Cart = () => {
             </div>
             <div className="px-5 pt-4 pb-5">
               <div className="flex gap-4 items-start pb-4 border-b border-slate-200">
-                <div className="w-[104px] h-[104px] rounded-2xl bg-white border border-slate-200 flex-shrink-0 p-1.5 flex items-center justify-center overflow-hidden">
+                <div className="relative w-[104px] h-[104px] rounded-2xl bg-white border border-slate-200 flex-shrink-0 p-1.5 flex items-center justify-center overflow-hidden">
+                  <OfferBadge price={itemToRemove.price} mrp={itemToRemove.oldPrice} className="absolute top-0 left-0 z-10 text-[8.5px] px-1 py-[2px]" />
                   <img src={itemToRemove.image} alt={itemToRemove.name} className="max-w-full max-h-full object-contain" onError={handleImageError} />
                 </div>
                 <div className="min-w-0 flex-1">

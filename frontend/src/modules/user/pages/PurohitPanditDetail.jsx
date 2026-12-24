@@ -14,6 +14,7 @@ import { handleImageError } from '../../../shared/utils/imageUtils';
 import { usePanditRatings, usePanditReviews } from '../../../features/purohit/reviews';
 import { formatDate, toISODate } from '../../../features/purohit/booking';
 import PriceTag from '../components/common/PriceTag';
+import OfferBadge from '../components/common/OfferBadge';
 
 const Block = ({ title, icon: Icon, children, testId }) => (
   <section className="bg-white rounded-[18px] border border-[#EADCC9]/70 p-3.5 md:p-4" data-testid={testId}>
@@ -79,8 +80,9 @@ const PurohitPanditDetail = () => {
       <div className="max-w-[1100px] mx-auto px-3 md:px-6 pt-4">
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] gap-4 md:gap-6 items-start">
           {/* Poster */}
-          <div className="w-full max-w-[420px] mx-auto md:sticky md:top-20 rounded-[18px] bg-white border border-[#E6C77A]/70 shadow-[0_4px_14px_rgba(122,16,16,0.08)] p-1.5" data-testid="purohit-detail-poster">
+          <div className="relative w-full max-w-[420px] mx-auto md:sticky md:top-20 rounded-[18px] bg-white border border-[#E6C77A]/70 shadow-[0_4px_14px_rgba(122,16,16,0.08)] p-1.5" data-testid="purohit-detail-poster">
             <PanditPoster listing={listing} settings={settings} />
+            <OfferBadge price={service.price} mrp={service.mrp} className="absolute top-3 left-3 z-10 text-[12px] px-2.5 py-1.5" />
           </div>
 
           {/* Details */}
