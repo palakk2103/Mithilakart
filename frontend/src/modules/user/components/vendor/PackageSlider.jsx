@@ -97,12 +97,12 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
             <span className="flex-1 min-w-0 p-3.5 flex flex-col">
               <span className="block text-[15.5px] md:text-[17px] font-extrabold text-slate-900 leading-snug line-clamp-2">{pkg.name}</span>
               <span className="block text-[12px] text-slate-600 mt-0.5">{pkg.items?.length || 0} items · tick only what you need</span>
-              <span className="mt-auto pt-2 flex items-center justify-between gap-2">
+              <span className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[14.5px] font-extrabold text-slate-900">
                   {formatPrice(pkg.minPrice)} <span className="text-[11.5px] font-semibold text-slate-500">– {formatPrice(pkg.fullPrice)}</span>
                 </span>
-                <span className="flex items-center gap-0.5 text-[12px] font-black text-white bg-[color:var(--ml-primary,#207C8A)] rounded-full pl-3 pr-2 py-1.5">
-                  Customise <ChevronRight size={14} strokeWidth={3} />
+                <span data-testid="package-button" className="ml-auto max-w-full flex items-center gap-0.5 text-[12px] font-black text-white bg-[color:var(--ml-primary,#207C8A)] rounded-full pl-3 pr-2 py-1.5">
+                  <span className="min-w-0 text-center leading-tight">{(pkg.buttonText || '').trim() || 'Customise'}</span> <ChevronRight size={14} strokeWidth={3} className="flex-shrink-0" />
                 </span>
               </span>
             </span>

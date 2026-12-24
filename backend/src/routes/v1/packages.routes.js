@@ -21,6 +21,9 @@ const packageFields = {
   description: Joi.string().trim().allow('').max(2000),
   sectionTitle: Joi.string().trim().allow('').max(80),
   sectionTitleMedia: headingMediaSchema.optional(),
+  buttonText: Joi.string().trim().allow('').max(24),
+  // Copy this package's button text to every package.
+  applyButtonTextToAll: Joi.boolean(),
   imageUrl: Joi.string().trim().allow('').max(2048),
   productId: objectIdSchema,
   marketplaceTab: Joi.string().trim().max(40),

@@ -34,6 +34,8 @@ const customPackageSchema = new mongoose.Schema(
     sectionTitle: { type: String, default: '', trim: true, maxlength: 80 },
     // Optional emoji / icon / small photo shown to the left or right of sectionTitle (null = default sparkle icon).
     sectionTitleMedia: { type: headingMediaSchema, default: null },
+    // Label of the button on this package's storefront card. Empty = "Customise".
+    buttonText: { type: String, default: '', trim: true, maxlength: 24 },
     imageUrl: { type: String, default: '' },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     marketplaceTab: { type: String, default: 'mithilak' },

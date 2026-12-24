@@ -23,6 +23,7 @@ import CategoryPurohits from '../components/purohit/CategoryPurohits';
 import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlider';
 import PriceTag from '../components/common/PriceTag';
 import OfferBadge from '../components/common/OfferBadge';
+import { MITHILAK_ACTIVE_SHADOW } from '../utils/mithilakActiveShadow';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -763,7 +764,7 @@ const QuickShopSubcategory = () => {
                 data-active={isActive ? 'true' : 'false'}
                 onClick={() => selectCategory(sub.id)}
                 className={`w-full py-4 px-1.5 flex flex-col items-center gap-1.5 border-b border-slate-100 relative transition-all duration-200 ${
-                  isActive ? 'bg-white font-black' : 'hover:bg-white/60'
+                  isActive ? `bg-white font-black ${isMithilakFlow ? MITHILAK_ACTIVE_SHADOW : ''}` : 'hover:bg-white/60'
                 }`}
               >
                 {isActive && (

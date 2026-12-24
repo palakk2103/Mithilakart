@@ -89,6 +89,7 @@ class PackageService extends BaseService {
       name: obj.name,
       description: obj.description,
       sectionTitle: obj.sectionTitle || '',
+      buttonText: obj.buttonText || '',
       sectionTitleMedia: normalizeHeadingMedia(obj.sectionTitleMedia),
       imageUrl: obj.imageUrl,
       productId: String(obj.productId),
@@ -202,6 +203,7 @@ class PackageService extends BaseService {
 
   _clean(data) {
     const out = { ...data };
+    delete out.applyButtonTextToAll; // an instruction, not a field of the package
     if (out.categoryId === '') out.categoryId = null;
     if ('sectionTitleMedia' in out) out.sectionTitleMedia = normalizeHeadingMedia(out.sectionTitleMedia);
     if (out.items) {
@@ -229,6 +231,11 @@ class PackageService extends BaseService {
     if (!await Category.exists({ _id: categoryId })) throw AppError.validation('The selected category does not exist', [{ field: 'categoryId' }]);
   }
 
+  async _shareButtonText(data, pkg) {
+    if (!data.applyButtonTextToAll) return;
+    await CustomPackage.updateMany({ deletedAt: null }, { buttonText: pkg.buttonText || '' });
+  }
+
   async create(data) {
     await this._assertProduct(data.productId);
     await this._assertCategory(data.categoryId);
@@ -236,6 +243,7 @@ class PackageService extends BaseService {
     if (!slug) throw AppError.validation('A name or slug is required');
     if (await CustomPackage.findOne({ slug, deletedAt: null })) throw AppError.conflict('A package with this slug already exists');
     const created = await CustomPackage.create({ ...this._clean(data), slug });
+    await this._shareButtonText(data, created);
     return this._serializePublic(created, await this.minimumPrice(created));
   }
 
@@ -253,6 +261,7 @@ class PackageService extends BaseService {
     }
     Object.assign(pkg, next);
     await pkg.save();
+    await this._shareButtonText(data, pkg);
     return this._serializePublic(pkg, await this.minimumPrice(pkg));
   }
 

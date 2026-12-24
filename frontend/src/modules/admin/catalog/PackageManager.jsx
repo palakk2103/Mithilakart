@@ -23,6 +23,8 @@ const emptyForm = () => ({
   slug: '',
   sectionTitle: '',
   sectionTitleMedia: null,
+  buttonText: '',
+  applyButtonTextToAll: false,
   description: '',
   imageUrl: '',
   productId: '',
@@ -105,6 +107,7 @@ const PackageManager = () => {
     slug: pkg.slug,
     sectionTitle: pkg.sectionTitle || '',
     sectionTitleMedia: pkg.sectionTitleMedia || null,
+    buttonText: pkg.buttonText || '',
     description: pkg.description || '',
     imageUrl: pkg.imageUrl || '',
     productId: pkg.productId,
@@ -145,6 +148,8 @@ const PackageManager = () => {
       ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
       sectionTitle: form.sectionTitle.trim(),
       sectionTitleMedia: sanitizeHeadingMedia(form.sectionTitleMedia, { allowDefault: true }),
+      buttonText: form.buttonText.trim(),
+      applyButtonTextToAll: form.applyButtonTextToAll,
       description: form.description.trim(),
       imageUrl: form.imageUrl.trim(),
       productId: form.productId,
@@ -267,6 +272,14 @@ const PackageManager = () => {
                 compact
                 testIdPrefix="package-section-media"
               />
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Button text on the card (optional)</label>
+              <input className={inputCls} maxLength={24} value={form.buttonText} onChange={(e) => set({ buttonText: e.target.value })} placeholder="empty = Customise" data-testid="package-button-text" />
+              <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer">
+                <input type="checkbox" checked={form.applyButtonTextToAll} onChange={(e) => set({ applyButtonTextToAll: e.target.checked })} data-testid="package-button-all" />
+                Use this button text on all packages
+              </label>
             </div>
             <div className="md:col-span-2"><label className={labelCls}>Description</label><textarea className={inputCls} rows={2} value={form.description} onChange={(e) => set({ description: e.target.value })} /></div>
             <div className="md:col-span-2"><label className={labelCls}>Cover image URL</label><input className={inputCls} value={form.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} placeholder="https://… or /uploads/…" /></div>

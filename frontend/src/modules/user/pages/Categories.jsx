@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import { getStoredHeaderTabs } from '../../../config/userAppTabs';
+import { MITHILAK_ACTIVE_SHADOW } from '../utils/mithilakActiveShadow';
 
 // Import Assets (aligned with categories)
 import SamsungS24 from '../../../assets/products/product01.jpg';
@@ -615,7 +616,7 @@ const Categories = () => {
                 }}
                 className={`w-full py-4 px-1.5 flex flex-col items-center gap-1.5 border-b border-slate-100 relative transition-all duration-200 ${
                   isActive 
-                    ? 'bg-white font-black'
+                    ? `bg-white font-black ${isMithilakFlow ? MITHILAK_ACTIVE_SHADOW : ''}`
                     : 'hover:bg-white/60'
                 }`}
               >
