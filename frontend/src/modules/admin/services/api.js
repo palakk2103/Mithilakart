@@ -32,8 +32,9 @@ export const authApi = {
   logout: () => asyncHandler(() => customerApi.post('/admin/auth/logout', {
     refreshToken: localStorage.getItem('admin_refresh_token'),
   })),
-  getProfile: () => asyncHandler(() => customerApi.get('/admin/auth/profile')),
-  changePassword: (data) => asyncHandler(() => customerApi.put('/admin/auth/password', data)),
+  getProfile: () => asyncHandler(() => api.get('/auth/profile')),
+  updateProfile: (data) => asyncHandler(() => api.put('/auth/profile', data)),
+  changePassword: (data) => asyncHandler(() => api.put('/auth/password', data)),
 };
 
 // Gift cards

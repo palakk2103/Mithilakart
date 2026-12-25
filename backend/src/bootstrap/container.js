@@ -764,6 +764,7 @@ function buildContainer() {
     adminUserRepository,
     roleRepository,
     passwordService,
+    tokenService,
   });
   const userProfileService = new UserProfileService({ userRepository });
   const addressService = new AddressService({ userAddressRepository, geocodingService });

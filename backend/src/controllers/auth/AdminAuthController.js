@@ -5,7 +5,7 @@ const { ApiResponse } = require('../../utils/ApiResponse');
 class AdminAuthController extends BaseController {
   constructor(adminAuthService) {
     super(adminAuthService);
-    this.bindMethods(['login', 'profile', 'changePassword', 'refresh', 'logout']);
+    this.bindMethods(['login', 'profile', 'updateProfile', 'changePassword', 'refresh', 'logout']);
   }
 
   _sessionMeta(req) {
@@ -25,8 +25,13 @@ class AdminAuthController extends BaseController {
     return ApiResponse.success(res, result);
   });
 
+  updateProfile = asyncHandler(async (req, res) => {
+    const result = await this.service.updateProfile(req.user.id, req.body, this._sessionMeta(req));
+    return ApiResponse.success(res, result);
+  });
+
   changePassword = asyncHandler(async (req, res) => {
-    await this.service.changePassword(req.user.id, req.body);
+    await this.service.changePassword(req.user.id, req.body, this._sessionMeta(req));
     return ApiResponse.noContent(res);
   });
 

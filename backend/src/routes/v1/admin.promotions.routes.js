@@ -79,7 +79,13 @@ function createAdminPromotionRoutes(services, middleware) {
     roleId: objectIdSchema.required(),
     status: Joi.string().valid('active', 'inactive').optional(),
   })), h.createSubAdmin);
-  router.put('/sub-admins/:id', authAdmin, requirePermission('system.roles'), validateParams(Joi.object({ id: objectIdSchema })), h.updateSubAdmin);
+  router.put('/sub-admins/:id', authAdmin, requirePermission('system.roles'), validateParams(Joi.object({ id: objectIdSchema })), validateBody(Joi.object({
+    name: Joi.string().trim(),
+    email: Joi.string().trim().email(),
+    password: Joi.string().min(8),
+    roleId: objectIdSchema,
+    status: Joi.string().valid('active', 'inactive'),
+  }).min(1)), h.updateSubAdmin);
   router.delete('/sub-admins/:id', authAdmin, requirePermission('system.roles'), validateParams(Joi.object({ id: objectIdSchema })), h.deleteSubAdmin);
 
   router.get('/payouts', authAdmin, requirePermission('finance.view'), h.listPayouts);

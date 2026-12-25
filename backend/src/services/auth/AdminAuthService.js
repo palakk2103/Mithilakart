@@ -89,17 +89,39 @@ class AdminAuthService extends BaseService {
     return this._serializeAdmin(populated, permissions);
   }
 
-  async changePassword(adminId, { currentPassword, newPassword }) {
-    const admin = await this.adminUserRepository.findById(adminId);
+  async updateProfile(adminId, { name, email, currentPassword }, sessionMeta = {}) {
+    const admin = await this._findAccount(adminId);
+    const update = {};
 
-    if (!admin) {
-      throw AppError.notFound('Admin user not found');
+    if (name && name !== admin.name) update.name = name;
+
+    const newEmail = email?.toLowerCase();
+    if (newEmail && newEmail !== admin.email) {
+      if (!currentPassword) {
+        throw AppError.validation('Enter your current password to change the login email');
+      }
+      await this._verifyCurrentPassword(admin, currentPassword);
+      // Deleted accounts keep their address too (the index is unique).
+      if (await this.adminUserRepository.exists({ email: newEmail, _id: { $ne: admin._id } })) {
+        throw AppError.conflict('Another admin already uses this email');
+      }
+      update.email = newEmail;
     }
 
-    const currentValid = await this.passwordService.compare(currentPassword, admin.passwordHash);
+    if (Object.keys(update).length) {
+      await this.adminUserRepository.updateById(adminId, update);
+      await this._logAccountChange(adminId, 'admin.account.update', { changed: Object.keys(update) }, sessionMeta);
+    }
 
-    if (!currentValid) {
-      throw AppError.unauthorized('Current password is incorrect');
+    return this.getProfile(adminId);
+  }
+
+  async changePassword(adminId, { currentPassword, newPassword }, sessionMeta = {}) {
+    const admin = await this._findAccount(adminId);
+
+    await this._verifyCurrentPassword(admin, currentPassword);
+    if (newPassword === currentPassword) {
+      throw AppError.validation('The new password must be different from the current one');
     }
 
     this.passwordService.validateStrength(newPassword);
@@ -113,6 +135,50 @@ class AdminAuthService extends BaseService {
 
     await this.adminUserRepository.updatePassword(adminId, passwordHash, passwordHistory);
     await this.tokenService.revokeAllSessions(adminId, PORTALS.ADMIN);
+    await this._logAccountChange(adminId, 'admin.account.password', {}, sessionMeta);
+  }
+
+  async _findAccount(adminId) {
+    const admin = await this.adminUserRepository.findById(adminId);
+
+    if (!admin || admin.deletedAt) {
+      throw AppError.notFound('Admin user not found');
+    }
+
+    return admin;
+  }
+
+  // Wrong guesses count towards the same lockout as the login screen. Answered with 422, not
+  // 401: the panel treats a 401 as an expired session and signs the admin out.
+  async _verifyCurrentPassword(admin, password) {
+    if (this.passwordService.isLocked(admin)) {
+      throw AppError.rateLimited(
+        `Too many wrong attempts. Try again in ${this.passwordService.getLockoutRemainingMinutes(admin)} minutes`
+      );
+    }
+
+    if (!(await this.passwordService.compare(password, admin.passwordHash))) {
+      const updated = await this.adminUserRepository.incrementFailedAttempts(admin._id);
+      if (this.passwordService.shouldLockAccount(updated.failedLoginAttempts)) {
+        await this.adminUserRepository.setLockUntil(admin._id, this.passwordService.getLockUntilDate());
+      }
+      throw AppError.validation('Current password is incorrect');
+    }
+
+    if (admin.failedLoginAttempts) await this.adminUserRepository.resetFailedAttempts(admin._id);
+  }
+
+  async _logAccountChange(adminId, action, metadata, sessionMeta) {
+    await this.auditLogRepository.logAction({
+      adminId,
+      action,
+      targetType: 'admin_user',
+      targetId: adminId,
+      metadata,
+      ipAddress: sessionMeta.ipAddress || null,
+      userAgent: sessionMeta.userAgent || null,
+      success: true,
+    });
   }
 
   async refresh(refreshToken, sessionMeta) {

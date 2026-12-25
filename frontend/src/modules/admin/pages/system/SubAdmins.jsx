@@ -8,7 +8,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import SearchInput from '../../../../shared/components/SearchInput';
-import { subAdminsApi } from '../../services/api';
+import { rolesApi, subAdminsApi } from '../../services/api';
 import { extractList, formatDate, titleCaseStatus } from '../../utils/mappers';
 
 const mapSubAdmin = (admin = {}) => ({
@@ -16,16 +16,12 @@ const mapSubAdmin = (admin = {}) => ({
   name: admin.name || 'Admin',
   email: admin.email || '—',
   role: admin.roleName || admin.role || '—',
+  roleId: String(admin.roleId || ''),
   lastLogin: formatDate(admin.lastLoginAt || admin.updatedAt || admin.createdAt),
   status: admin.status === 'active' || admin.status === 'Active' ? 'Active' : titleCaseStatus(admin.status || 'inactive'),
 });
 
-const ROLE_OPTIONS = [
-  'Super Admin (Full Access)',
-  'Catalog Manager',
-  'Support Agent',
-  'Finance Manager',
-];
+const MIN_PASSWORD = 8;
 
 const SubAdmins = () => {
   const [admins, setAdmins] = useState([]);
@@ -36,7 +32,8 @@ const SubAdmins = () => {
   const [formName, setFormName] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPassword, setFormPassword] = useState('');
-  const [formRole, setFormRole] = useState(ROLE_OPTIONS[0]);
+  const [formRole, setFormRole] = useState(''); // role id
+  const [roles, setRoles] = useState([]);
   const [saving, setSaving] = useState(false);
 
   const fetchAdmins = async () => {
@@ -52,6 +49,11 @@ const SubAdmins = () => {
 
   useEffect(() => {
     fetchAdmins();
+    // The roles made in Role Management.
+    rolesApi.getAll().then(({ data, error }) => {
+      if (error) toast.error(error);
+      else setRoles(extractList(data).map((r) => ({ id: String(r._id || r.id), name: r.name })));
+    });
   }, []);
 
   const filteredAdmins = searchQuery.trim()
@@ -66,7 +68,7 @@ const SubAdmins = () => {
     setFormName('');
     setFormEmail('');
     setFormPassword('');
-    setFormRole(ROLE_OPTIONS[0]);
+    setFormRole(roles[0]?.id || '');
     setIsAdding(true);
   };
 
@@ -75,7 +77,7 @@ const SubAdmins = () => {
     setFormName(admin.name || '');
     setFormEmail(admin.email === '—' ? '' : admin.email || '');
     setFormPassword('');
-    setFormRole(ROLE_OPTIONS.includes(admin.role) ? admin.role : ROLE_OPTIONS[0]);
+    setFormRole(roles.some((r) => r.id === admin.roleId) ? admin.roleId : '');
     setIsAdding(true);
   };
 
@@ -95,12 +97,28 @@ const SubAdmins = () => {
       toast.error('Name and email are required');
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formEmail.trim())) {
+      toast.error('Enter a valid email address');
+      return;
+    }
+    if (!formRole) {
+      toast.error('Choose a role');
+      return;
+    }
+    if (!editingAdmin && !formPassword) {
+      toast.error('Set a password for the new admin');
+      return;
+    }
+    if (formPassword && formPassword.length < MIN_PASSWORD) {
+      toast.error(`The password needs at least ${MIN_PASSWORD} characters`);
+      return;
+    }
     setSaving(true);
     const payload = {
       name: formName.trim(),
       email: formEmail.trim(),
-      roleName: formRole,
-      ...(formPassword.trim() ? { password: formPassword.trim() } : {}),
+      roleId: formRole,
+      ...(formPassword ? { password: formPassword } : {}),
     };
     const { error } = editingAdmin
       ? await subAdminsApi.update(editingAdmin.id, payload)
@@ -110,7 +128,7 @@ const SubAdmins = () => {
       toast.error(error);
       return;
     }
-    toast.success(editingAdmin ? 'Sub-admin updated' : 'Sub-admin created');
+    toast.success(!editingAdmin ? 'Sub-admin created' : formPassword ? 'Saved. The new password is active.' : 'Sub-admin updated');
     setIsAdding(false);
     fetchAdmins();
   };
@@ -278,33 +296,41 @@ const SubAdmins = () => {
                     type="email"
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
+                    autoComplete="off"
+                    data-testid="sub-admin-email"
                     placeholder="admin@mithilakart.com"
                     className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none"
                   />
                 </div>
-                {!editingAdmin && (
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Temporary Password</label>
-                    <input
-                      type="password"
-                      value={formPassword}
-                      onChange={(e) => setFormPassword(e.target.value)}
-                      placeholder="Set initial password"
-                      className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none"
-                    />
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">{editingAdmin ? 'Reset Password' : 'Temporary Password'}</label>
+                  <input
+                    type="password"
+                    value={formPassword}
+                    onChange={(e) => setFormPassword(e.target.value)}
+                    autoComplete="new-password"
+                    data-testid="sub-admin-password"
+                    placeholder={editingAdmin ? 'New password' : 'Set initial password'}
+                    className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-black focus:ring-4 focus:ring-blue-50 outline-none"
+                  />
+                  <p className="text-[11px] font-bold text-slate-400">
+                    {editingAdmin ? 'Leave empty to keep the current password. A new one signs this person out.' : `At least ${MIN_PASSWORD} characters.`}
+                  </p>
+                </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Assign Role</label>
                   <select
                     value={formRole}
                     onChange={(e) => setFormRole(e.target.value)}
+                    data-testid="sub-admin-role"
                     className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none appearance-none"
                   >
-                    {ROLE_OPTIONS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
+                    <option value="" disabled>Choose a role</option>
+                    {roles.map((r) => (
+                      <option key={r.id} value={r.id}>{r.name}</option>
                     ))}
                   </select>
+                  {roles.length === 0 && <p className="text-[11px] font-bold text-amber-600">No roles yet. Create one in Role Management first.</p>}
                 </div>
                 
                 <div className="p-6 bg-blue-50 rounded-2xl space-y-4">
