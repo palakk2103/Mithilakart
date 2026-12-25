@@ -134,7 +134,7 @@ class ProductService extends BaseService {
 
     const cacheKey = CACHE_KEYS.productDetail(id, lang);
     const cached = await this.cacheService.get(cacheKey);
-    if (cached) return cached;
+    if (cached) return this._withLiveStock(cached);
 
     const product = await this.productRepository.findPublicById(id);
     if (!product) {
@@ -384,6 +384,17 @@ class ProductService extends BaseService {
     };
   }
 
+  /** The page is cached, the stock is not: "Sold Out" has to be true right now. */
+  async _withLiveStock(payload) {
+    const product = await this.productRepository.findById(payload.id);
+    if (!product) return payload;
+    return {
+      ...payload,
+      stock: product.stock,
+      availableStock: Math.max(0, (product.stock || 0) - (product.reservedStock || 0)),
+    };
+  }
+
   _serializeDetail(product, variants = [], lang = 'en') {
     const isLocalized = lang && lang !== 'en';
     const localizedTitle = (isLocalized && product.translations?.[lang]?.title) || product.title;
@@ -391,6 +402,8 @@ class ProductService extends BaseService {
 
     return {
       ...this._serializeAdminItem(product),
+      // What can still be ordered: units held by unfinished orders are not available.
+      availableStock: Math.max(0, (product.stock || 0) - (product.reservedStock || 0)),
       title: localizedTitle,
       originalTitle: product.title,
       description: localizedDesc,

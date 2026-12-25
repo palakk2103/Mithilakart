@@ -52,6 +52,8 @@ export const StickyTools = ({ children, className = '', flow, resetKey }) => {
       <div className={`sticky z-30 border-b border-[color:var(--sf-line)] ${className}`} style={{ ...tone, top }} data-testid="sticky-tools">
         {children}
       </div>
+      {/* Breathing room between the bar and the first products, on every page that uses it. */}
+      <div aria-hidden="true" className="h-2.5" />
     </>
   );
 };

@@ -5,7 +5,7 @@ import {
   Share2, ChevronRight, X, MapPin, Truck, RotateCcw, IndianRupee,
   Check, Copy, ChevronDown, ChevronUp, Plus, Minus, Maximize2,
   ShieldCheck, HelpCircle, Flame, Award, Sparkles, Filter, ThumbsUp,
-  Upload, Film, Loader2
+  Upload, Film, Loader2, Bell
 } from 'lucide-react';
 import { formatPrice, parsePrice } from '../../../shared/utils/priceFormatter';
 import { getImageUrl, handleImageError, DEFAULT_PRODUCT_IMAGE } from '../../../shared/utils/imageUtils';
@@ -24,6 +24,7 @@ import { isAuthenticated } from '../../../shared/api/tokenStorage';
 import { productUrl } from '../components/common/ShareButton';
 import ProductNotFound from '../components/common/ProductNotFound';
 import useWishlistToggle from '../hooks/useWishlistToggle';
+import useStockRequests from '../hooks/useStockRequests';
 import { customerApi } from '../../../shared/api/client';
 import { toast } from 'react-hot-toast';
 import { addProductToCart } from '../utils/cartUtils';
@@ -80,7 +81,12 @@ const ProductDetail = () => {
   const [selectedSize, setSelectedSize] = useState('S');
   const { wishlist, addToWishlist: addToWishlistStore, removeFromWishlist } = useAccountStore();
   useWishlistToggle(); // loads the server wishlist into the store so the heart persists on refresh
+  const stockRequests = useStockRequests();
   const [product, setProduct] = useState(null);
+  // Sold out = nothing left to order; unknown stock is treated as available.
+  const unitsLeft = product?.availableStock ?? product?.stock;
+  const isSoldOut = unitsLeft != null && Number(unitsLeft) <= 0;
+  const isStockRequested = Boolean(product) && stockRequests.requestedIds.includes(String(product.id));
   const isQuickProduct = Boolean(
     product?.commerceFlows?.includes('quick_shop') ||
     product?.commerceFlows?.includes('fresh_grocery') ||
@@ -495,6 +501,35 @@ const ProductDetail = () => {
     }
   }, [product, quantity, navigate, theme.activeFlow, shopStatus, isFreshGroceryFlow, isQuickShopFlow, isMithilakFlow]);
 
+  const handleNotifyMe = async () => {
+    if (!isAuthenticated('customer')) {
+      navigate('/login', { state: { message: 'Please log in to get notified', from: `${location.pathname}${location.search}`, flow: theme.activeFlow, product } });
+      return;
+    }
+    try {
+      const asked = await stockRequests.toggle(product.id);
+      toast.success(asked ? 'We will notify you when it is back in stock' : 'Notification request removed');
+    } catch (err) {
+      toast.error(err?.message || 'Could not save your request');
+    }
+  };
+
+  const notifyButton = (className) => (
+    <button
+      type="button"
+      onClick={handleNotifyMe}
+      disabled={stockRequests.busyId === String(product?.id)}
+      aria-pressed={isStockRequested}
+      data-testid="notify-me"
+      className={`${className} flex items-center justify-center gap-2 font-black rounded-full active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 ${
+        isStockRequested ? 'bg-slate-100 text-slate-700 border border-slate-200' : `${primaryBg} ${primaryBgHover} text-white shadow-sm`
+      }`}
+    >
+      {isStockRequested ? <Check size={16} /> : <Bell size={16} />}
+      {isStockRequested ? 'We will notify you' : 'Notify Me'}
+    </button>
+  );
+
   const mediaList = useMemo(() => {
     if (!product) return [];
     const items = [];
@@ -779,7 +814,11 @@ const ProductDetail = () => {
                   className="w-full h-full object-cover transition-transform duration-100 ease-out" fetchPriority="high" decoding="async" />
               )}
 
-              <OfferBadge price={unitPrice} mrp={effectiveOldPrice} className="absolute top-4 left-4 z-10 text-[12px] px-2.5 py-1.5" />
+              {isSoldOut ? (
+                <span data-testid="sold-out-badge" className="absolute top-4 left-4 z-10 rounded-lg bg-slate-900/85 text-white text-[12px] font-black uppercase tracking-wider px-2.5 py-1.5">Sold Out</span>
+              ) : (
+                <OfferBadge price={unitPrice} mrp={effectiveOldPrice} className="absolute top-4 left-4 z-10 text-[12px] px-2.5 py-1.5" />
+              )}
 
               {/* Lightbox Trigger */}
               <button
@@ -1004,8 +1043,15 @@ const ProductDetail = () => {
             </div>
           )}
 
+          {isSoldOut && (
+            <div className="hidden md:block px-4 py-3 mt-2">
+              <p className="text-[12px] font-black uppercase tracking-wider text-red-600 mb-2.5">Sold out</p>
+              {notifyButton('w-full py-3 text-[13px]')}
+            </div>
+          )}
+
           {/* Desktop Quantity & Action Buttons */}
-          <div className="hidden md:block px-4 py-3 mt-2">
+          <div className={`hidden ${isSoldOut ? '' : 'md:block'} px-4 py-3 mt-2`}>
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block mb-2.5">
               {t('auto.quantity')}
             </span>
@@ -1929,8 +1975,10 @@ const ProductDetail = () => {
           )}
         </div>
 
+        {isSoldOut && notifyButton('flex-1 min-w-[160px] ml-auto py-2.5 text-[13px]')}
+
         {/* Quantity selector & Add to Cart */}
-        <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+        <div className={`${isSoldOut ? 'hidden' : 'flex'} items-center gap-2 flex-shrink-0 ml-auto`}>
           <div className="flex items-center bg-slate-100 border border-slate-200/80 rounded-xl p-1 gap-1">
             <button 
               type="button"

@@ -9,6 +9,7 @@ import {
 import { motion } from 'framer-motion';
 import Pagination from '../../components/ui/Pagination';
 import SearchInput from '../../../../shared/components/SearchInput';
+import CustomerStockRequests from './CustomerStockRequests';
 import { reportsApi, productsApi } from '../../services/api';
 import { extractList, mapStockAlert } from '../../utils/mappers';
 
@@ -130,6 +131,8 @@ const StockAlerts = () => {
       </div>
 
       {/* Stats row */}
+      <CustomerStockRequests />
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
          {[
            { label: 'Out of Stock', value: String(outOfStock).padStart(2, '0'), icon: AlertCircle, color: 'text-slate-900', bg: 'bg-slate-100' },

@@ -284,6 +284,87 @@ class NotificationService extends BaseService {
     return { delivered: true };
   }
 
+  /**
+   * One unread notification per product that carries the current number of waiting
+   * customers — every further request updates it instead of adding another.
+   */
+  async syncSellerStockRequest({ sellerId, productId, title, waiting, isNewRequest }) {
+    if (!this.sellerNotificationRepository || !sellerId) return null;
+    const key = {
+      sellerId,
+      'metadata.kind': 'stock_request',
+      'metadata.productId': String(productId),
+      isRead: false,
+    };
+    const existing = await this.sellerNotificationRepository.findOne(key);
+
+    if (!waiting) {
+      if (existing) await this.sellerNotificationRepository.deleteById(existing._id);
+      return null;
+    }
+
+    const heading = 'Customers are waiting for stock';
+    const message = `${title || 'A product'} is out of stock. ${waiting} ${waiting === 1 ? 'customer is' : 'customers are'} waiting.`;
+    if (existing) {
+      await this.sellerNotificationRepository.updateById(existing._id, { message });
+      return { delivered: true };
+    }
+    if (!isNewRequest) return null; // a cancellation never raises a new alert
+
+    await this.sellerNotificationRepository.create({
+      sellerId,
+      title: heading,
+      message,
+      type: 'inventory',
+      metadata: { kind: 'stock_request', productId: String(productId) },
+    });
+    await this._sendPushToPortal({
+      userId: sellerId,
+      portal: 'seller',
+      title: heading,
+      body: message,
+      data: { type: 'stock_request', productId: String(productId) },
+    });
+    return { delivered: true };
+  }
+
+  /** Stock is back: the next sold-out spell starts a fresh seller notification. */
+  async closeSellerStockRequest({ sellerId, productId }) {
+    const open = await this.sellerNotificationRepository?.findOne({
+      sellerId,
+      'metadata.kind': 'stock_request',
+      'metadata.productId': String(productId),
+      isRead: false,
+    });
+    if (open) await this.sellerNotificationRepository.updateById(open._id, { isRead: true });
+  }
+
+  async notifyBackInStock({ userId, productId, title }) {
+    const notifTitle = 'Back in stock';
+    const body = `${title || 'A product you asked for'} is available again. Order it before it sells out.`;
+
+    // The in-app entry is the delivery that must not be lost; push is best effort.
+    await this.userNotificationRepository.create({
+      userId,
+      title: notifTitle,
+      body,
+      channel: 'in_app',
+      referenceType: 'product',
+      referenceId: productId,
+    });
+
+    const user = await this.userRepository.findById(userId);
+    if (user && user.notificationPreferences?.pushEnabled !== false) {
+      await this._sendPushToPortal({
+        userId,
+        portal: 'customer',
+        title: notifTitle,
+        body,
+        data: { type: 'back_in_stock', productId: String(productId) },
+      }).catch((err) => logger.warn({ err }, 'Back-in-stock push failed'));
+    }
+  }
+
   async listForUser(userId, query = {}) {
     const page = Number(query.page) || 1;
     const limit = Math.min(Number(query.limit) || 20, 100);

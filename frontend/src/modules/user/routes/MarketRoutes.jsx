@@ -62,6 +62,7 @@ const HelpCenter = lazyWithRetry(() => import('../pages/profile/HelpCenter'));
 const SavedAddresses = lazyWithRetry(() => import('../pages/profile/SavedAddresses'));
 const SavedCards = lazyWithRetry(() => import('../pages/profile/SavedCards'));
 const NotificationSettings = lazyWithRetry(() => import('../pages/profile/NotificationSettings'));
+const MyNotifications = lazyWithRetry(() => import('../pages/profile/MyNotifications'));
 const MyReviews = lazyWithRetry(() => import('../pages/profile/MyReviews'));
 const QuestionsAnswers = lazyWithRetry(() => import('../pages/profile/QuestionsAnswers'));
 const OrderDetail = lazyWithRetry(() => import('../pages/profile/OrderDetail'));
@@ -134,6 +135,7 @@ const MarketRoutes = () => {
         <Route path="/profile/addresses" element={<SavedAddresses />} />
         <Route path="/profile/cards" element={<SavedCards />} />
         <Route path="/profile/notifications" element={<NotificationSettings />} />
+        <Route path="/notifications" element={<MyNotifications />} />
         <Route path="/profile/reviews" element={<MyReviews />} />
         <Route path="/profile/questions" element={<QuestionsAnswers />} />
 

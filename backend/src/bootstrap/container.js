@@ -85,6 +85,8 @@ const { SellerReturnService } = require('../services/seller/SellerReturnService'
 const { SellerSettingsService } = require('../services/seller/SellerSettingsService');
 const { SellerNotificationService } = require('../services/seller/SellerNotificationService');
 const { InventoryService } = require('../services/inventory/InventoryService');
+const { StockRequestService } = require('../services/inventory/StockRequestService');
+const { StockRequestRepository } = require('../repositories/StockRequestRepository');
 const { CommissionService } = require('../services/earnings/CommissionService');
 const { EarningsService } = require('../services/earnings/EarningsService');
 const { PayoutService } = require('../services/earnings/PayoutService');
@@ -641,10 +643,12 @@ function buildContainer() {
     sellerRepository,
     sellerEarningRepository,
   });
+  const stockRequestRepository = new StockRequestRepository();
   const inventoryService = new InventoryService({
     productRepository,
     inventoryHistoryRepository,
     stockAlertRepository,
+    stockRequestRepository,
   });
   const sellerSettingsService = new SellerSettingsService({
     sellerRepository,
@@ -773,6 +777,13 @@ function buildContainer() {
     sellerNotificationRepository,
   });
 
+  const stockRequestService = new StockRequestService({
+    stockRequestRepository,
+    productRepository,
+    sellerRepository,
+    notificationService,
+  });
+
   queueManager.registerQueue('notifications', {
     add: async (_jobName, data) => {
       await notificationService.dispatch(data);
@@ -793,6 +804,7 @@ function buildContainer() {
     finance: adminFinanceService,
     reports: adminReportService,
     notifications: notificationService,
+    stockRequests: stockRequestService,
     promotions: adminPromotionService,
     subAdmins: adminSubAdminService,
     // CR-002 — validating façade over the same settings store as `settings`.
@@ -973,6 +985,7 @@ function buildContainer() {
       sellerCustomerService,
       sellerReturnService,
       inventoryService,
+      stockRequestService,
       commissionService,
       earningsService,
       payoutService,
@@ -1091,6 +1104,7 @@ function buildContainer() {
         couponController,
         notificationController: customerNotificationController,
         returnController,
+        stockRequestService,
       }, middleware),
       notifications: createNotificationsRoutes(customerNotificationController, middleware),
       support: createSupportRoutes(customerNotificationController, middleware),

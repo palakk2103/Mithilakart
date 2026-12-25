@@ -164,7 +164,7 @@ const CategoryProducts = () => {
         )}
 
         {/* Row 2: Sort & Filter Bar (Compact) */}
-        <div className={`${search.term ? 'hidden' : 'block'} bg-white px-3 py-2 border-b border-gray-100`}>
+        <div className={`${search.term ? 'hidden' : 'block'} bg-white px-3 pt-2 pb-3 border-b border-gray-100`}>
           <ChipRow flow="mithilakart" testId="listing-tools">
             <Chip tinted active={activeSort !== 'Popularity'} onClick={() => setShowSortModal(true)}>
               <ArrowUpDown size={15} strokeWidth={2.5} /> Sort <ChevronDown size={14} />

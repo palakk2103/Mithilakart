@@ -698,7 +698,7 @@ const QuickShopSubcategory = () => {
       <HeaderSearchResults search={search} marketplaceTab={marketplaceTab} categoryId={rootId} ready={!loading} className="absolute inset-0 z-40 overflow-y-auto overscroll-contain" />
 
       {/* Filters & Sort Header */}
-      <div className={`flex-shrink-0 border-b border-gray-100/80 px-3 py-2 shadow-3xs transition-colors duration-300 relative ${
+      <div className={`flex-shrink-0 border-b border-gray-100/80 px-3 pt-2 pb-3 shadow-3xs transition-colors duration-300 relative ${
         isFreshGroceryFlow ? 'bg-[#FFFDF3]' : 'bg-white'
       }`}>
       <ChipRow testId="listing-tools">

@@ -74,6 +74,17 @@ export const getSupportTickets = (params) => customerApi.get('/support/tickets',
 export const getAlreadyBought = (params = {}) =>
   customerApi.get('/users/me/you-buy/already-bought', { params });
 
+// "Notify me" on sold-out products
+export const getStockRequests = () => customerApi.get('/users/me/stock-requests');
+
+export const addStockRequest = (productId) =>
+  customerApi.post('/users/me/stock-requests', { productId });
+
+export const removeStockRequest = (productId) =>
+  customerApi.delete(`/users/me/stock-requests/${productId}`);
+
+export const markAllNotificationsRead = () => customerApi.patch('/notifications/read-all');
+
 export const getPriceAlerts = () => customerApi.get('/users/me/price-alerts');
 
 export const subscribePriceAlert = (productId) =>

@@ -75,6 +75,11 @@ const InventoryManager = () => {
         </div>
       </div>
     )},
+    { key: 'waitingCustomers', label: 'Waiting', align: 'center', render: (val) => (
+      val > 0
+        ? <span className="text-xs font-bold text-rose-600 bg-rose-50 rounded-full px-2.5 py-1 whitespace-nowrap">{val} waiting</span>
+        : <span className="text-xs text-gray-300">—</span>
+    )},
     { key: 'status', label: 'Status', align: 'center', render: (val, row) => {
       if ((row.stock || 0) === 0) return <StatusBadge status="out_of_stock" size="sm" />;
       if ((row.stock || 0) < 10) return <StatusBadge status="warning" size="sm" />;

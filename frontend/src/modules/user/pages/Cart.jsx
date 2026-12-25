@@ -14,6 +14,7 @@ import { getDisplayAddress, useHydrateAddresses } from '../../../shared/hooks/us
 import toast from 'react-hot-toast';
 import useAccountStore from '../../../store/useAccountStore';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
+import useStockRequests from '../hooks/useStockRequests';
 import { getWishlist, addToWishlist as addToWishlistApi, saveForLater as saveForLaterApi, removeSavedForLater as removeSavedForLaterApi, getPriceAlerts, subscribePriceAlert, unsubscribePriceAlert } from '../services/userApi';
 import { getStorefrontConfig } from '../services/storefrontApi';
 import { extractList, mapWishlistItem } from '../utils/mappers';
@@ -53,7 +54,6 @@ const flowOfTab = (tab) => CART_TABS.find((c) => c.tab === tab)?.flow || 'mithil
 
 const SAVED_CARTS_KEY = 'mk_saved_carts_v1';
 const PRICE_ALERTS_KEY = 'mk_price_drop_alerts_v1';
-const STOCK_ALERTS_KEY = 'mk_back_in_stock_alerts_v1';
 
 const readJsonStore = (key, fallback = []) => {
   try {
@@ -121,7 +121,7 @@ const Cart = () => {
       })
       .catch(() => {});
   }, []);
-  const [stockAlertIds, setStockAlertIds] = useState(() => readJsonStore(STOCK_ALERTS_KEY));
+  const stockRequests = useStockRequests();
   const [shareState, setShareState] = useState({ loading: false, url: '', token: '', fallback: false });
   const [loaded, setLoaded] = useState(false);
   const [busyLine, setBusyLine] = useState(null);
@@ -1190,28 +1190,30 @@ const Cart = () => {
         mode={activeModal}
         onClose={() => setActiveModal(null)}
         items={effectiveItems}
-        subscribedIds={activeModal === 'price_drop' ? priceDropIds : stockAlertIds}
+        subscribedIds={activeModal === 'price_drop' ? priceDropIds : stockRequests.requestedIds}
         accentHex={accentHex}
         onToggleSubscribe={async (item) => {
           const pid = String(item.productId || item.id);
-          const isPrice = activeModal === 'price_drop';
-          const curr = isPrice ? priceDropIds : stockAlertIds;
-          const isSubscribing = !curr.includes(pid);
-          const next = isSubscribing ? [...curr, pid] : curr.filter((x) => x !== pid);
-          if (isPrice) {
-            setPriceDropIds(next);
-            localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(next));
-            if (checkAuth('customer')) {
-              try {
-                if (isSubscribing) await subscribePriceAlert(pid);
-                else await unsubscribePriceAlert(pid);
-              } catch { /* keep local fallback if offline */ }
+          if (activeModal !== 'price_drop') {
+            try {
+              const asked = await stockRequests.toggle(pid);
+              toast.success(asked ? 'We will notify you when it is back in stock' : 'Alert unsubscribed');
+            } catch (err) {
+              toast.error(err?.message || 'Could not save your request');
             }
-          } else {
-            setStockAlertIds(next);
-            localStorage.setItem(STOCK_ALERTS_KEY, JSON.stringify(next));
+            return;
           }
-          toast.success(isSubscribing ? 'Alert enabled (In-App, Push & Email)' : 'Alert unsubscribed');
+          const isSubscribing = !priceDropIds.includes(pid);
+          const next = isSubscribing ? [...priceDropIds, pid] : priceDropIds.filter((x) => x !== pid);
+          setPriceDropIds(next);
+          localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(next));
+          if (checkAuth('customer')) {
+            try {
+              if (isSubscribing) await subscribePriceAlert(pid);
+              else await unsubscribePriceAlert(pid);
+            } catch { /* keep local fallback if offline */ }
+          }
+          toast.success(isSubscribing ? 'Price drop alert on' : 'Alert unsubscribed');
         }}
       />
 

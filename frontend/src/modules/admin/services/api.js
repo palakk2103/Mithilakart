@@ -170,6 +170,7 @@ export const reportsApi = {
   getUserReport: (params) => asyncHandler(() => api.get('/reports/users', { params })),
   getOrderReport: (params) => asyncHandler(() => api.get('/reports/orders', { params })),
   getInventoryReport: (params) => asyncHandler(() => api.get('/reports/inventory', { params })),
+  getStockRequests: () => asyncHandler(() => api.get('/stock-requests')),
   getRefundReport: (params) => asyncHandler(() => api.get('/reports/refunds', { params })),
   exportReport: (type, params) => asyncHandler(() => api.get(`/reports/export/${type}`, { params, responseType: 'blob' })),
 };

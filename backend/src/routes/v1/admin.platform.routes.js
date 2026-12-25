@@ -4,6 +4,8 @@ const { validateBody, validateParams } = require('../../middleware/validate');
 const { objectIdSchema } = require('../../validators/common.validator');
 const { requirePermission } = require('../../middleware/authMiddleware');
 const { createAdminHandlers } = require('../../controllers/admin/adminHandlers');
+const { ApiResponse } = require('../../utils/ApiResponse');
+const { asyncHandler } = require('../../utils/asyncHandler');
 
 const hexColor = Joi.string().trim().pattern(/^#[0-9a-fA-F]{6}$/);
 const tabColours = Joi.object({
@@ -185,6 +187,10 @@ router.put('/users/:id', authAdmin, requirePermission('users.view'), validatePar
   router.get('/reports/users', authAdmin, requirePermission('reports.view'), h.reportUsers);
   router.get('/reports/orders', authAdmin, requirePermission('reports.view'), h.reportOrders);
   router.get('/reports/inventory', authAdmin, requirePermission('reports.view'), h.reportInventory);
+  // Products customers asked to be notified about, most wanted first.
+  router.get('/stock-requests', authAdmin, requirePermission('reports.view'), asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await services.stockRequests.listDemand())
+  )));
   router.get('/reports/refunds', authAdmin, requirePermission('reports.view'), h.reportRefunds);
   router.get('/reports/export/:type', authAdmin, requirePermission('reports.export'), h.exportReport);
 

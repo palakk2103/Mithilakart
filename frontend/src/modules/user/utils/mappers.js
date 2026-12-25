@@ -113,6 +113,7 @@ export const mapProductForDetail = (product, fallbackImage = '') => {
       ? product.videos.map((vid) => (typeof vid === 'string' ? vid : vid.url)).filter(Boolean)
       : [],
     variants: product.variants || [],
+    availableStock: product.availableStock ?? null,
     tags: product.tags || [],
     attributes: product.attributes || {},
     ratingCount: product.reviewCount ?? product.ratingCount ?? 0,

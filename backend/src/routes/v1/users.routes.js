@@ -30,6 +30,7 @@ function createUsersRoutes(controllers, middleware) {
     notificationController,
     returnController,
     alreadyBoughtController,
+    stockRequestService,
   } = controllers;
 
   router.get('/me', authCustomer, userProfileController.getMe);
@@ -81,6 +82,17 @@ function createUsersRoutes(controllers, middleware) {
 
   // MithilaKart - You Buy - Already Bought Products (the customer's own purchases only).
   router.get('/me/you-buy/already-bought', authCustomer, validateQuery(alreadyBoughtQuerySchema), alreadyBoughtController.list);
+
+  // "Notify me" on sold-out products.
+  router.get('/me/stock-requests', authCustomer, asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await stockRequestService.listMine(req.user.id))
+  )));
+  router.post('/me/stock-requests', authCustomer, validateBody(Joi.object({ productId: objectIdSchema.required() })), asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await stockRequestService.request(req.user.id, req.body.productId))
+  )));
+  router.delete('/me/stock-requests/:productId', authCustomer, validateParams(Joi.object({ productId: objectIdSchema })), asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await stockRequestService.cancel(req.user.id, req.params.productId))
+  )));
 
   // Price Drop Alerts (persisted per user; triggers In-App + Push + Email when price decreases).
   router.get('/me/price-alerts', authCustomer, asyncHandler(async (req, res) => {

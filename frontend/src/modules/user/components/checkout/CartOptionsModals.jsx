@@ -561,7 +561,7 @@ export const AlertsModal = ({
 }) => {
   if (!open) return null;
   const isPrice = mode === 'price_drop';
-  const relevant = isPrice ? items : items.filter((i) => i.stock !== undefined && Number(i.stock) <= 0);
+  const relevant = isPrice ? items : items.filter((i) => i.stock != null && Number(i.stock) <= 0);
 
   return (
     <div className="fixed inset-0 z-[1200] bg-black/55 flex items-end sm:items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" onClick={onClose}>
@@ -570,7 +570,7 @@ export const AlertsModal = ({
           <div>
             <h3 className="text-[17px] font-extrabold text-slate-900">{isPrice ? 'Price Drop Alerts' : 'Back in Stock Alerts'}</h3>
             <p className="text-[12px] text-slate-500 mt-0.5">
-              {isPrice ? 'Receive in-app, push & email alerts when prices decrease.' : 'Get notified when out-of-stock products are available again.'}
+              {isPrice ? 'Receive in-app and push alerts when prices decrease.' : 'Get notified when out-of-stock products are available again.'}
             </p>
           </div>
           <button type="button" onClick={onClose} className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100"><X size={18} /></button>

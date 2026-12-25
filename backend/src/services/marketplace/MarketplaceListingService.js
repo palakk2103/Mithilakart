@@ -66,6 +66,7 @@ class MarketplaceListingService extends BaseService {
       rating: p.rating,
       reviewCount: p.reviewCount,
       stock: p.stock,
+      availableStock: Math.max(0, (p.stock || 0) - (p.reservedStock || 0)),
       sku: p.sku,
     };
   }

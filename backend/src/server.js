@@ -35,6 +35,8 @@ async function startServer() {
     await container.services.fulfillmentSweeper.start();
     // Cashback for deliveries whose event was lost while the server was down.
     container.services.orderCreditsService.startCatchUp();
+    // "Notify me": tells waiting customers once a sold-out product has stock again.
+    container.services.stockRequestService.start();
   } catch (error) {
     logger.error({ err: error }, 'CR-002 fulfillment sweeper failed to start');
   }
@@ -85,6 +87,7 @@ async function shutdown(signal) {
   try {
     try {
       getContainer().services.fulfillmentSweeper.stop();
+      getContainer().services.stockRequestService.stop();
     } catch (error) {
       logger.warn({ err: error }, 'CR-002 fulfillment sweeper stop skipped');
     }

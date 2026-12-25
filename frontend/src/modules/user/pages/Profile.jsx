@@ -122,6 +122,7 @@ const VendorProfile = () => {
     { label: t('profile.coupons'), icon: <Zap size={18} />, path: '/profile/coupons' },
     { label: t('profile.editProfile'), icon: <Mail size={18} />, path: '/profile/edit' },
     { label: t('profile.myAddresses'), icon: <Store size={18} />, path: '/profile/addresses' },
+    { label: t('profile.myNotifications', 'My Notifications'), icon: <Bell size={18} />, path: '/notifications' },
     { label: t('profile.notificationSettings'), icon: <Bell size={18} />, path: '/profile/notifications' },
     { label: t('profile.helpCenter'), icon: <HelpCircle size={18} />, path: '/profile/help-center' }
   ];

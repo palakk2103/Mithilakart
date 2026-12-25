@@ -9,14 +9,21 @@ class InventoryService extends BaseService {
     productRepository,
     inventoryHistoryRepository,
     stockAlertRepository,
+    stockRequestRepository = null,
   }) {
     super();
+    this.stockRequestRepository = stockRequestRepository;
     this.productRepository = productRepository;
     this.inventoryHistoryRepository = inventoryHistoryRepository;
     this.stockAlertRepository = stockAlertRepository;
   }
 
   async listInventory(sellerId) {
+    const demand = this.stockRequestRepository
+      ? await this.stockRequestRepository.demandByProduct({ sellerId })
+      : [];
+    const waitingById = new Map(demand.map((row) => [String(row._id), row.waiting]));
+
     const [products, alerts, historyRecords] = await Promise.all([
       this.productRepository.findBySeller(sellerId, {}, { sort: { stock: 1 } }),
       this.stockAlertRepository.listBySeller(sellerId),
@@ -29,7 +36,13 @@ class InventoryService extends BaseService {
     const productMap = new Map(products.map((product) => [String(product._id), product]));
 
     return {
-      products,
+      // Products customers are waiting for come first, so they get restocked first.
+      products: products
+        .map((product) => ({
+          ...(product.toObject ? product.toObject() : product),
+          waitingCustomers: waitingById.get(String(product._id)) || 0,
+        }))
+        .sort((a, b) => b.waitingCustomers - a.waitingCustomers),
       alerts: alerts.map((alert) => {
         const product = productMap.get(String(alert.productId));
         return {

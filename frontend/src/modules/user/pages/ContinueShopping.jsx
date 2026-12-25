@@ -154,7 +154,7 @@ const ContinueShopping = () => {
                   ))}
                 </ChipRow>
 
-                <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-3 mt-3">
+                <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-3 mt-4">
                   {sortedSimilarProducts.map((product) => renderProductCard(product, { compact: true }))}
                 </div>
               </div>
