@@ -4,10 +4,11 @@ import HeadingWithMedia from '../../../../shared/components/HeadingWithMedia';
 import { SORT_OPTIONS } from '../../utils/productListSearch';
 import { useTranslation } from 'react-i18next';
 import SearchActions from '../../../../shared/components/SearchActions';
+import { StickyTools, Chip } from './SortFilterBar';
 
 /** Header of a "view all" product page: back button, section name, mini cart with its item count. */
 export const SectionListHeader = ({ title, media = null, onBack, cartCount = 0, onCart, barClass = '' }) => (
-  <div className={`sticky top-0 z-50 ${barClass} text-white px-3 py-2.5 flex items-center gap-3 shadow-md`} data-testid="section-products-header">
+  <div data-sticky-stack className={`sticky top-0 z-50 ${barClass} text-white px-3 py-2.5 flex items-center gap-3 shadow-md`} data-testid="section-products-header">
     <button type="button" onClick={onBack} aria-label="Back" className="w-10 h-10 rounded-full flex items-center justify-center active:scale-95 hover:bg-white/10 flex-shrink-0">
       <ArrowLeft size={22} />
     </button>
@@ -46,7 +47,8 @@ export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E
   }, [menuOpen]);
 
   return (
-    <div className="bg-white border-b border-slate-100 px-3 py-3 relative z-40" data-testid="list-toolbar">
+    <StickyTools className="bg-white px-3 py-3" resetKey={sort}>
+    <div data-testid="list-toolbar">
       <div className="flex items-center gap-2">
         <div className="relative flex-1 min-w-0">
           <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
@@ -77,19 +79,18 @@ export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E
         </div>
 
         <div className="relative flex-shrink-0">
-          <button
-            type="button"
+          <Chip
+            tinted
+            active={Boolean(sorted)}
             data-testid="list-sort-btn"
             aria-haspopup="listbox"
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((o) => !o)}
-            className="h-11 px-3.5 rounded-xl border flex items-center gap-1.5 text-[13px] font-bold active:scale-95 transition-colors"
-            style={sorted ? { borderColor: accent, color: accent, background: `${accent}12` } : { borderColor: '#e2e8f0', color: '#334155', background: '#fff' }}
+            className="!h-11 !rounded-xl !text-[13px]"
           >
             <ArrowUpDown size={16} />
             <span>Sort</span>
-            {sorted && <span className="w-1.5 h-1.5 rounded-full" style={{ background: accent }} aria-hidden />}
-          </button>
+          </Chip>
 
           {menuOpen && (
             <>
@@ -120,6 +121,7 @@ export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E
         </div>
       </div>
     </div>
+    </StickyTools>
   );
 };
 

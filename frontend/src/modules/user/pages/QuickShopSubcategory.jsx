@@ -1,7 +1,7 @@
 import CartQtyControl from '../components/common/CartQtyControl';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Search, ChevronDown, Heart, Check, X, Sparkles, Clock, Star, Zap } from 'lucide-react';
+import { ArrowLeft, Search, ChevronDown, Heart, Check, X, Sparkles, Clock, Star, Zap, ArrowUpDown } from 'lucide-react';
 import useWishlistToggle from '../hooks/useWishlistToggle';
 import ShareButton from '../components/common/ShareButton';
 import { formatPrice, parsePrice } from '../../../shared/utils/priceFormatter';
@@ -26,6 +26,7 @@ import OfferBadge from '../components/common/OfferBadge';
 import { MITHILAK_ACTIVE_SHADOW } from '../utils/mithilakActiveShadow';
 import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
 import useHeaderSearch from '../hooks/useHeaderSearch';
+import { ChipRow, Chip } from '../components/common/SortFilterBar';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -697,10 +698,13 @@ const QuickShopSubcategory = () => {
       <HeaderSearchResults search={search} marketplaceTab={marketplaceTab} categoryId={rootId} ready={!loading} className="absolute inset-0 z-40 overflow-y-auto overscroll-contain" />
 
       {/* Filters & Sort Header */}
-      <div className={`flex-shrink-0 border-b border-gray-100/80 px-4 py-2.5 flex items-center gap-2.5 overflow-x-auto no-scrollbar shadow-3xs transition-colors duration-300 relative ${
+      <div className={`flex-shrink-0 border-b border-gray-100/80 px-3 py-2 shadow-3xs transition-colors duration-300 relative ${
         isFreshGroceryFlow ? 'bg-[#FFFDF3]' : 'bg-white'
       }`}>
-        <button 
+      <ChipRow testId="listing-tools">
+        <Chip
+          tinted
+          active={Boolean(hasActiveFilters)}
           onClick={() => {
             setTempPriceMin(filterPriceMin);
             setTempPriceMax(filterPriceMax);
@@ -709,44 +713,34 @@ const QuickShopSubcategory = () => {
             setTempDiscountOnly(filterDiscountOnly);
             setOpenModal(openModal === 'filter' ? null : 'filter');
           }}
-          className={`flex items-center gap-1.5 px-4 min-h-[40px] border rounded-full text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 active:scale-95 ${
-            hasActiveFilters 
-              ? `${primaryBg} text-white ${primaryBorder} shadow-2xs` 
-              : 'border-gray-200/80 text-gray-700 hover:bg-gray-50'
-          }`}
         >
           <SlidersHorizontalIcon /> {t('auto.filters')} {hasActiveFilters && `(${activeFilterCount})`} <ChevronDown size={14} />
-        </button>
+        </Chip>
 
-        <button 
+        <Chip
+          tinted
+          active={sortBy !== 'relevance'}
           onClick={() => setOpenModal(openModal === 'sort' ? null : 'sort')}
-          className={`flex items-center gap-1.5 px-4 min-h-[40px] border rounded-full text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 active:scale-95 ${
-            sortBy !== 'relevance'
-              ? `${primaryBg} text-white ${primaryBorder} shadow-2xs`
-              : 'border-gray-200/80 text-gray-700 hover:bg-gray-50'
-          }`}
         >
+          <ArrowUpDown size={15} strokeWidth={2.5} />
           {sortBy !== 'relevance' ? (
             <>{t('auto.sort2')} <span className="font-extrabold">{tName(sortLabel)}</span></>
           ) : (
             t('common.sort')
           )} <ChevronDown size={14} />
-        </button>
+        </Chip>
 
-        <button 
+        <Chip
+          tinted
+          active={filterType !== 'all'}
           onClick={() => setOpenModal(openModal === 'type' ? null : 'type')}
-          className={`flex items-center gap-1.5 px-4 min-h-[40px] border rounded-full text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap flex-shrink-0 active:scale-95 ${
-            filterType !== 'all'
-              ? `${primaryBg} text-white ${primaryBorder} shadow-2xs`
-              : 'border-gray-200/80 text-gray-700 hover:bg-gray-50'
-          }`}
         >
           {filterType !== 'all' ? (
             <>{t('auto.type')} <span className="font-extrabold">{tName(typeLabel)}</span></>
           ) : (
             t('x.typeWord')
           )} <ChevronDown size={14} />
-        </button>
+        </Chip>
 
         {isAnyFilterOrSortActive && (
           <button
@@ -756,6 +750,7 @@ const QuickShopSubcategory = () => {
             {t('auto.clearAll')}
           </button>
         )}
+      </ChipRow>
       </div>
 
 

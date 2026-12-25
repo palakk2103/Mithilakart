@@ -10,7 +10,7 @@ import SEO from '../../../shared/components/SEO';
 import { getCurrentMarketplaceTab } from '../../../shared/utils/marketplaceHelpers';
 import { 
   ChevronDown, 
-  SlidersHorizontal, 
+  SlidersHorizontal, ArrowUpDown, 
   Search,
   ShoppingCart,
   ArrowLeft,
@@ -32,6 +32,7 @@ import BeautyJewel3 from '../../../assets/Beauty/BeautyJewel3.jpg';
 import BeautyJewel4 from '../../../assets/Beauty/BeautyJewel4.jpg';
 import BeautyJewel5 from '../../../assets/Beauty/BeautyJewel5.jpg';
 import BeautyJewel6 from '../../../assets/Beauty/BeautyJewel6.jpg';
+import { ChipRow, Chip } from '../components/common/SortFilterBar';
 
 // Grid tile = the shared product card (same size/spacing as every other page; real wishlist + cart).
 const CategoryProductCard = React.memo(({ product }) => {
@@ -163,20 +164,15 @@ const CategoryProducts = () => {
         )}
 
         {/* Row 2: Sort & Filter Bar (Compact) */}
-        <div className={`${search.term ? 'hidden' : 'flex'} items-center border-t border-white/10 bg-[color:var(--mk-primary,#6FAE4A)]`}>
-          <button 
-            onClick={() => setShowSortModal(true)}
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-bold uppercase tracking-wide active:bg-white/10"
-          >
-            Sort <ChevronDown size={12} strokeWidth={2.5} />
-          </button>
-          <div className="w-[1px] h-3.5 bg-white/20"></div>
-          <button 
-            onClick={() => setShowFilterModal(true)}
-            className="flex-1 flex items-center justify-center gap-1.5 py-1.5 text-[11px] font-bold uppercase tracking-wide active:bg-white/10"
-          >
-            <SlidersHorizontal size={12} strokeWidth={2.5} /> Filter
-          </button>
+        <div className={`${search.term ? 'hidden' : 'block'} bg-white px-3 py-2 border-b border-gray-100`}>
+          <ChipRow flow="mithilakart" testId="listing-tools">
+            <Chip tinted active={activeSort !== 'Popularity'} onClick={() => setShowSortModal(true)}>
+              <ArrowUpDown size={15} strokeWidth={2.5} /> Sort <ChevronDown size={14} />
+            </Chip>
+            <Chip tinted onClick={() => setShowFilterModal(true)}>
+              <SlidersHorizontal size={15} strokeWidth={2.5} /> Filter <ChevronDown size={14} />
+            </Chip>
+          </ChipRow>
         </div>
       </div>
 

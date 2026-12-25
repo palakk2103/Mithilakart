@@ -11,6 +11,7 @@ import { Filter, X, SlidersHorizontal, Star, RotateCcw } from 'lucide-react';
 
 import SamsungImg from '../../../assets/products/product01.jpg';
 import { useTranslation } from 'react-i18next';
+import { StickyTools, Chip } from '../components/common/SortFilterBar';
 
 const Products = () => {
   const { t } = useTranslation();
@@ -250,16 +251,14 @@ const Products = () => {
 
       {/* Product Grid & Top Bar */}
       <div className="flex-1">
-        <div className="bg-white p-3.5 sm:p-4 shadow-xs border border-gray-200 rounded-xl mb-6 flex flex-wrap justify-between items-center gap-3">
+        <StickyTools flow="mithilakart" className="mb-6 rounded-xl" resetKey={sortBy}>
+        <div className="bg-white p-3.5 sm:p-4 shadow-xs border border-gray-200 rounded-xl flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-2">
             {/* Mobile Filter Button */}
-            <button 
-              onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden flex items-center gap-1 px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-slate-700 bg-slate-50"
-            >
+            <Chip tinted active={Boolean(hasActiveFilters)} onClick={() => setMobileFilterOpen(true)} className="lg:!hidden">
               <SlidersHorizontal size={14} />
-              {t('auto.filters')} {hasActiveFilters && '•'}
-            </button>
+              {t('auto.filters')}
+            </Chip>
             <h1 className="font-bold text-sm sm:text-base text-gray-800">
               {loading
                 ? t('auto.loadingProducts2')
@@ -284,6 +283,7 @@ const Products = () => {
             </select>
           </div>
         </div>
+        </StickyTools>
 
         {error && (
           <p className="text-sm text-red-600 mb-4">{error}</p>

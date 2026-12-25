@@ -1,6 +1,6 @@
 import MithilaProductCard from '../common/MithilaProductCard';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
-import { ShoppingBag, X, SlidersHorizontal, Layers, Check } from 'lucide-react';
+import { ShoppingBag, X, ArrowUpDown, Filter, Layers, Check } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import ScrollRow from './home/ScrollRow';
 import { getCategories, getCategoryProducts } from '../../services/catalogApi';
@@ -36,6 +36,7 @@ import { sortLabelToApi } from '../../utils/listQuery';
 import EarbudsDeal from '../../../../assets/products/product03.jpg';
 import JewelleryImg from '../../../../assets/products/product12.jpg';
 import ToysImg from '../../../../assets/products/product14.jpg';
+import { StickyTools, ChipRow, Chip } from '../common/SortFilterBar';
 
 // Category grid tile = the shared product card (same size/spacing as every other page).
 const ProductCard = React.memo(({ product, onProductClick, onAddToCart }) => (
@@ -903,7 +904,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
       )}
 
       {/* ── SECTION 2: Dynamic Products Grid & Real-time Sorting ── */}
-      <div id="category-products-grid" className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1 pt-2 border-t border-[#EADCC9]/50">
+      <div id="category-products-grid" className="mb-2 px-1 pt-2 border-t border-[#EADCC9]/50">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-[18.5px] font-black text-[#3F2A20] tracking-tight">
@@ -930,94 +931,49 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           </p>
         </div>
 
-        {/* Sort Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          <span className="text-[13px] font-bold text-slate-500 flex items-center gap-0.5 flex-shrink-0">
-            <SlidersHorizontal size={14} /> {t('common.sort')}:
-          </span>
-          {['Popularity', 'Price: Low to High', 'Price: High to Low', 'Customer Rating'].map((sortKey) => (
-            <button
-              key={sortKey}
-              onClick={() => setActiveSort(sortKey)}
-              className={`text-[12.5px] font-bold px-3 py-1.5 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
-                activeSort === sortKey
-                  ? 'bg-[#3E5A44] text-white shadow-xs'
-                  : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {t('sortOptions.' + ({ 'Popularity': 'popularity', 'Price: Low to High': 'priceLow', 'Price: High to Low': 'priceHigh', 'Customer Rating': 'rating' }[sortKey]), { defaultValue: sortKey })}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {/* Extra Child Category Filters Row */}
-      <div className="mb-3 px-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span className="text-[12px] font-bold text-slate-500 flex-shrink-0 mr-0.5">Filters:</span>
-        {[
-          { key: 'under500', label: 'Under ₹500' },
-          { key: '500to1500', label: '₹500 – ₹1,500' },
-          { key: 'above1500', label: 'Above ₹1,500' },
-        ].map((opt) => (
-          <button
-            key={opt.key}
-            type="button"
-            onClick={() => setPriceBand((prev) => (prev === opt.key ? 'all' : opt.key))}
-            className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
-              priceBand === opt.key
-                ? 'bg-[#3E5A44] text-white shadow-xs'
-                : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => setMinRating((prev) => (prev === 4 ? 0 : 4))}
-          className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
-            minRating === 4
-              ? 'bg-[#3E5A44] text-white shadow-xs'
-              : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          4★ &amp; Above
-        </button>
-        <button
-          type="button"
-          onClick={() => setDiscountOnly((prev) => !prev)}
-          className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
-            discountOnly
-              ? 'bg-[#3E5A44] text-white shadow-xs'
-              : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          Discounted
-        </button>
-        {availableBrands.map((brand) => (
-          <button
-            key={brand}
-            type="button"
-            onClick={() => setSelectedBrand((prev) => (prev === brand ? 'all' : brand))}
-            className={`text-[12px] font-bold px-3 py-1 rounded-full flex-shrink-0 transition-colors cursor-pointer ${
-              selectedBrand === brand
-                ? 'bg-[#3E5A44] text-white shadow-xs'
-                : 'bg-white border border-[#EADCC9] text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            {brand}
-          </button>
-        ))}
-        {(priceBand !== 'all' || minRating > 0 || discountOnly || selectedBrand !== 'all') && (
-          <button
-            type="button"
-            onClick={() => { setPriceBand('all'); setMinRating(0); setDiscountOnly(false); setSelectedBrand('all'); }}
-            className="text-[12px] font-bold px-2.5 py-1 rounded-full text-red-600 bg-red-50 border border-red-200 flex-shrink-0 cursor-pointer"
-          >
-            Clear
-          </button>
-        )}
-      </div>
+      {/* Sort + Filters: stay under the header while the products scroll. */}
+      <StickyTools
+        className="-mx-3 px-3 py-2 mb-3 space-y-1.5 bg-[color:var(--sf-wash)]"
+        resetKey={`${activeSort}|${priceBand}|${minRating}|${discountOnly}|${selectedBrand}`}
+      >
+        <ChipRow icon={ArrowUpDown} label={t('common.sort')} testId="sort-row">
+          {['Popularity', 'Price: Low to High', 'Price: High to Low', 'Customer Rating'].map((sortKey) => (
+            <Chip key={sortKey} active={activeSort === sortKey} onClick={() => setActiveSort(sortKey)}>
+              {t('sortOptions.' + ({ 'Popularity': 'popularity', 'Price: Low to High': 'priceLow', 'Price: High to Low': 'priceHigh', 'Customer Rating': 'rating' }[sortKey]), { defaultValue: sortKey })}
+            </Chip>
+          ))}
+        </ChipRow>
+
+        <ChipRow icon={Filter} label={t('auto.filters')} testId="filter-row">
+          {[
+            { key: 'under500', label: 'Under ₹500' },
+            { key: '500to1500', label: '₹500 – ₹1,500' },
+            { key: 'above1500', label: 'Above ₹1,500' },
+          ].map((opt) => (
+            <Chip key={opt.key} active={priceBand === opt.key} onClick={() => setPriceBand((prev) => (prev === opt.key ? 'all' : opt.key))}>
+              {opt.label}
+            </Chip>
+          ))}
+          <Chip active={minRating === 4} onClick={() => setMinRating((prev) => (prev === 4 ? 0 : 4))}>4★ &amp; Above</Chip>
+          <Chip active={discountOnly} onClick={() => setDiscountOnly((prev) => !prev)}>Discounted</Chip>
+          {availableBrands.map((brand) => (
+            <Chip key={brand} active={selectedBrand === brand} onClick={() => setSelectedBrand((prev) => (prev === brand ? 'all' : brand))}>
+              {brand}
+            </Chip>
+          ))}
+          {(priceBand !== 'all' || minRating > 0 || discountOnly || selectedBrand !== 'all') && (
+            <button
+              type="button"
+              onClick={() => { setPriceBand('all'); setMinRating(0); setDiscountOnly(false); setSelectedBrand('all'); }}
+              className="h-[34px] text-[12px] font-bold px-3 rounded-full text-red-600 bg-red-50 border border-red-200 flex-shrink-0 cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </ChipRow>
+      </StickyTools>
 
       {/* Sample preview notice when Admin hasn't added real products yet */}
       {!(loading || subLoading) && displayedProducts.length > 0 && displayedProducts.every((p) => p.isDemo) && (

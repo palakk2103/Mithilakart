@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { settingsApi } from '../services/api';
 import {
-  Globe, Shield, Save, CheckCircle2, ChevronRight, X,
-  AlertCircle, Lock, Terminal, User, Truck, CreditCard, Zap, Receipt, Plus, Trash2
+  Globe, Save, CheckCircle2, ChevronRight, AlertCircle, CreditCard, Receipt, Plus, Trash2,
+  Zap, Gift, Clock, ShoppingCart, ClipboardList
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -10,6 +10,19 @@ import CashbackSettings, { DEFAULT_CASHBACK, cashbackForSave } from '../componen
 import ShopHoursSettings, { DEFAULT_SHOP_HOURS, shopHoursForSave } from '../components/ShopHoursSettings';
 import SurgeSettings, { DEFAULT_SURGE, surgeForSave } from '../components/SurgeSettings';
 import CheckoutContentSettings, { railsForSave, contentForSave } from '../components/CheckoutContentSettings';
+import { Group, TextField, NumberField, Toggle } from '../components/SettingsUi';
+
+// One tab per kind of setting, so each thing has a single obvious place.
+const SECTIONS = [
+  { id: 'General', icon: Globe, label: 'Platform Info', about: 'Business name and the contacts shown to customers.' },
+  { id: 'Fees', icon: Receipt, label: 'Fees & Charges', about: 'Every charge on a customer bill, the minimum order and the seller commission.' },
+  { id: 'Surge', icon: Zap, label: 'Surge Charge', about: 'Extra charge during high demand.' },
+  { id: 'Cashback', icon: Gift, label: 'Cashback', about: 'The cashback offer customers get.' },
+  { id: 'Hours', icon: Clock, label: 'Shop Hours', about: 'When each tab accepts orders.' },
+  { id: 'CartPage', icon: ShoppingCart, label: 'Cart & Checkout Page', about: 'What customers see on the cart, order summary and payment pages.' },
+  { id: 'Rules', icon: ClipboardList, label: 'Order Rules', about: 'Quantity limits, login and delivery-area rules.' },
+  { id: 'Payments', icon: CreditCard, label: 'Payments & Modes', about: 'Payment methods and the shopping modes that are switched on.' },
+];
 
 // Empty / invalid input falls back; a real 0 is kept.
 const num = (value, fallback) => {
@@ -126,16 +139,6 @@ const Settings = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const sections = [
-    { id: 'General', icon: Globe, label: 'Platform Info' },
-    { id: 'Commerce', icon: Truck, label: 'Commerce & Delivery' },
-    { id: 'Checkout', icon: Receipt, label: 'Checkout Fees & Limits' },
-    { id: 'Business', icon: Shield, label: 'Fees & Commission' },
-    { id: 'Payments', icon: CreditCard, label: 'Payments' },
-    { id: 'Modes', icon: Zap, label: 'Mode Config' },
-    { id: 'Security', icon: Lock, label: 'Login & Security' },
-  ];
-
   const updateField = (key, value) => setFormValues((v) => ({ ...v, [key]: value }));
 
   const handleSave = async () => {
@@ -190,41 +193,16 @@ const Settings = () => {
     setTimeout(() => setSaved(false), 2500);
   };
 
-  const Toggle = ({ checked, onChange, label, hint }) => (
-    <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
-      <div>
-        <p className="text-[10px] font-black text-slate-900 uppercase tracking-tight">{label}</p>
-        {hint && <p className="text-[8px] text-slate-400 font-bold uppercase mt-0.5">{hint}</p>}
-      </div>
-      <button
-        type="button"
-        onClick={() => onChange(!checked)}
-        className={`w-12 h-6 rounded-full relative transition-all ${checked ? 'bg-blue-600' : 'bg-slate-300'}`}
-      >
-        <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-sm transition-all ${checked ? 'right-1' : 'left-1'}`} />
-      </button>
-    </div>
-  );
-
-  const NumberField = ({ label, field, suffix = '' }) => (
-    <div className="space-y-2">
-      <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">{label}</label>
-      <div className="flex items-center gap-2 bg-slate-50 border border-slate-100 rounded-xl py-4 px-6">
-        {suffix === '₹' && <span className="text-xs font-black text-slate-400">₹</span>}
-        <input
-          type="number"
-          min="0"
-          value={formValues[field]}
-          onChange={(e) => updateField(field, e.target.value)}
-          className="w-full bg-transparent text-sm font-bold outline-none"
-        />
-        {suffix && suffix !== '₹' && <span className="text-xs font-black text-slate-400">{suffix}</span>}
-      </div>
-    </div>
-  );
+  const bind = (field) => ({ value: formValues[field], onChange: (v) => updateField(field, v) });
+  const current = SECTIONS.find((s) => s.id === activeSection) || SECTIONS[0];
+  const tiers = formValues.handlingFeeTiers;
+  const setTier = (i, patch) => updateField('handlingFeeTiers', tiers.map((t, j) => (j === i ? { ...t, ...patch } : t)));
+  const saveLabel = saved ? 'Settings Updated!' : 'Save Changes';
+  const saveColour = saved ? 'bg-green-500 text-white' : 'bg-blue-600 text-white shadow-blue-100';
+  const two = 'grid grid-cols-1 md:grid-cols-2 gap-6';
 
   return (
-    <div className="space-y-6 pb-20 animate-in fade-in duration-700">
+    <div className="space-y-6 pb-28 lg:pb-20 animate-in fade-in duration-700">
       <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-end">
         <div>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Platform Settings</h1>
@@ -233,10 +211,11 @@ const Settings = () => {
         <button
           onClick={handleSave}
           disabled={loading}
-          className={`flex items-center gap-2 px-8 py-3 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg disabled:opacity-50 ${saved ? 'bg-green-500 text-white' : 'bg-blue-600 text-white shadow-blue-100 hover:scale-105'}`}
+          data-testid="settings-save"
+          className={`hidden lg:flex items-center gap-2 px-8 py-3 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg disabled:opacity-50 hover:scale-105 ${saveColour}`}
         >
           {saved ? <CheckCircle2 size={16} /> : <Save size={16} />}
-          {saved ? 'Settings Updated!' : 'Save Changes'}
+          {saveLabel}
         </button>
       </div>
 
@@ -244,187 +223,220 @@ const Settings = () => {
         <div className="bg-red-50 border border-red-100 text-red-600 text-sm font-bold px-4 py-3 rounded-xl">{error}</div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-8">
-        <div className="lg:w-72 flex-shrink-0 space-y-2">
-          {sections.map((section) => (
+      <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
+        {/* Phone / tablet: a dropdown, so the chosen settings are visible right below it. */}
+        <label className="lg:hidden block">
+          <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block mb-1">Choose what to edit</span>
+          <select
+            value={activeSection}
+            onChange={(e) => setActiveSection(e.target.value)}
+            data-testid="settings-tab-select"
+            className="w-full h-12 bg-white border border-slate-200 rounded-xl px-4 text-sm font-bold text-slate-900 outline-none"
+          >
+            {SECTIONS.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+          </select>
+        </label>
+
+        <nav className="hidden lg:block lg:w-72 flex-shrink-0 space-y-2" aria-label="Settings sections">
+          {SECTIONS.map((section) => (
             <button
               key={section.id}
+              type="button"
+              aria-current={activeSection === section.id ? 'page' : undefined}
               onClick={() => setActiveSection(section.id)}
-              className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-[11px] font-semibold uppercase tracking-widest transition-all ${
+              className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-left text-[11px] font-semibold uppercase tracking-widest transition-all ${
                 activeSection === section.id
                   ? 'bg-blue-600 text-white shadow-lg shadow-blue-100'
                   : 'bg-white text-slate-400 hover:bg-slate-50 border border-transparent hover:border-slate-100'
               }`}
             >
-              <section.icon size={18} />
+              <section.icon size={18} className="flex-shrink-0" />
               {section.label}
-              {activeSection === section.id && <ChevronRight size={14} className="ml-auto opacity-50" />}
+              {activeSection === section.id && <ChevronRight size={14} className="ml-auto flex-shrink-0 opacity-50" />}
             </button>
           ))}
-        </div>
+        </nav>
 
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
-              className="bg-white rounded-3xl border border-slate-100 shadow-sm p-10 space-y-8"
+              className="space-y-4"
+              data-testid="settings-panel"
+              data-section={activeSection}
             >
+              <div className="px-1">
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">{current.label}</h2>
+                <p className="text-xs text-slate-500 mt-0.5">{current.about}</p>
+              </div>
+
               {activeSection === 'General' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Platform Name</label>
-                    <input type="text" value={formValues.platformName} onChange={(e) => updateField('platformName', e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Support Email</label>
-                    <input type="email" value={formValues.supportEmail} onChange={(e) => updateField('supportEmail', e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Helpline Number</label>
-                    <input type="text" value={formValues.helpline} onChange={(e) => updateField('helpline', e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Support WhatsApp Number</label>
-                    <input
+                <Group>
+                  <div className={two}>
+                    <TextField label="Platform Name" {...bind('platformName')} />
+                    <TextField label="Support Email" type="email" {...bind('supportEmail')} />
+                    <TextField label="Helpline Number" {...bind('helpline')} />
+                    <TextField
+                      label="Support WhatsApp Number"
                       type="tel"
                       inputMode="tel"
-                      value={formValues.supportWhatsapp}
-                      onChange={(e) => updateField('supportWhatsapp', e.target.value)}
                       placeholder="e.g. 919876500000"
                       data-testid="support-whatsapp-input"
-                      className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none"
+                      hint={'Customers chat with you on this number from "Need Help with this Order" and the footer. Write it with the country code (91 for India). Leave empty to hide the order-page button.'}
+                      {...bind('supportWhatsapp')}
                     />
-                    <p className="text-[11px] text-slate-400 font-semibold normal-case tracking-normal">
-                      Customers chat with you on this number from "Need Help with this Order" and the footer. Write it with the country code (91 for India). Leave empty to hide the order-page button.
-                    </p>
+                    <TextField label="GST Registration" {...bind('gst')} />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">GST Registration</label>
-                    <input type="text" value={formValues.gst} onChange={(e) => updateField('gst', e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none" />
-                  </div>
-                </div>
+                </Group>
               )}
 
-              {activeSection === 'Commerce' && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <NumberField label="Minimum Order Value" field="minOrderAmount" suffix="₹" />
-                  <NumberField label="Max Quick-Commerce Delivery Radius" field="maxDeliveryRadiusKm" suffix="km" />
-                  <NumberField label="Free Shipping Above" field="freeShippingThreshold" suffix="₹" />
-                  <NumberField label="Default Delivery Charge" field="defaultDeliveryCharge" suffix="₹" />
-                  <NumberField label="COD Handling Fee" field="codHandlingFee" suffix="₹" />
-                  <NumberField label="Express Delivery Surcharge" field="expressSurcharge" suffix="₹" />
-                  <div className="md:col-span-2">
-                    <Toggle
-                      label="Cash on Delivery (COD)"
-                      hint="Disable to hide COD at checkout"
-                      checked={formValues.codEnabled}
-                      onChange={(v) => updateField('codEnabled', v)}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {activeSection === 'Checkout' && (
-                <div className="space-y-8">
-                  <div>
-                    <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-widest mb-1">Handling fee</h3>
-                    <p className="text-xs text-slate-500 mb-4">Shown to customers as a crossed-out base fee with a discount that grows with the order value.</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <NumberField label="Base handling fee" field="handlingFee" suffix="₹" />
+              {activeSection === 'Fees' && (
+                <>
+                  <Group title="Handling fee" description="Shown to customers as a crossed-out base fee with a discount that grows with the order value.">
+                    <div className={two}>
+                      <NumberField label="Base handling fee" suffix="₹" {...bind('handlingFee')} />
                     </div>
                     <div className="mt-5 space-y-3">
-                      {formValues.handlingFeeTiers.map((tier, i) => (
+                      {tiers.map((tier, i) => (
                         <div key={i} className="flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-100 rounded-xl px-4 py-3">
                           <span className="text-[10px] font-black text-slate-400 uppercase">Orders from ₹</span>
                           <input
                             type="number" min="0" value={tier.minSubtotal}
                             aria-label={`Tier ${i + 1} minimum order value`}
-                            onChange={(e) => updateField('handlingFeeTiers', formValues.handlingFeeTiers.map((t, j) => (j === i ? { ...t, minSubtotal: e.target.value } : t)))}
+                            onChange={(e) => setTier(i, { minSubtotal: e.target.value })}
                             className="w-24 bg-white border border-slate-200 rounded-lg py-2 px-3 text-sm font-bold outline-none"
                           />
                           <span className="text-[10px] font-black text-slate-400 uppercase">get</span>
                           <input
                             type="number" min="0" max="100" value={tier.discountPercent}
                             aria-label={`Tier ${i + 1} discount percent`}
-                            onChange={(e) => updateField('handlingFeeTiers', formValues.handlingFeeTiers.map((t, j) => (j === i ? { ...t, discountPercent: e.target.value } : t)))}
+                            onChange={(e) => setTier(i, { discountPercent: e.target.value })}
                             className="w-20 bg-white border border-slate-200 rounded-lg py-2 px-3 text-sm font-bold outline-none"
                           />
                           <span className="text-[10px] font-black text-slate-400 uppercase">% off (100 = free)</span>
                           <button
                             type="button" aria-label={`Remove tier ${i + 1}`}
-                            onClick={() => updateField('handlingFeeTiers', formValues.handlingFeeTiers.filter((_, j) => j !== i))}
+                            onClick={() => updateField('handlingFeeTiers', tiers.filter((_, j) => j !== i))}
                             className="ml-auto p-2 text-rose-500 hover:bg-rose-50 rounded-lg"
                           ><Trash2 size={16} /></button>
                         </div>
                       ))}
                       <button
                         type="button"
-                        onClick={() => updateField('handlingFeeTiers', [...formValues.handlingFeeTiers, { minSubtotal: '', discountPercent: '' }])}
+                        onClick={() => updateField('handlingFeeTiers', [...tiers, { minSubtotal: '', discountPercent: '' }])}
                         className="flex items-center gap-2 text-xs font-black text-blue-600 uppercase tracking-wider"
                       ><Plus size={14} /> Add tier</button>
                     </div>
-                  </div>
+                  </Group>
 
-                  <div>
-                    <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-widest mb-1">Delivery fee</h3>
-                    <p className="text-xs text-slate-500 mb-4">Charged below the free-delivery value; shown crossed out once the customer qualifies.</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <NumberField label="Delivery fee" field="defaultDeliveryCharge" suffix="₹" />
-                      <NumberField label="Free delivery on orders above" field="freeShippingThreshold" suffix="₹" />
+                  <Group title="Delivery" description="The delivery fee is charged below the free-delivery value; it shows crossed out once the customer qualifies.">
+                    <div className={two}>
+                      <NumberField label="Delivery fee" suffix="₹" {...bind('defaultDeliveryCharge')} />
+                      <NumberField label="Free delivery on orders above" suffix="₹" {...bind('freeShippingThreshold')} />
+                      <NumberField label="Express delivery surcharge" suffix="₹" {...bind('expressSurcharge')} />
                     </div>
-                  </div>
+                  </Group>
 
-                  <CashbackSettings
-                    value={formValues.cashbackConfig}
-                    onChange={(v) => updateField('cashbackConfig', v)}
-                    walletEnabled={formValues.walletCheckoutEnabled}
-                    onWallet={(v) => updateField('walletCheckoutEnabled', v)}
-                    blockPincodes={formValues.blockUnserviceablePincodes}
-                    onBlockPincodes={(v) => updateField('blockUnserviceablePincodes', v)}
-                  />
+                  <Group title="Other charges on an order">
+                    <div className={two}>
+                      <NumberField label="Platform fee (per order)" suffix="₹" {...bind('platformFee')} />
+                      <NumberField label="Packaging fee (per order)" suffix="₹" {...bind('packagingFee')} />
+                      <NumberField label="COD handling fee" suffix="₹" {...bind('codHandlingFee')} />
+                    </div>
+                  </Group>
 
-                  <ShopHoursSettings value={formValues.shopHours} onChange={(v) => updateField('shopHours', v)} />
+                  <Group title="Minimum order">
+                    <div className={two}>
+                      <NumberField label="Minimum order value" suffix="₹" {...bind('minOrderAmount')} />
+                    </div>
+                  </Group>
 
+                  <Group title="Seller commission">
+                    <div className={two}>
+                      <NumberField label="Platform commission (%)" suffix="%" {...bind('commission')} />
+                    </div>
+                    <div className="mt-5 p-5 bg-slate-50 rounded-2xl border border-slate-100 flex items-start gap-4">
+                      <AlertCircle size={20} className="text-amber-500 flex-shrink-0" />
+                      <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                        Commission, platform fee, and packaging fee are snapshotted at order placement. Category-specific commission rules can be managed under Finance → Commission Policy.
+                      </p>
+                    </div>
+                  </Group>
+                </>
+              )}
+
+              {activeSection === 'Surge' && (
+                <Group>
                   <SurgeSettings
                     value={formValues.surgeConfig}
                     onChange={(v) => updateField('surgeConfig', v)}
                     fees={{
                       handlingFee: num(formValues.handlingFee, 0),
-                      handlingFeeTiers: formValues.handlingFeeTiers.map((t) => ({ minSubtotal: num(t.minSubtotal, 0), discountPercent: num(t.discountPercent, 0) })),
+                      handlingFeeTiers: tiers.map((t) => ({ minSubtotal: num(t.minSubtotal, 0), discountPercent: num(t.discountPercent, 0) })),
                       defaultDeliveryCharge: num(formValues.defaultDeliveryCharge, 0),
                       freeShippingThreshold: num(formValues.freeShippingThreshold, 0),
                       platformFee: num(formValues.platformFee, 0),
                       packagingFee: num(formValues.packagingFee, 0),
                     }}
                   />
+                </Group>
+              )}
 
-                  {formValues.cartRails && formValues.checkoutContent && (
-                    <CheckoutContentSettings
-                      rails={formValues.cartRails}
-                      content={formValues.checkoutContent}
-                      onRails={(v) => updateField('cartRails', v)}
-                      onContent={(v) => updateField('checkoutContent', v)}
-                    />
-                  )}
+              {activeSection === 'Cashback' && (
+                <Group>
+                  <CashbackSettings value={formValues.cashbackConfig} onChange={(v) => updateField('cashbackConfig', v)} />
+                </Group>
+              )}
 
-                  <div>
-                    <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-widest mb-1">Purchase limits (per customer)</h3>
-                    <p className="text-xs text-slate-500 mb-4">A product&apos;s own &quot;max order quantity&quot; can only tighten these. 0 means no limit.</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <NumberField label="Max quantity of one item" field="maxQuantityPerItem" />
-                      <NumberField label="Max different items in a cart" field="maxCartItems" />
+              {activeSection === 'Hours' && (
+                <Group>
+                  <ShopHoursSettings value={formValues.shopHours} onChange={(v) => updateField('shopHours', v)} />
+                </Group>
+              )}
+
+              {activeSection === 'CartPage' && (
+                formValues.cartRails && formValues.checkoutContent ? (
+                  <CheckoutContentSettings
+                    rails={formValues.cartRails}
+                    content={formValues.checkoutContent}
+                    onRails={(v) => updateField('cartRails', v)}
+                    onContent={(v) => updateField('checkoutContent', v)}
+                  />
+                ) : (
+                  <Group><p className="text-sm text-slate-500">{loading ? 'Loading…' : 'These settings could not be loaded. Refresh the page to try again.'}</p></Group>
+                )
+              )}
+
+              {activeSection === 'Rules' && (
+                <>
+                  <Group title="Purchase limits (per customer)" description={'A product\'s own "max order quantity" can only tighten these. 0 means no limit.'}>
+                    <div className={two}>
+                      <NumberField label="Max quantity of one item" {...bind('maxQuantityPerItem')} />
+                      <NumberField label="Max different items in a cart" {...bind('maxCartItems')} />
                     </div>
-                    <div className="space-y-2 mt-6">
-                      <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block">Message shown at the limit</label>
-                      <input type="text" maxLength={160} value={formValues.limitedQuantityMessage} onChange={(e) => updateField('limitedQuantityMessage', e.target.value)} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-6 text-sm font-bold outline-none" />
+                    <div className="mt-6">
+                      <TextField label="Message shown at the limit" maxLength={160} {...bind('limitedQuantityMessage')} />
                     </div>
-                  </div>
+                  </Group>
 
-                  <div>
-                    <h3 className="text-[11px] font-black text-slate-900 uppercase tracking-widest mb-4">Accounts &amp; packages</h3>
+                  <Group title="Delivery area">
+                    <div className="space-y-4">
+                      <Toggle
+                        label="Stop checkout when the courier does not deliver to the pincode"
+                        hint="Off: the order is accepted even when the courier says no."
+                        checked={formValues.blockUnserviceablePincodes}
+                        onChange={(v) => updateField('blockUnserviceablePincodes', v)}
+                      />
+                      <div className={two}>
+                        <NumberField label="Max quick-commerce delivery radius" suffix="km" {...bind('maxDeliveryRadiusKm')} />
+                      </div>
+                    </div>
+                  </Group>
+
+                  <Group title="Accounts & packages">
                     <div className="space-y-4">
                       <Toggle
                         label="Login required to shop"
@@ -432,74 +444,80 @@ const Settings = () => {
                         checked={formValues.loginRequired}
                         onChange={(v) => updateField('loginRequired', v)}
                       />
-                      <NumberField label="Default minimum value of a customised package (% of full price)" field="packageMinPricePercent" suffix="%" />
+                      <NumberField label="Default minimum value of a customised package (% of full price)" suffix="%" {...bind('packageMinPricePercent')} />
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {activeSection === 'Business' && (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <NumberField label="Platform Commission (%)" field="commission" suffix="%" />
-                    <NumberField label="Platform Fee (per order)" field="platformFee" suffix="₹" />
-                    <NumberField label="Packaging Fee (per order)" field="packagingFee" suffix="₹" />
-                  </div>
-                  <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100 flex items-start gap-4">
-                    <AlertCircle size={20} className="text-amber-500 mt-1" />
-                    <p className="text-xs text-slate-500 font-medium leading-relaxed">
-                      Commission, platform fee, and packaging fee are snapshotted at order placement. Category-specific commission rules can be managed under Finance → Commission Policy.
-                    </p>
-                  </div>
-                </div>
+                  </Group>
+                </>
               )}
 
               {activeSection === 'Payments' && (
-                <div className="space-y-6">
-                  <Toggle
-                    label="Razorpay Online Payments"
-                    hint="Toggle online payment availability (keys configured in backend .env)"
-                    checked={formValues.razorpayEnabled}
-                    onChange={(v) => updateField('razorpayEnabled', v)}
-                  />
-                  <div className="p-6 bg-amber-50 rounded-2xl border border-amber-100 flex items-start gap-4">
-                    <AlertCircle size={20} className="text-amber-600 mt-1" />
-                    <div>
-                      <p className="text-[10px] font-black text-amber-900 uppercase tracking-widest">Razorpay API Keys</p>
-                      <p className="text-xs text-amber-700 mt-2 leading-relaxed">
-                        Production Razorpay Key ID and Secret must be set in <code className="bg-white px-1 rounded">backend/.env</code> (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET). This toggle controls whether users see the online payment option.
-                      </p>
+                <>
+                  <Group title="Payment methods">
+                    <div className="space-y-4">
+                      <Toggle
+                        label="Razorpay Online Payments"
+                        hint="Toggle online payment availability (keys configured in backend .env)"
+                        checked={formValues.razorpayEnabled}
+                        onChange={(v) => updateField('razorpayEnabled', v)}
+                      />
+                      <Toggle
+                        label="Cash on Delivery (COD)"
+                        hint="Disable to hide COD at checkout"
+                        checked={formValues.codEnabled}
+                        onChange={(v) => updateField('codEnabled', v)}
+                      />
+                      <Toggle
+                        label="Pay with wallet balance at checkout"
+                        hint="Customers can spend their wallet balance on an order"
+                        checked={formValues.walletCheckoutEnabled}
+                        onChange={(v) => updateField('walletCheckoutEnabled', v)}
+                      />
                     </div>
-                  </div>
-                </div>
-              )}
+                    <div className="mt-5 p-5 bg-amber-50 rounded-2xl border border-amber-100 flex items-start gap-4">
+                      <AlertCircle size={20} className="text-amber-600 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-black text-amber-900 uppercase tracking-widest">Razorpay API Keys</p>
+                        <p className="text-xs text-amber-700 mt-2 leading-relaxed break-words">
+                          Production Razorpay Key ID and Secret must be set in <code className="bg-white px-1 rounded">backend/.env</code> (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET). This toggle controls whether users see the online payment option.
+                        </p>
+                      </div>
+                    </div>
+                  </Group>
 
-              {activeSection === 'Modes' && (
-                <div className="space-y-4">
-                  <Toggle
-                    label="Quick Commerce"
-                    hint="15–45 min delivery, nearby sellers & delivery partners"
-                    checked={formValues.quickCommerceEnabled}
-                    onChange={(v) => updateField('quickCommerceEnabled', v)}
-                  />
-                  <Toggle
-                    label="E-commerce (Pan-India)"
-                    hint="Standard shipping flow for all-India products"
-                    checked={formValues.ecommerceEnabled}
-                    onChange={(v) => updateField('ecommerceEnabled', v)}
-                  />
-                </div>
-              )}
-
-              {activeSection === 'Security' && (
-                <div className="py-12 text-center text-slate-400">
-                  <Lock size={40} className="mx-auto mb-4 opacity-30" />
-                  <p className="text-sm font-bold">Use Admin → Auth to change your password</p>
-                </div>
+                  <Group title="Shopping modes">
+                    <div className="space-y-4">
+                      <Toggle
+                        label="Quick Commerce"
+                        hint="15–45 min delivery, nearby sellers & delivery partners"
+                        checked={formValues.quickCommerceEnabled}
+                        onChange={(v) => updateField('quickCommerceEnabled', v)}
+                      />
+                      <Toggle
+                        label="E-commerce (Pan-India)"
+                        hint="Standard shipping flow for all-India products"
+                        checked={formValues.ecommerceEnabled}
+                        onChange={(v) => updateField('ecommerceEnabled', v)}
+                      />
+                    </div>
+                  </Group>
+                </>
               )}
             </motion.div>
           </AnimatePresence>
         </div>
+      </div>
+
+      {/* Phone / tablet: Save stays in reach however far the admin has scrolled. */}
+      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 p-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+        <button
+          onClick={handleSave}
+          disabled={loading}
+          data-testid="settings-save-mobile"
+          className={`w-full h-12 flex items-center justify-center gap-2 rounded-xl text-xs font-semibold uppercase tracking-widest disabled:opacity-50 ${saveColour}`}
+        >
+          {saved ? <CheckCircle2 size={16} /> : <Save size={16} />}
+          {saveLabel}
+        </button>
       </div>
     </div>
   );

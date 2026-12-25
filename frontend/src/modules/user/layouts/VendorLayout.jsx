@@ -379,6 +379,7 @@ const VendorLayout = () => {
       {!hideHeader && (
         <motion.header
           ref={mobileHeaderRef}
+          data-sticky-stack
           animate={{
             boxShadow: scrolled
               ? '0 2px 12px rgba(0,0,0,0.08)'

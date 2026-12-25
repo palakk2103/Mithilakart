@@ -2,7 +2,7 @@ import { buildListParams, listParamsKey } from '../utils/listQuery';
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import useVendorStore from '../../../store/useVendorStore';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Search as SearchIcon, Filter, ArrowLeft, LayoutGrid, List, Clock, Plane, ShoppingBag, Sparkles } from 'lucide-react';
+import { Search as SearchIcon, Filter, ArrowUpDown, ArrowLeft, LayoutGrid, List, Clock, Plane, ShoppingBag, Sparkles } from 'lucide-react';
 import ProductCard from '../components/common/ProductCard';
 import { motion, AnimatePresence } from 'framer-motion';
 import useInfiniteProducts from '../../../shared/hooks/useInfiniteProducts';
@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import ShopClosedCard from '../components/vendor/ShopClosedCard';
+import { StickyTools, ChipRow, Chip } from '../components/common/SortFilterBar';
 
 const MARKETPLACE_TAB_CONFIG = [
   {
@@ -282,7 +283,7 @@ const Search = () => {
       className={`min-h-screen ${currentTabConfig.pageBg} text-slate-800 pb-20 transition-colors duration-300`}
     >
       {/* Search Header with Integrated Tabs */}
-      <div className={`sticky top-0 z-40 ${currentTabConfig.headerBg} shadow-md transition-colors duration-300`}>
+      <div data-sticky-stack className={`sticky top-0 z-40 ${currentTabConfig.headerBg} shadow-md transition-colors duration-300`}>
         <div className="p-3 md:p-4 flex items-center gap-3">
           <button 
             onClick={() => navigate(-1)} 
@@ -371,74 +372,44 @@ const Search = () => {
            </div>
         </div>
 
-        {/* Sorting & Filter Controls */}
-        <div className="flex flex-col gap-2 mb-5">
-          {/* Sort row */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex-shrink-0">{t('auto.sort2')}</span>
-             {['Relevance', 'Price: Low-High', 'Price: High-Low', 'Top Rated'].map((tag) => (
-               <button 
-                 key={tag}
-                 onClick={() => setSortBy(tag)}
-                 className={`whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-xs border ${
-                   sortBy === tag
-                     ? `${currentTabConfig.headerBg} text-white border-transparent`
-                     : `bg-white text-slate-700 hover:border-slate-300 border-slate-200/80`
-                 }`}
-               >
-                  {tName(tag)}
-               </button>
-             ))}
-          </div>
+        {/* Sorting & Filter Controls: stay under the search header while results scroll. */}
+        <StickyTools
+          flow={TAB_TO_FLOW[activeTab]}
+          className="-mx-3 px-3 md:-mx-4 md:px-4 py-2 mb-4 space-y-1.5 bg-[color:var(--sf-wash)]"
+          resetKey={`${sortBy}|${filterPrice}|${filterRating}`}
+        >
+          <ChipRow icon={ArrowUpDown} label={t('common.sort')} flow={TAB_TO_FLOW[activeTab]} testId="sort-row">
+            {['Relevance', 'Price: Low-High', 'Price: High-Low', 'Top Rated'].map((tag) => (
+              <Chip key={tag} active={sortBy === tag} onClick={() => setSortBy(tag)}>{tName(tag)}</Chip>
+            ))}
+          </ChipRow>
 
-          {/* Filter row */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex-shrink-0 flex items-center gap-1">
-               <Filter size={10} /> {t('search.filter')}:
-             </span>
-             {[
-               { id: 'all', label: 'All Prices' },
-               { id: 'under500', label: '< ₹500' },
-               { id: '500-2000', label: '₹500 - ₹2,000' },
-               { id: '2000+', label: '> ₹2,000' },
-             ].map((f) => (
-               <button
-                 key={f.id}
-                 onClick={() => setFilterPrice(f.id)}
-                 className={`whitespace-nowrap px-2.5 py-0.5 rounded-full text-[9.5px] font-bold transition-all border ${
-                   filterPrice === f.id
-                     ? `${currentTabConfig.headerBg} text-white border-transparent shadow-xs`
-                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                 }`}
-               >
-                 {tName(f.label)}
-               </button>
-             ))}
-
-             <button
-               onClick={() => setFilterRating((prev) => (prev === 4 ? 0 : 4))}
-               className={`whitespace-nowrap px-2.5 py-0.5 rounded-full text-[9.5px] font-bold transition-all border flex items-center gap-0.5 ${
-                 filterRating === 4
-                   ? `${currentTabConfig.headerBg} text-white border-transparent shadow-xs`
-                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-               }`}
-             >
-               ★ {t('search.rated4')}
-             </button>
-
-             {(filterPrice !== 'all' || filterRating > 0) && (
-               <button
-                 onClick={() => {
-                   setFilterPrice('all');
-                   setFilterRating(0);
-                 }}
-                 className="text-[9.5px] font-bold text-red-600 hover:underline px-1.5 whitespace-nowrap"
-               >
-                 {t('auto.reset')}
-               </button>
-             )}
-          </div>
-        </div>
+          <ChipRow icon={Filter} label={t('auto.filters')} flow={TAB_TO_FLOW[activeTab]} testId="filter-row">
+            {[
+              { id: 'all', label: 'All Prices' },
+              { id: 'under500', label: '< ₹500' },
+              { id: '500-2000', label: '₹500 - ₹2,000' },
+              { id: '2000+', label: '> ₹2,000' },
+            ].map((f) => (
+              <Chip key={f.id} active={filterPrice === f.id} onClick={() => setFilterPrice(f.id)}>{tName(f.label)}</Chip>
+            ))}
+            <Chip active={filterRating === 4} onClick={() => setFilterRating((prev) => (prev === 4 ? 0 : 4))}>
+              ★ {t('search.rated4')}
+            </Chip>
+            {(filterPrice !== 'all' || filterRating > 0) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterPrice('all');
+                  setFilterRating(0);
+                }}
+                className="h-[34px] text-[12px] font-bold text-red-600 hover:underline px-2 whitespace-nowrap flex-shrink-0"
+              >
+                {t('auto.reset')}
+              </button>
+            )}
+          </ChipRow>
+        </StickyTools>
 
         {/* Loading Skeletons */}
         {loading && (

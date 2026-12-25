@@ -124,6 +124,7 @@ const DesktopHeader = React.forwardRef(({
   return (
     <div
       ref={ref}
+      data-sticky-stack
       className={`hidden md:block sticky top-0 z-50 text-white shadow-md transition-colors duration-300 border-b border-black/10 select-none ${headerBgClass}`}
     >
       {/* ── Hidden file input for camera / visual search ── */}

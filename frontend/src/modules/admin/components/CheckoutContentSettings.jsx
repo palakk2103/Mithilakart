@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, Plus, Trash2 } from 'lucide-react';
+import { Group } from './SettingsUi';
 
 const SOURCE_LABELS = {
   recently_viewed: 'Recently viewed (this device)',
@@ -18,7 +19,6 @@ const SOURCE_LABELS = {
 
 const label = 'text-[10px] font-semibold text-slate-400 uppercase tracking-widest block mb-1';
 const input = 'w-full bg-slate-50 border border-slate-100 rounded-xl py-2.5 px-3.5 text-sm font-bold outline-none';
-const h3 = 'text-[11px] font-black text-slate-900 uppercase tracking-widest mb-1';
 
 const Check = ({ checked, onChange, children }) => (
   <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -93,10 +93,8 @@ const CheckoutContentSettings = ({ rails, content, onRails, onContent }) => {
   const setContent = (key, patch) => onContent({ ...content, [key]: { ...content[key], ...patch } });
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h3 className={h3}>Cart page — product rails</h3>
-        <p className="text-xs text-slate-500 mb-4">Shown under the cart items for the customer&apos;s tab. A rail with nothing to show is skipped, and a product never appears twice.</p>
+    <div className="space-y-4">
+      <Group title="Cart page — product rails" description={"Shown under the cart items for the customer's tab. A rail with nothing to show is skipped, and a product never appears twice."}>
         <label className="flex items-center gap-2 text-xs font-bold text-slate-600 mb-3">Products per rail
           <input type="number" min="3" max="20" value={rails.itemsPerRail} onChange={(e) => onRails({ ...rails, itemsPerRail: e.target.value })} className="w-20 bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-sm font-bold" />
         </label>
@@ -110,10 +108,9 @@ const CheckoutContentSettings = ({ rails, content, onRails, onContent }) => {
             </div>
           ))}
         </div>
-      </div>
+      </Group>
 
-      <div>
-        <h3 className={h3}>Order summary cards</h3>
+      <Group title="Order summary cards">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[['deliveryHero', 'Delivery tip card'], ['vouchers', 'Vouchers & offers card']].map(([key, name]) => (
             <div key={key} className="bg-slate-50 border border-slate-100 rounded-xl p-3.5 space-y-2">
@@ -123,10 +120,9 @@ const CheckoutContentSettings = ({ rails, content, onRails, onContent }) => {
             </div>
           ))}
         </div>
-      </div>
+      </Group>
 
-      <div>
-        <h3 className={h3}>Return &amp; cancellation box</h3>
+      <Group title="Return & cancellation box">
         <input aria-label="Policy title" value={content.policyTitle} onChange={(e) => onContent({ ...content, policyTitle: e.target.value })} className={`${input} mb-3`} />
         <div className="space-y-2">
           {content.policyPoints.map((p, i) => (
@@ -138,21 +134,17 @@ const CheckoutContentSettings = ({ rails, content, onRails, onContent }) => {
           ))}
           <button type="button" onClick={() => onContent({ ...content, policyPoints: [...content.policyPoints, ''] })} className="flex items-center gap-2 text-xs font-black text-blue-600 uppercase tracking-wider"><Plus size={14} /> Add line</button>
         </div>
-      </div>
+      </Group>
 
-      <div>
-        <h3 className={h3}>Trust block</h3>
-        <p className="text-xs text-slate-500 mb-3">The stars appear only when you enter a rating — enter the real figure from your reviews.</p>
+      <Group title="Trust block" description={"The stars appear only when you enter a rating — enter the real figure from your reviews."}>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div><span className={label}>Heading</span><input value={content.trust.title} onChange={(e) => setContent('trust', { title: e.target.value })} className={input} /></div>
           <div><span className={label}>Average rating (0–5)</span><input type="number" min="0" max="5" step="0.1" value={content.trust.rating ?? ''} onChange={(e) => setContent('trust', { rating: e.target.value })} className={input} /></div>
           <div><span className={label}>Reviews label, e.g. 1L+ Reviews</span><input value={content.trust.reviewsLabel} onChange={(e) => setContent('trust', { reviewsLabel: e.target.value })} className={input} /></div>
         </div>
-      </div>
+      </Group>
 
-      <div>
-        <h3 className={h3}>Payment page — bank / app offers</h3>
-        <p className="text-xs text-slate-500 mb-3">Text only, for offers run by a bank or app. Your own cashback is set in the Cashback section.</p>
+      <Group title="Payment page — bank / app offers" description={"Text only, for offers run by a bank or app. Your own cashback is set in the Cashback tab."}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[['phonepe', 'PhonePe'], ['gpay', 'Google Pay'], ['paytm', 'Paytm'], ['upi', 'Other UPI Apps'], ['card', 'Card'], ['cod', 'Cash on Delivery']].map(([key, name]) => (
             <div key={key}>
@@ -161,7 +153,7 @@ const CheckoutContentSettings = ({ rails, content, onRails, onContent }) => {
             </div>
           ))}
         </div>
-      </div>
+      </Group>
     </div>
   );
 };

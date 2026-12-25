@@ -59,7 +59,7 @@ const RailProductsPage = () => {
 
   return (
     <div className={`min-h-screen pb-10 ${theme.primaryLightBg}`} data-testid="rail-products">
-      <header className={`sticky top-0 z-50 px-3 h-14 flex items-center gap-3 text-white shadow-sm ${theme.headerBg}`}>
+      <header data-sticky-stack className={`sticky top-0 z-50 px-3 h-14 flex items-center gap-3 text-white shadow-sm ${theme.headerBg}`}>
         <button type="button" aria-label="Back" onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-800 active:scale-95">
           <ArrowLeft size={19} strokeWidth={2.5} />
         </button>

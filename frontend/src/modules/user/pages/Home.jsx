@@ -396,6 +396,7 @@ const Home = () => {
     <div className="pb-2 bg-transparent text-primary-dark">
       {/* 1. TOP HORIZONTAL CATEGORY ROW (Sticky Header Categories on Scroll) */}
       <div
+        data-sticky-stack
         className="sticky top-[var(--mobile-header-height,170px)] md:top-[var(--desktop-header-height,57px)] z-40 pt-1 mb-2 transition-all duration-200"
         style={{ backgroundColor: TAB_BG }}
       >

@@ -7,6 +7,7 @@ import { getProductById, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapProductForCard } from '../utils/mappers';
 import useCartCount from '../../../shared/hooks/useCartCount';
 import { useTranslation } from 'react-i18next';
+import { ChipRow, Chip } from '../components/common/SortFilterBar';
 
 const ContinueShopping = () => {
   const { t } = useTranslation();
@@ -147,21 +148,11 @@ const ContinueShopping = () => {
                 </div>
 
                 {/* Filter Chips */}
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+                <ChipRow flow="mithilakart" testId="filter-row">
                   {filters.map((filter) => (
-                    <button
-                      key={filter}
-                      onClick={() => setActiveFilter(filter)}
-                      className={`whitespace-nowrap px-4 py-1.5 rounded-full text-[11px] font-black border transition-all ${
-                        activeFilter === filter
-                          ? 'bg-[color:var(--mk-primary,#6FAE4A)] border-[color:var(--mk-primary,#6FAE4A)] text-white shadow-xs'
-                          : 'bg-white border-slate-100 text-slate-650 shadow-2xs'
-                      }`}
-                    >
-                      {filter}
-                    </button>
+                    <Chip key={filter} active={activeFilter === filter} onClick={() => setActiveFilter(filter)}>{filter}</Chip>
                   ))}
-                </div>
+                </ChipRow>
 
                 <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-3 mt-3">
                   {sortedSimilarProducts.map((product) => renderProductCard(product, { compact: true }))}

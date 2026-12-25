@@ -25,8 +25,8 @@ const toLocal = (iso) => { if (!iso) return ''; const d = new Date(iso); return 
 const toIso = (v) => (v ? new Date(v).toISOString() : null);
 const toggle = (list, v) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Cashback rules, wallet at checkout and pincode blocking. Everything here is applied by the server. */
-const CashbackSettings = ({ value, onChange, walletEnabled, onWallet, blockPincodes, onBlockPincodes }) => {
+/** Cashback rules. Everything here is applied by the server. */
+const CashbackSettings = ({ value, onChange }) => {
   const c = { ...DEFAULT_CASHBACK, ...(value || {}) };
   const set = (patch) => onChange({ ...c, ...patch });
   const check = (text, checked, on, help) => (
@@ -47,7 +47,7 @@ const CashbackSettings = ({ value, onChange, walletEnabled, onWallet, blockPinco
       </div>
       {check('Cashback on', c.enabled, (v) => set({ enabled: v }))}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {[['instant', 'Off the bill now', 'The amount to pay is lower straight away.'], ['wallet', 'To wallet after delivery', 'Needs "Pay with wallet balance" below so customers can spend it.']].map(([id, t, h]) => (
+        {[['instant', 'Off the bill now', 'The amount to pay is lower straight away.'], ['wallet', 'To wallet after delivery', 'Turn on "Pay with wallet balance" in Payments & Modes so customers can spend it.']].map(([id, t, h]) => (
           <button key={id} type="button" aria-pressed={c.mode === id} onClick={() => set({ mode: id })} className={`text-left p-4 rounded-2xl border ${c.mode === id ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'}`}>
             <span className="block text-xs font-black text-slate-900">{t}</span><span className="block text-[11px] text-slate-500 mt-1">{h}</span>
           </button>
@@ -72,8 +72,6 @@ const CashbackSettings = ({ value, onChange, walletEnabled, onWallet, blockPinco
         <div><span className={label}>Link text</span><input aria-label="Cashback link text" maxLength={40} value={c.linkText} onChange={(e) => set({ linkText: e.target.value })} className={input} /></div>
       </div>
       <div><span className={label}>Extra terms in &quot;Know More&quot;</span><textarea aria-label="Cashback terms" rows={3} maxLength={1000} value={c.terms} onChange={(e) => set({ terms: e.target.value })} className={input} /></div>
-      {check('Pay with wallet balance at checkout', walletEnabled, onWallet)}
-      {check('Stop checkout when the courier does not deliver to the pincode', blockPincodes, onBlockPincodes, 'Off: the order is accepted even when the courier says no.')}
     </div>
   );
 };
