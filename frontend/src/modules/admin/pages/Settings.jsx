@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { settingsApi } from '../services/api';
 import {
   Globe, Save, CheckCircle2, ChevronRight, AlertCircle, CreditCard, Receipt, Plus, Trash2,
-  Zap, Gift, Clock, ShoppingCart, ClipboardList
+  Zap, Gift, Clock, ShoppingCart, ClipboardList, UserCog
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -11,6 +11,7 @@ import ShopHoursSettings, { DEFAULT_SHOP_HOURS, shopHoursForSave } from '../comp
 import SurgeSettings, { DEFAULT_SURGE, surgeForSave } from '../components/SurgeSettings';
 import CheckoutContentSettings, { railsForSave, contentForSave } from '../components/CheckoutContentSettings';
 import { Group, TextField, NumberField, Toggle } from '../components/SettingsUi';
+import AccountSettings from '../components/AccountSettings';
 
 // One tab per kind of setting, so each thing has a single obvious place.
 const SECTIONS = [
@@ -22,6 +23,7 @@ const SECTIONS = [
   { id: 'CartPage', icon: ShoppingCart, label: 'Cart & Checkout Page', about: 'What customers see on the cart, order summary and payment pages.' },
   { id: 'Rules', icon: ClipboardList, label: 'Order Rules', about: 'Quantity limits, login and delivery-area rules.' },
   { id: 'Payments', icon: CreditCard, label: 'Payments & Modes', about: 'Payment methods and the shopping modes that are switched on.' },
+  { id: 'Account', icon: UserCog, label: 'My Account', about: 'Your own name, login email and password.' },
 ];
 
 // Empty / invalid input falls back; a real 0 is kept.
@@ -200,6 +202,8 @@ const Settings = () => {
   const saveLabel = saved ? 'Settings Updated!' : 'Save Changes';
   const saveColour = saved ? 'bg-green-500 text-white' : 'bg-blue-600 text-white shadow-blue-100';
   const two = 'grid grid-cols-1 md:grid-cols-2 gap-6';
+  // My Account saves itself; the page's Save button is for platform settings only.
+  const isAccount = activeSection === 'Account';
 
   return (
     <div className="space-y-6 pb-28 lg:pb-20 animate-in fade-in duration-700">
@@ -208,18 +212,20 @@ const Settings = () => {
           <h1 className="text-2xl sm:text-3xl lg:text-4xl break-words font-semibold text-slate-900 tracking-tight font-montserrat uppercase">Platform Settings</h1>
           <p className="text-slate-500 font-medium mt-1 font-raleway">Single source of truth for fees, modes, and business rules.</p>
         </div>
-        <button
-          onClick={handleSave}
-          disabled={loading}
-          data-testid="settings-save"
-          className={`hidden lg:flex items-center gap-2 px-8 py-3 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg disabled:opacity-50 hover:scale-105 ${saveColour}`}
-        >
-          {saved ? <CheckCircle2 size={16} /> : <Save size={16} />}
-          {saveLabel}
-        </button>
+        {!isAccount && (
+          <button
+            onClick={handleSave}
+            disabled={loading}
+            data-testid="settings-save"
+            className={`hidden lg:flex items-center gap-2 px-8 py-3 rounded-xl text-xs font-semibold uppercase tracking-widest transition-all shadow-lg disabled:opacity-50 hover:scale-105 ${saveColour}`}
+          >
+            {saved ? <CheckCircle2 size={16} /> : <Save size={16} />}
+            {saveLabel}
+          </button>
+        )}
       </div>
 
-      {error && (
+      {error && !isAccount && (
         <div className="bg-red-50 border border-red-100 text-red-600 text-sm font-bold px-4 py-3 rounded-xl">{error}</div>
       )}
 
@@ -272,6 +278,8 @@ const Settings = () => {
                 <h2 className="text-lg font-black text-slate-900 tracking-tight">{current.label}</h2>
                 <p className="text-xs text-slate-500 mt-0.5">{current.about}</p>
               </div>
+
+              {isAccount && <AccountSettings />}
 
               {activeSection === 'General' && (
                 <Group>
@@ -508,7 +516,7 @@ const Settings = () => {
       </div>
 
       {/* Phone / tablet: Save stays in reach however far the admin has scrolled. */}
-      <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 p-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+      {!isAccount && <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 p-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
         <button
           onClick={handleSave}
           disabled={loading}
@@ -518,7 +526,7 @@ const Settings = () => {
           {saved ? <CheckCircle2 size={16} /> : <Save size={16} />}
           {saveLabel}
         </button>
-      </div>
+      </div>}
     </div>
   );
 };

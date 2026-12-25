@@ -1,6 +1,7 @@
 const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
 const { PasswordService } = require('../PasswordService');
+const { PORTALS } = require('../../constants/portals');
 
 class AdminPromotionService extends BaseService {
   constructor({
@@ -124,11 +125,18 @@ class AdminPromotionService extends BaseService {
 }
 
 class AdminSubAdminService extends BaseService {
-  constructor({ adminUserRepository, roleRepository, passwordService = new PasswordService() }) {
+  constructor({ adminUserRepository, roleRepository, passwordService = new PasswordService(), tokenService = null }) {
     super();
     this.adminUserRepository = adminUserRepository;
     this.roleRepository = roleRepository;
     this.passwordService = passwordService;
+    this.tokenService = tokenService;
+  }
+
+  async _assertEmailFree(email, ownId = null) {
+    const filter = ownId ? { email, _id: { $ne: ownId } } : { email };
+    // Deleted accounts keep their address too (the index is unique).
+    if (await this.adminUserRepository.exists(filter)) throw AppError.conflict('Admin email already exists');
   }
 
   _serialize(admin) {
@@ -160,8 +168,7 @@ class AdminSubAdminService extends BaseService {
     const role = await this.roleRepository.findById(data.roleId);
     if (!role) throw AppError.notFound('Role not found');
 
-    const existing = await this.adminUserRepository.findByEmail(data.email);
-    if (existing) throw AppError.conflict('Admin email already exists');
+    await this._assertEmailFree(data.email.toLowerCase());
 
     this.passwordService.validateStrength(data.password);
     const passwordHash = await this.passwordService.hash(data.password);
@@ -179,7 +186,7 @@ class AdminSubAdminService extends BaseService {
     return this._serialize(populated);
   }
 
-  async update(id, data) {
+  async update(id, data, actorId = null) {
     const admin = await this.adminUserRepository.findById(id);
     if (!admin || admin.deletedAt || admin.isSuperAdmin) {
       throw AppError.notFound('Sub-admin not found');
@@ -187,14 +194,34 @@ class AdminSubAdminService extends BaseService {
 
     const update = {};
     if (data.name !== undefined) update.name = data.name;
-    if (data.roleId !== undefined) update.roleId = data.roleId;
     if (data.status !== undefined) update.status = data.status;
+    if (data.roleId !== undefined) {
+      const role = await this.roleRepository.findById(data.roleId);
+      if (!role || role.deletedAt) throw AppError.notFound('Role not found');
+      update.roleId = data.roleId;
+    }
+
+    const email = data.email?.toLowerCase();
+    const newEmail = email && email !== admin.email ? email : null;
+    // Your own login is changed in My Account, which asks for the current password.
+    if (String(id) === String(actorId) && (newEmail || data.password)) {
+      throw AppError.validation('Change your own email or password in Settings → My Account');
+    }
+    if (newEmail) {
+      await this._assertEmailFree(newEmail, admin._id);
+      update.email = newEmail;
+    }
     if (data.password) {
       this.passwordService.validateStrength(data.password);
       update.passwordHash = await this.passwordService.hash(data.password);
+      update.passwordHistory = this.passwordService.buildUpdatedHistory(admin.passwordHash, admin.passwordHistory);
+      // A reset also lifts a lockout from earlier wrong attempts.
+      update.failedLoginAttempts = 0;
+      update.lockUntil = null;
     }
 
     await this.adminUserRepository.updateById(id, update);
+    if (data.password) await this.tokenService?.revokeAllSessions(id, PORTALS.ADMIN);
     const populated = await this.adminUserRepository.model.findById(id).populate('roleId').exec();
     return this._serialize(populated);
   }

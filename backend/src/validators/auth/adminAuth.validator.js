@@ -9,8 +9,15 @@ const adminLoginSchema = Joi.object({
 
 const adminChangePasswordSchema = Joi.object({
   currentPassword: Joi.string().required(),
-  newPassword: Joi.string().min(PASSWORD.MIN_LENGTH).required(),
+  newPassword: Joi.string().min(PASSWORD.ADMIN_MIN_LENGTH).required(),
 });
+
+// Settings -> My Account. The current password is demanded by the service when the email changes.
+const adminProfileSchema = Joi.object({
+  name: Joi.string().trim().min(2).max(80).optional(),
+  email: Joi.string().trim().lowercase().email().optional(),
+  currentPassword: Joi.string().optional().allow(''),
+}).or('name', 'email');
 
 const refreshTokenSchema = Joi.object({
   refreshToken: Joi.string().trim().required(),
@@ -24,6 +31,7 @@ const logoutSchema = Joi.object({
 module.exports = {
   adminLoginSchema,
   adminChangePasswordSchema,
+  adminProfileSchema,
   refreshTokenSchema,
   logoutSchema,
 };

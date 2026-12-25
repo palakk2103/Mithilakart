@@ -21,6 +21,8 @@ const JWT = {
 const PASSWORD = {
   BCRYPT_ROUNDS: 12,
   MIN_LENGTH: 6,
+  // New admin passwords (login still accepts older, shorter ones).
+  ADMIN_MIN_LENGTH: 8,
   MAX_FAILED_ATTEMPTS: 5,
   LOCKOUT_MINUTES: 15,
   HISTORY_COUNT: 5,

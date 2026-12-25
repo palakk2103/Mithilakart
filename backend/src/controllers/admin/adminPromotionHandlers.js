@@ -38,7 +38,7 @@ function createAdminPromotionHandlers(services) {
       return ApiResponse.paginated(res, result.items, { page: result.page, limit: result.limit, total: result.total });
     }),
     createSubAdmin: asyncHandler(async (req, res) => ApiResponse.created(res, await services.subAdmins.create(req.body))),
-    updateSubAdmin: asyncHandler(async (req, res) => ApiResponse.success(res, await services.subAdmins.update(req.params.id, req.body))),
+    updateSubAdmin: asyncHandler(async (req, res) => ApiResponse.success(res, await services.subAdmins.update(req.params.id, req.body, req.user.id))),
     deleteSubAdmin: asyncHandler(async (req, res) => ApiResponse.success(res, await services.subAdmins.remove(req.params.id))),
 
     listPayouts: asyncHandler(async (req, res) => {
