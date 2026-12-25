@@ -4,8 +4,6 @@ const { validateBody, validateParams, validateQuery } = require('../../middlewar
 const { objectIdSchema } = require('../../validators/common.validator');
 const { MARKETPLACE_TAB_VALUES } = require('../../constants/marketplace');
 const { profileUpdateSchema, addressSchema, paymentMethodSchema } = require('../../validators/user/user.validator');
-const User = require('../../models/User');
-const Product = require('../../models/Product');
 const { ApiResponse } = require('../../utils/ApiResponse');
 const { asyncHandler } = require('../../utils/asyncHandler');
 
@@ -31,6 +29,7 @@ function createUsersRoutes(controllers, middleware) {
     returnController,
     alreadyBoughtController,
     stockRequestService,
+    priceAlertService,
   } = controllers;
 
   router.get('/me', authCustomer, userProfileController.getMe);
@@ -94,36 +93,19 @@ function createUsersRoutes(controllers, middleware) {
     ApiResponse.success(res, await stockRequestService.cancel(req.user.id, req.params.productId))
   )));
 
-  // Price Drop Alerts (persisted per user; triggers In-App + Push + Email when price decreases).
-  router.get('/me/price-alerts', authCustomer, asyncHandler(async (req, res) => {
-    const user = await User.findById(req.user.userId).select('priceDropAlerts').lean();
-    const alerts = (user?.priceDropAlerts || []).map((a) => ({
-      productId: String(a.productId),
-      subscribedPrice: Number(a.subscribedPrice || 0),
-      createdAt: a.createdAt,
-    }));
-    return ApiResponse.success(res, { alerts });
-  }));
-
-  router.post('/me/price-alerts', authCustomer, validateBody(Joi.object({ productId: objectIdSchema.required() })), asyncHandler(async (req, res) => {
-    const { productId } = req.body;
-    const product = await Product.findById(productId).select('price').lean();
-    const currentPrice = Number(product?.price || 0);
-    await User.updateOne(
-      { _id: req.user.userId, 'priceDropAlerts.productId': { $ne: productId } },
-      { $push: { priceDropAlerts: { productId, subscribedPrice: currentPrice, createdAt: new Date() } } }
-    );
-    return ApiResponse.success(res, { subscribed: true, productId: String(productId), subscribedPrice: currentPrice });
-  }));
-
-  router.delete('/me/price-alerts/:productId', authCustomer, validateParams(Joi.object({ productId: objectIdSchema })), asyncHandler(async (req, res) => {
-    const { productId } = req.params;
-    await User.updateOne(
-      { _id: req.user.userId },
-      { $pull: { priceDropAlerts: { productId } } }
-    );
-    return ApiResponse.success(res, { subscribed: false, productId: String(productId) });
-  }));
+  // Price Drop Alerts (persisted per user; alerted when the price the shopper sees falls).
+  router.get('/me/price-alerts', authCustomer, asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await priceAlertService.list(req.user.id))
+  )));
+  router.post('/me/price-alerts', authCustomer, validateBody(Joi.object({
+    productId: objectIdSchema.required(),
+    marketplaceTab: Joi.string().valid(...MARKETPLACE_TAB_VALUES).allow(null, ''),
+  })), asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await priceAlertService.subscribe(req.user.id, req.body.productId, req.body.marketplaceTab || null))
+  )));
+  router.delete('/me/price-alerts/:productId', authCustomer, validateParams(Joi.object({ productId: objectIdSchema })), asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await priceAlertService.unsubscribe(req.user.id, req.params.productId))
+  )));
 
   return router;
 }

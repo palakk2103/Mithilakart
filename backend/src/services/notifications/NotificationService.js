@@ -43,62 +43,38 @@ class NotificationService extends BaseService {
     eventBus.subscribe('delivery.otp_created', (event) => {
       this.notifyCustomerDeliveryOtp(event.payload).catch(() => {});
     });
-
-    eventBus.subscribe('product.price_dropped', (event) => {
-      this.notifyPriceDrop(event.payload).catch(() => {});
-    });
   }
 
-  async notifyPriceDrop({ productId, title, oldPrice, newPrice }) {
-    const prev = Number(oldPrice || 0);
-    const next = Number(newPrice || 0);
-    if (!productId || !(prev > 0 && next > 0 && next < prev)) return { notified: 0 };
-
-    const User = require('../../models/User');
-    const subscribers = await User.find({
-      'priceDropAlerts.productId': productId,
-      deletedAt: null,
-    }).select('_id email notificationPreferences').lean();
-
-    const savings = Math.round((prev - next) * 100) / 100;
+  /** One price-drop alert to one subscriber (PriceAlertService decides who and when). */
+  async notifyPriceDrop({ userId, productId, title, oldPrice, newPrice }) {
+    const savings = Math.round((oldPrice - newPrice) * 100) / 100;
     const notifTitle = `Price Drop Alert: ${title || 'Product'}`;
-    const notifBody = `${title || 'A product in your cart'} dropped from ₹${prev} to ₹${next} (Save ₹${savings})!`;
+    const notifBody = `${title || 'A product you are watching'} dropped from ₹${oldPrice} to ₹${newPrice} (Save ₹${savings})!`;
 
-    let notified = 0;
-    for (const user of subscribers) {
-      const prefs = user.notificationPreferences || {};
-      await this.userNotificationRepository.create({
-        userId: user._id,
+    await this.userNotificationRepository.create({
+      userId,
+      title: notifTitle,
+      body: notifBody,
+      channel: 'in_app',
+      referenceType: 'product',
+      referenceId: productId,
+    });
+
+    const user = await this.userRepository.findById(userId);
+    const prefs = user?.notificationPreferences || {};
+    if (prefs.pushEnabled !== false) {
+      await this._sendPushToPortal({
+        userId,
+        portal: 'customer',
         title: notifTitle,
         body: notifBody,
-        channel: 'in_app',
-        referenceType: 'promotion',
-        referenceId: productId,
-      }).catch(() => {});
-
-      if (prefs.pushEnabled !== false) {
-        await this._sendPushToPortal({
-          userId: user._id,
-          portal: 'customer',
-          title: notifTitle,
-          body: notifBody,
-          data: { type: 'price_drop', productId: String(productId), oldPrice: String(prev), newPrice: String(next) },
-        }).catch(() => {});
-      }
-
-      if (prefs.emailEnabled !== false && user.email) {
-        await this.emailProvider.send({
-          email: user.email,
-          subject: notifTitle,
-          body: notifBody,
-        }).catch((err) => {
-          logger.warn({ err }, 'Price drop email send failed');
-        });
-      }
-      notified += 1;
+        data: { type: 'price_drop', productId: String(productId), oldPrice: String(oldPrice), newPrice: String(newPrice) },
+      }).catch((err) => logger.warn({ err }, 'Price drop push failed'));
     }
-
-    return { notified };
+    if (prefs.emailEnabled !== false && user?.email) {
+      await this.emailProvider.send({ email: user.email, subject: notifTitle, body: notifBody })
+        .catch((err) => logger.warn({ err }, 'Price drop email send failed'));
+    }
   }
 
   async enqueueOrderStatusNotification({ userId, orderId, status, orderNumber }) {

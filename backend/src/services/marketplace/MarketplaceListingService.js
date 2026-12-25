@@ -514,6 +514,18 @@ class MarketplaceListingService extends BaseService {
   }
 
   /**
+   * Moves the listings that were selling at the product's old price to the new one.
+   * A listing priced differently on purpose is left alone.
+   */
+  async followProductPrice(product, previousPrice) {
+    const res = await this.marketplaceListingRepository.model.updateMany(
+      { productId: product._id, deletedAt: null, price: previousPrice },
+      { $set: { price: product.price, mrp: product.mrp || product.price } }
+    );
+    return { modified: res.modifiedCount || 0 };
+  }
+
+  /**
    * Keeps a product's marketplace listings in step with the product's
    * moderation status. Approving a product only flipped Product.status, so the
    * listings seller-created products start with (pending / invisible) never

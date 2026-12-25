@@ -40,6 +40,8 @@ const userSchema = new mongoose.Schema(
       {
         productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
         subscribedPrice: { type: Number, default: 0 },
+        // The shop section they subscribed from: its price is the one watched.
+        marketplaceTab: { type: String, default: null },
         createdAt: { type: Date, default: Date.now },
       },
     ],

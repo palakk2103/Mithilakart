@@ -85,6 +85,7 @@ const { SellerReturnService } = require('../services/seller/SellerReturnService'
 const { SellerSettingsService } = require('../services/seller/SellerSettingsService');
 const { SellerNotificationService } = require('../services/seller/SellerNotificationService');
 const { InventoryService } = require('../services/inventory/InventoryService');
+const { PriceAlertService } = require('../services/notifications/PriceAlertService');
 const { StockRequestService } = require('../services/inventory/StockRequestService');
 const { StockRequestRepository } = require('../repositories/StockRequestRepository');
 const { CommissionService } = require('../services/earnings/CommissionService');
@@ -777,6 +778,13 @@ function buildContainer() {
     sellerNotificationRepository,
   });
 
+  const priceAlertService = new PriceAlertService({
+    userModel: require('../models/User'),
+    productRepository,
+    marketplaceListingRepository,
+    notificationService,
+  });
+
   const stockRequestService = new StockRequestService({
     stockRequestRepository,
     productRepository,
@@ -805,6 +813,7 @@ function buildContainer() {
     reports: adminReportService,
     notifications: notificationService,
     stockRequests: stockRequestService,
+    priceAlerts: priceAlertService,
     promotions: adminPromotionService,
     subAdmins: adminSubAdminService,
     // CR-002 — validating façade over the same settings store as `settings`.
@@ -986,6 +995,7 @@ function buildContainer() {
       sellerReturnService,
       inventoryService,
       stockRequestService,
+      priceAlertService,
       commissionService,
       earningsService,
       payoutService,
@@ -1105,6 +1115,7 @@ function buildContainer() {
         notificationController: customerNotificationController,
         returnController,
         stockRequestService,
+        priceAlertService,
       }, middleware),
       notifications: createNotificationsRoutes(customerNotificationController, middleware),
       support: createSupportRoutes(customerNotificationController, middleware),

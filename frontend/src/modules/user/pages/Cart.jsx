@@ -53,7 +53,6 @@ const tabOfFlow = (flow) => CART_TABS.find((c) => c.flow === flow)?.tab || 'mith
 const flowOfTab = (tab) => CART_TABS.find((c) => c.tab === tab)?.flow || 'mithilakart';
 
 const SAVED_CARTS_KEY = 'mk_saved_carts_v1';
-const PRICE_ALERTS_KEY = 'mk_price_drop_alerts_v1';
 
 const readJsonStore = (key, fallback = []) => {
   try {
@@ -97,7 +96,7 @@ const Cart = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null); // 'merge' | 'save_later' | 'move_all_wishlist' | 'clear' | 'coupon' | 'price_drop' | 'back_in_stock' | 'share' | 'help' | 'policy'
   const [savedCarts, setSavedCarts] = useState(() => readJsonStore(SAVED_CARTS_KEY));
-  const [priceDropIds, setPriceDropIds] = useState(() => readJsonStore(PRICE_ALERTS_KEY));
+  const [priceDropIds, setPriceDropIds] = useState([]);
 
   // Refs: the cartUpdated listener is registered once, so it must read live values, never a stale render.
   const cartItemsRef = useRef([]);
@@ -117,7 +116,6 @@ const Cart = () => {
       .then((res) => {
         const list = (res?.alerts || res?.data?.alerts || []).map((a) => String(a.productId)).filter(Boolean);
         setPriceDropIds(list);
-        localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(list));
       })
       .catch(() => {});
   }, []);
@@ -1204,16 +1202,15 @@ const Cart = () => {
             return;
           }
           const isSubscribing = !priceDropIds.includes(pid);
-          const next = isSubscribing ? [...priceDropIds, pid] : priceDropIds.filter((x) => x !== pid);
-          setPriceDropIds(next);
-          localStorage.setItem(PRICE_ALERTS_KEY, JSON.stringify(next));
-          if (checkAuth('customer')) {
-            try {
-              if (isSubscribing) await subscribePriceAlert(pid);
-              else await unsubscribePriceAlert(pid);
-            } catch { /* keep local fallback if offline */ }
+          try {
+            if (isSubscribing) await subscribePriceAlert(pid, item.marketplaceTab || activeCartTab);
+            else await unsubscribePriceAlert(pid);
+          } catch (err) {
+            toast.error(err?.message || 'Could not save your alert');
+            return;
           }
-          toast.success(isSubscribing ? 'Price drop alert on' : 'Alert unsubscribed');
+          setPriceDropIds((ids) => (isSubscribing ? [...ids, pid] : ids.filter((x) => x !== pid)));
+          toast.success(isSubscribing ? 'We will notify you when the price drops' : 'Alert unsubscribed');
         }}
       />
 

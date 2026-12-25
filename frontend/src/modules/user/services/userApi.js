@@ -87,8 +87,8 @@ export const markAllNotificationsRead = () => customerApi.patch('/notifications/
 
 export const getPriceAlerts = () => customerApi.get('/users/me/price-alerts');
 
-export const subscribePriceAlert = (productId) =>
-  customerApi.post('/users/me/price-alerts', { productId });
+export const subscribePriceAlert = (productId, marketplaceTab) =>
+  customerApi.post('/users/me/price-alerts', { productId, marketplaceTab: marketplaceTab || null });
 
 export const unsubscribePriceAlert = (productId) =>
   customerApi.delete(`/users/me/price-alerts/${productId}`);

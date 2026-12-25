@@ -37,6 +37,7 @@ async function startServer() {
     container.services.orderCreditsService.startCatchUp();
     // "Notify me": tells waiting customers once a sold-out product has stock again.
     container.services.stockRequestService.start();
+    container.services.priceAlertService.start();
   } catch (error) {
     logger.error({ err: error }, 'CR-002 fulfillment sweeper failed to start');
   }
@@ -88,6 +89,7 @@ async function shutdown(signal) {
     try {
       getContainer().services.fulfillmentSweeper.stop();
       getContainer().services.stockRequestService.stop();
+      getContainer().services.priceAlertService.stop();
     } catch (error) {
       logger.warn({ err: error }, 'CR-002 fulfillment sweeper stop skipped');
     }
