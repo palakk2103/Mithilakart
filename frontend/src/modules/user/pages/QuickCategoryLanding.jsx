@@ -13,6 +13,7 @@ import SurgeBanner from '../components/vendor/SurgeBanner';
 import RailCard, { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import LazySection from '../components/vendor/home/LazySection';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
+import { categorySectionPath } from '../utils/sectionLinks';
 
 /**
  * Category landing of the quick-commerce tabs:
@@ -163,7 +164,7 @@ const QuickCategoryLanding = () => {
                     </p>
                   )}
                 </div>
-                <button type="button" onClick={() => (block.ctaLink ? openLink(block.ctaLink) : openListing({ id: categoryId, name }))} className="min-h-[36px] text-[13px] font-bold flex items-center flex-shrink-0" style={{ color: theme.primaryHex }}>
+                <button type="button" data-testid="section-view-all" onClick={() => (block.ctaLink ? openLink(block.ctaLink) : navigate(categorySectionPath(tab, categoryId, block.id)))} className="min-h-[36px] text-[13px] font-bold flex items-center flex-shrink-0" style={{ color: theme.primaryHex }}>
                   {block.ctaText || 'View All'} <ChevronRight size={15} />
                 </button>
               </div>

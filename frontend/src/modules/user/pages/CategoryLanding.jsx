@@ -16,6 +16,7 @@ import LazySection from '../components/vendor/home/LazySection';
 import PackagePromo from '../components/vendor/PackagePromo';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
+import { categorySectionPath } from '../utils/sectionLinks';
 
 const CategoryProductsSection = lazy(() => import('../components/vendor/CategoryProductsSection'));
 
@@ -72,11 +73,9 @@ const ProductSection = ({ block, onProduct, onAdd, onCta }) => (
           </p>
         )}
       </div>
-      {block.ctaText && (
-        <button type="button" onClick={() => onCta(block)} className="text-[12px] text-[color:var(--ml-primary,#207C8A)] font-bold hover:underline flex items-center gap-0.5 flex-shrink-0">
-          {block.ctaText} <ChevronRight size={13} strokeWidth={2.5} />
-        </button>
-      )}
+      <button type="button" data-testid="section-view-all" onClick={() => onCta(block)} className="min-h-[32px] text-[12px] text-[color:var(--ml-primary,#207C8A)] font-bold hover:underline flex items-center gap-0.5 flex-shrink-0">
+        {block.ctaText || 'View All'} <ChevronRight size={13} strokeWidth={2.5} />
+      </button>
     </div>
 
     {block.imageUrl && (
@@ -298,6 +297,9 @@ const CategoryLanding = () => {
 
   const handleSectionCta = (block) => {
     if (block.ctaLink) return go(block.ctaLink);
+    // Admin sections have their own products page. The stand-in rows built here when the admin
+    // configured nothing (type "products") have none, so they open the whole category.
+    if (block.type === 'section') return navigate(categorySectionPath(activeTabKey, categoryId, block.id));
     if (!isMithilakRoute) {
       openCategoryExplorer(navigate, { flow: 'mithilakart', id: categoryId, name: landing?.category?.name });
       return;

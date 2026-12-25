@@ -458,7 +458,21 @@ const QuickShop = () => {
         <h2 className="text-[16px] font-black text-[#3F2A20] tracking-tight">
           {activeFlashSale?.title || t('common.flashDeals')}
         </h2>
-        <CountdownTimer endsAt={activeFlashSale?.endsAt} />
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <CountdownTimer endsAt={activeFlashSale?.endsAt} />
+          {!dealsLoading && flashDealsSource.length > 0 && (
+            <button
+              type="button"
+              data-testid="section-view-all-flashDeals"
+              onClick={() => navigate('/deals?section=best-offers', {
+                state: { section: 'best-offers', title: activeFlashSale?.title || t('common.flashDeals'), flow: isFreshGrocery ? 'freshgrocery' : 'quickshop', deals: flashDealsSource },
+              })}
+              className={`min-h-[32px] text-[12.5px] font-black cursor-pointer hover:underline ${isFreshGrocery ? 'text-[color:var(--fg-primary,#D9A21B)]' : 'text-[color:var(--qs-primary,#F26522)]'}`}
+            >
+              {t('auto.viewAll')}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Category slider directly above the Flash Deals product grid */}

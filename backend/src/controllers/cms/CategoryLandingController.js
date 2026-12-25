@@ -13,6 +13,12 @@ class CategoryLandingController extends BaseController {
     return ApiResponse.success(res, await this.service.getPublicLanding(req.params.categoryId, lang, req.query.tab || undefined));
   });
 
+  getPublicSection = asyncHandler(async (req, res) => {
+    const lang = req.language || req.query.lang || 'en';
+    const { categoryId, sectionId } = req.params;
+    return ApiResponse.success(res, await this.service.getPublicSectionProducts(categoryId, sectionId, lang, req.query.tab || undefined));
+  });
+
   getAdmin = asyncHandler(async (req, res) =>
     ApiResponse.success(res, await this.service.getAdminLanding(req.params.categoryId)));
 

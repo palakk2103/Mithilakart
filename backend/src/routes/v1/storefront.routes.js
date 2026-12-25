@@ -23,6 +23,15 @@ function createStorefrontRoutes(controller, categoryLandingController = null) {
       validateParams(Joi.object({ categoryId: objectIdSchema })),
       categoryLandingController.getPublic
     );
+    // "View All" of one landing section (saved section id, or a built-in "auto-*" one).
+    router.get(
+      '/category-landing/:categoryId/sections/:sectionId/products',
+      validateParams(Joi.object({
+        categoryId: objectIdSchema,
+        sectionId: Joi.string().pattern(/^([a-f0-9]{24}|auto-[a-z_]+)$/).required(),
+      })),
+      categoryLandingController.getPublicSection
+    );
   }
   router.get('/:flow/home', controller.getFlowHome);
 

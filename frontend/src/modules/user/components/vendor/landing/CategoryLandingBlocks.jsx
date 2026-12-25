@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import ScrollRow from '../home/ScrollRow';
 import PeekBannerCarousel from './PeekBannerCarousel';
 import useCategoryLanding from './useCategoryLanding';
+import { categorySectionPath } from '../../../utils/sectionLinks';
 import { getImageUrl, handleImageError } from '../../../../../shared/utils/imageUtils';
 
 /**
@@ -26,6 +27,9 @@ const CategoryLandingBlocks = ({ categoryId, tab, part, renderProduct, onNavigat
     else onNavigate(link);
   };
 
+  // A link set by the admin wins; otherwise "View All" opens the section's own products page.
+  const viewAll = (block) => (block.ctaLink ? go(block.ctaLink) : onNavigate(categorySectionPath(tab, categoryId, block.id)));
+
   return (
     <div className="space-y-5 mb-5" data-testid={`landing-blocks-${part}`}>
       {blocks.map((block) => {
@@ -42,11 +46,9 @@ const CategoryLandingBlocks = ({ categoryId, tab, part, renderProduct, onNavigat
                   <p className="text-[10.5px] font-extrabold tracking-wide uppercase mt-0.5 line-clamp-1" style={{ color: accent }}>{block.subtitle}</p>
                 )}
               </div>
-              {block.ctaText && (
-                <button type="button" onClick={() => go(block.ctaLink)} className="text-[12px] font-bold hover:underline flex items-center gap-0.5 flex-shrink-0" style={{ color: accent }}>
-                  {block.ctaText} <ChevronRight size={13} strokeWidth={2.5} />
-                </button>
-              )}
+              <button type="button" data-testid="section-view-all" onClick={() => viewAll(block)} className="min-h-[32px] text-[12px] font-bold hover:underline flex items-center gap-0.5 flex-shrink-0" style={{ color: accent }}>
+                {block.ctaText || 'View All'} <ChevronRight size={13} strokeWidth={2.5} />
+              </button>
             </div>
             {block.imageUrl && (
               <div

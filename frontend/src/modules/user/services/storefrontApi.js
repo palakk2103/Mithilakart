@@ -21,6 +21,10 @@ export const getStorefrontConfig = () => customerApi.get('/storefront/config');
 export const getCategoryLanding = (categoryId, tab) =>
   customerApi.get(`/storefront/category-landing/${categoryId}`, { params: tab ? { tab } : {} });
 
+/** Every product of one landing section, for its "View All" page. */
+export const getCategorySectionProducts = (categoryId, sectionId, tab) =>
+  customerApi.get(`/storefront/category-landing/${categoryId}/sections/${sectionId}/products`, { params: tab ? { tab } : {} });
+
 /** Banners for one category's listing page (Mithilak sidebar page); any category level. */
 export const getCategoryListingBanners = (categoryId) =>
   customerApi.get(`/storefront/category-banners/${categoryId}`);

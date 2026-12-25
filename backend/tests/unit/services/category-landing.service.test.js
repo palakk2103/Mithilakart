@@ -64,6 +64,47 @@ describe('CategoryLandingService (public)', () => {
     );
   });
 
+  it('View All lists every pick of a manual section, not only the ones shown in the row', async () => {
+    const { service, deps } = build();
+    const ids = ['p1', 'p2', 'p3', 'p4', 'p5'];
+    deps.sectionRepository.findForCategory.mockResolvedValue([
+      { _id: SEC_A, title: 'Top Picks', sectionType: 'manual', productIds: ids, productLimit: 2 },
+    ]);
+    deps.marketplaceListingService.listPublicByProductIds.mockImplementation(async (t, wanted) => wanted.map((productId) => ({ productId })));
+    const out = await service.getPublicSectionProducts(CAT, SEC_A, 'en', 'mithilak');
+    expect(out.section).toMatchObject({ id: SEC_A, title: 'Top Picks' });
+    expect(out.category.name).toBe('Fashion');
+    expect(out.products.map((p) => p.productId)).toEqual(ids);
+  });
+
+  it('View All of a dynamic section reads every page with the section sort', async () => {
+    const { service, deps } = build();
+    deps.marketplaceListingService.listPublicForTab.mockImplementation(async ({ page }) => ({
+      items: [{ productId: `p${page}` }],
+      meta: { hasMore: page < 3 },
+    }));
+    const out = await service.getPublicSectionProducts(CAT, SEC_A, 'en', 'mithilak');
+    expect(out.products.map((p) => p.productId)).toEqual(['p1', 'p2', 'p3']);
+    expect(deps.marketplaceListingService.listPublicForTab).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryId: CAT, sort: '-popularity', limit: 100 })
+    );
+  });
+
+  it('View All works for the built-in quick-shop sections and rejects unknown ones', async () => {
+    const { service, deps } = build();
+    deps.sectionRepository.findForCategory.mockResolvedValue([]);
+    const out = await service.getPublicSectionProducts(CAT, 'auto-new_arrivals', 'en', 'quick_shop');
+    expect(out.section.title).toBe('New Arrivals');
+    await expect(service.getPublicSectionProducts(CAT, 'auto-new_arrivals', 'en', 'mithilak')).rejects.toMatchObject({ statusCode: 404 });
+    await expect(service.getPublicSectionProducts(CAT, SEC_B, 'en', 'quick_shop')).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it('View All is closed when the admin switched the landing page off', async () => {
+    const { service, deps } = build();
+    deps.configRepository.findByCategory.mockResolvedValue({ enabled: false });
+    await expect(service.getPublicSectionProducts(CAT, SEC_A)).rejects.toMatchObject({ statusCode: 404 });
+  });
+
   it('honours saved block order and drops unknown keys', async () => {
     const { service, deps } = build();
     deps.configRepository.findByCategory.mockResolvedValue({ enabled: true, blockOrder: [`section:${SEC_A}`, 'ghost', 'banner'] });

@@ -26,6 +26,7 @@ const Checkout = lazyWithRetry(() => import('../pages/Checkout'));
 const OrderConfirmation = lazyWithRetry(() => import('../pages/OrderConfirmation'));
 const AllOffers = lazyWithRetry(() => import('../pages/AllOffers'));
 const SectionProducts = lazyWithRetry(() => import('../pages/SectionProducts'));
+const CategorySectionProducts = lazyWithRetry(() => import('../pages/CategorySectionProducts'));
 const RailProducts = lazyWithRetry(() => import('../pages/RailProducts'));
 const DealsPage = lazyWithRetry(() => import('../pages/DealsPage'));
 const Search = lazyWithRetry(() => import('../pages/Search'));
@@ -155,6 +156,10 @@ const MarketRoutes = () => {
         <Route path="/mithilak" element={<Mithilak />} />
         <Route path="/mithilak/c/:categoryId" element={<CategoryLanding />} />
         <Route path="/c/:categoryId" element={<CategoryLanding />} />
+        {/* "View All" of one category landing section, one path per tab. */}
+        {['/c', '/mithilak/c', '/quick-shop/c', '/fresh-grocery/c'].map((base) => (
+          <Route key={base} path={`${base}/:categoryId/section/:sectionId`} element={<CategorySectionProducts />} />
+        ))}
         {/* Purohit & Ritual Services (Mithilak tab only, frontend-only data) */}
         <Route path="/mithilak/puja" element={<PurohitServices />} />
         <Route path="/mithilak/puja/:ritualId" element={<PurohitRitual />} />

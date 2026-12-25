@@ -15,6 +15,9 @@ const LANDING_CACHE_TTL = 120; // short: scheduled banners/sections must flip on
 const landingCacheKey = (categoryId, lang, tab) => `cache:storefront:landing:${categoryId}:${tab}:${lang}`;
 const LANDING_CACHE_PATTERN = 'cache:storefront:landing:*';
 const FIXED_BLOCKS = ['banner', 'subcategories'];
+// "View All" of one section reads at most this many pages of products (100 each).
+const SECTION_VIEW_MAX_PAGES = 5;
+const SECTION_VIEW_PAGE_SIZE = 100;
 const BLOCK_KEY_PATTERN = /^(banner|subcategories|section:[a-f0-9]{24})$/;
 
 // Quick-commerce categories get these sections until the admin configures their own,
@@ -146,6 +149,65 @@ class CategoryLandingService extends BaseService {
     };
     await this.cacheService.set(cacheKey, payload, LANDING_CACHE_TTL);
     return payload;
+  }
+
+  /**
+   * "View All" of one landing section: every product the section stands for, not
+   * just the few shown in its row. A manual section lists all its picks; a dynamic
+   * one lists the whole category in the section's order (no de-duplication).
+   */
+  async getPublicSectionProducts(categoryId, sectionId, lang = 'en', tab = DEFAULT_TAB) {
+    assertObjectId(categoryId, 'category id');
+    if (!LANDING_TABS.includes(tab)) throw AppError.validation('Invalid tab');
+    const cacheKey = `${landingCacheKey(categoryId, lang, tab)}:section:${sectionId}`;
+    const cached = await this.cacheService.get(cacheKey);
+    if (cached) return cached;
+
+    const tree = await this.categoryService.listPublicTree(null, tab, lang);
+    const node = (tree || []).find((c) => String(c.id) === String(categoryId));
+    if (!node) throw AppError.notFound('Category not found');
+
+    const config = await this.configRepository.findByCategory(categoryId);
+    if (config && config.enabled === false) throw AppError.notFound('Section not found');
+
+    // Same list the landing renders from, so hidden / expired sections stay hidden.
+    const saved = await this.sectionRepository.findForCategory(categoryId, { activeOnly: true });
+    const sections = !saved.length && AUTO_SECTION_TABS.has(tab) ? AUTO_SECTIONS : saved;
+    const section = sections.find((s) => String(s._id) === String(sectionId));
+    if (!section) throw AppError.notFound('Section not found');
+
+    const payload = {
+      category: this._emptyPayload(node, true).category,
+      section: {
+        id: String(section._id),
+        sectionType: section.sectionType,
+        title: section.title,
+        titleMedia: normalizeHeadingMedia(section.titleMedia),
+        subtitle: section.subtitle || '',
+      },
+      products: await this._listAllSectionProducts(section, categoryId, tab),
+    };
+    await this.cacheService.set(cacheKey, payload, LANDING_CACHE_TTL);
+    return payload;
+  }
+
+  async _listAllSectionProducts(section, categoryId, tab) {
+    if (section.sectionType === 'manual') {
+      return this.marketplaceListingService.listPublicByProductIds(tab, (section.productIds || []).map(String));
+    }
+    const items = [];
+    for (let page = 1; page <= SECTION_VIEW_MAX_PAGES; page += 1) {
+      const result = await this.marketplaceListingService.listPublicForTab({
+        marketplaceTab: tab,
+        categoryId: String(categoryId),
+        page,
+        limit: SECTION_VIEW_PAGE_SIZE,
+        ...(DYNAMIC_QUERY[section.sectionType] || {}),
+      });
+      items.push(...(result.items || []));
+      if (!result.meta?.hasMore) break;
+    }
+    return items;
   }
 
   _emptyPayload(node, enabled) {
