@@ -3,6 +3,8 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CategoryBox from '../components/common/CategoryBox';
+import SubcategoryRow from '../components/common/SubcategoryRow';
+import { useSubcategoryLayout } from '../hooks/useSubcategoryLayout';
 import { getCategoryLanding, getHome, getBanners } from '../services/storefrontApi';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapMithilaCategoryCards, mapNavChips, mapProductForCard } from '../utils/mappers';
@@ -26,19 +28,26 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 // Packages under the Mithilak tiles sit in the same kind of box.
 const SECTION_BOX = 'rounded-[20px] border border-[color:var(--ml-primary,#207C8A)]/15 bg-[color-mix(in_srgb,var(--ml-primary,#207C8A)_8%,white)] p-3 md:p-4';
 
-const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, section }) => (
+const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, section }) => {
+  const layout = useSubcategoryLayout(section, 'grid');
+  return (
   <CategoryBox section={section} data-testid="landing-subcategories">
     <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">
       <HeadingWithMedia media={titleMedia} size="md">{title}</HeadingWithMedia>
     </h2>
-    <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1" data-testid="landing-subcategory-grid">
+    <SubcategoryRow
+      testId="landing-subcategory-grid"
+      layout={layout}
+      scrollClassName="items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1"
+      gridClassName="grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 gap-x-2 gap-y-3 pt-1"
+    >
       {items.map((item) => (
         <button
           type="button"
           key={item.id}
           data-testid="landing-subcategory"
           onClick={() => onSelect(item)}
-          className="min-w-0 flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none"
+          className={`${layout === 'grid' ? 'min-w-0' : 'flex-shrink-0 w-[72px] md:w-[88px]'} flex flex-col items-center cursor-pointer group active:scale-95 transition-transform outline-none`}
         >
           <div className={`w-full max-w-[88px] aspect-square rounded-[16px] overflow-hidden bg-[#FAF9F5] border border-[#EADCC9]/60 group-hover:border-[color:var(--ml-primary,#207C8A)]/40 group-hover:shadow-[0_6px_15px_rgba(32,124,138,0.08)] transition-all p-0.5`}>
             <img
@@ -55,9 +64,10 @@ const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, section 
           </span>
         </button>
       ))}
-    </div>
+    </SubcategoryRow>
   </CategoryBox>
-);
+  );
+};
 
 // ───────────────────────── Promotional product section ─────────────────────────
 const ProductSection = ({ block, onProduct, onAdd, onCta }) => (

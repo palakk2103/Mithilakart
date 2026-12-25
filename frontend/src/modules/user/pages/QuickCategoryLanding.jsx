@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import CategoryBox from '../components/common/CategoryBox';
+import SubcategoryRow from '../components/common/SubcategoryRow';
+import { useSubcategoryLayout } from '../hooks/useSubcategoryLayout';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
 import { getCategoryLanding } from '../services/storefrontApi';
@@ -31,6 +33,7 @@ const QuickCategoryLanding = () => {
   const isFresh = location.pathname.includes('/fresh-grocery');
   const base = isFresh ? '/fresh-grocery' : '/quick-shop';
   const tab = isFresh ? 'groceries_fresh' : 'quick_shop';
+  const subLayout = useSubcategoryLayout(isFresh ? 'freshgrocery' : 'quickshop', 'grid');
 
   const [landing, setLanding] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -137,16 +140,21 @@ const QuickCategoryLanding = () => {
                     {block.title || t('sidebar.shopByCategory')}
                   </HeadingWithMedia>
                 </h2>
-                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-2.5 gap-y-3.5">
+                <SubcategoryRow
+                  testId="landing-subcategory-grid"
+                  layout={subLayout}
+                  scrollClassName="items-start gap-2.5 pb-2 -mx-1 px-1"
+                  gridClassName="grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-x-2.5 gap-y-3.5"
+                >
                   {block.items.map((sub) => (
-                    <button key={sub.id} type="button" data-testid="landing-subcategory" onClick={() => openListing({ id: sub.id, name: sub.originalName || sub.name }, undefined, true)} className="min-w-0 flex flex-col items-center active:scale-95 transition-transform">
+                    <button key={sub.id} type="button" data-testid="landing-subcategory" onClick={() => openListing({ id: sub.id, name: sub.originalName || sub.name }, undefined, true)} className={`${subLayout === 'grid' ? 'min-w-0' : 'flex-shrink-0 w-[76px] md:w-[92px]'} flex flex-col items-center active:scale-95 transition-transform`}>
                       <span className="w-full aspect-square rounded-2xl overflow-hidden bg-white border border-slate-200/70 p-1">
                         <img src={getImageUrl(sub.imageUrl || sub.iconUrl)} alt="" loading="lazy" decoding="async" onError={handleImageError} className="w-full h-full object-cover rounded-xl" />
                       </span>
                       <span className="mt-1.5 w-full text-[12px] font-semibold text-slate-800 text-center leading-[1.2] line-clamp-2 min-h-[2.4em]">{sub.name}</span>
                     </button>
                   ))}
-                </div>
+                </SubcategoryRow>
               </CategoryBox>
             );
           }

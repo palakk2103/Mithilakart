@@ -2,7 +2,8 @@ import MithilaProductCard from '../common/MithilaProductCard';
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { ShoppingBag, X, ArrowUpDown, Filter, Layers, Check } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import ScrollRow from './home/ScrollRow';
+import SubcategoryRow from '../common/SubcategoryRow';
+import { useSubcategoryLayout } from '../../hooks/useSubcategoryLayout';
 import { getCategories, getCategoryProducts } from '../../services/catalogApi';
 import { findCategoryByName, extractList, mapProductForCard } from '../../utils/mappers';
 import { addProductToCart } from '../../utils/cartUtils';
@@ -75,6 +76,9 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   // The admin's own heading for the sub-category tiles (Category Landing).
   const landing = useCategoryLanding(landingCategoryId, getCurrentMarketplaceTab());
   const subBlock = landing?.blocks?.find((b) => b.type === 'subcategories');
+  const boxSection = TAB_SECTION[getCurrentMarketplaceTab()];
+  const subLayout = useSubcategoryLayout(boxSection, 'scroll');
+  const isSubGrid = subLayout === 'grid';
   const [selectedSubcategory, setSelectedSubcategory] = useState(urlSubcategory || null);
   const [subProducts, setSubProducts] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -705,7 +709,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
       {/* ── SECTION 1: Subcategories Horizontal Row (100% Dynamic & Clickable) ── */}
       {subcategoriesToDisplay.length > 0 && (
         <div className="mb-6">
-        <CategoryBox section={TAB_SECTION[getCurrentMarketplaceTab()]} as="div" data-testid="subcategory-box">
+        <CategoryBox section={boxSection} as="div" data-testid="subcategory-box">
           <div className="flex items-center justify-between gap-3 mb-3 px-1">
             <h3 className="min-w-0 text-[17px] md:text-[19px] font-bold text-[#3F2A20] leading-snug">
               <HeadingWithMedia media={subBlock?.titleMedia || null} size="md">{subBlock?.title || t('sidebar.shopByCategory')}</HeadingWithMedia>
@@ -722,15 +726,20 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           </div>
 
           {/* Keyed by category: each main category starts its row at "All Items", not where the last one was scrolled. */}
-          <ScrollRow key={`${selectedCategory}:${landingCategoryId}`} className="flex items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1">
+          <SubcategoryRow
+            key={`${selectedCategory}:${landingCategoryId}`}
+            layout={subLayout}
+            scrollClassName="items-start gap-3 md:gap-4 pb-2 pt-1 -mx-1 px-1"
+            gridClassName="grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-11 items-start gap-x-2 gap-y-3 pt-1"
+          >
             {/* "All" chip */}
             <button
               type="button"
               data-testid="subcategory-all"
               onClick={handleClearSubcategory}
-              className="flex-shrink-0 w-[72px] md:w-[88px] flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none"
+              className={`${isSubGrid ? 'min-w-0' : 'flex-shrink-0 w-[72px] md:w-[88px]'} flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none`}
             >
-              <div className={`w-[64px] h-[64px] md:w-[80px] md:h-[80px] rounded-[16px] flex items-center justify-center border-2 transition-colors ${
+              <div className={`w-full max-w-[64px] md:max-w-[80px] aspect-square rounded-[16px] flex items-center justify-center border-2 transition-colors ${
                 !selectedSubcategory ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] border-[#5E8A62] text-[#3E5A44]' : 'bg-[#FFF8EE] border-[#EADCC9] text-[#3E5A44]'
               }`}>
                 <Layers size={24} />
@@ -756,9 +765,9 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                     e.stopPropagation();
                     handleSubcategoryClick(sub);
                   }}
-                  className="flex-shrink-0 w-[72px] md:w-[88px] flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none"
+                  className={`${isSubGrid ? 'min-w-0' : 'flex-shrink-0 w-[72px] md:w-[88px]'} flex flex-col items-center cursor-pointer active:scale-95 transition-transform outline-none`}
                 >
-                  <div className={`relative w-[64px] h-[64px] md:w-[80px] md:h-[80px] rounded-[16px] overflow-hidden bg-white p-0.5 border-2 transition-colors ${
+                  <div className={`relative w-full max-w-[64px] md:max-w-[80px] aspect-square rounded-[16px] overflow-hidden bg-white p-0.5 border-2 transition-colors ${
                     isSelected ? 'border-[#5E8A62] shadow-[0_4px_12px_-6px_rgba(62,90,68,0.5)]' : 'border-[#EADCC9]/80'
                   }`}>
                     <img
@@ -778,7 +787,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                 </button>
               );
             })}
-          </ScrollRow>
+          </SubcategoryRow>
         </CategoryBox>
         </div>
       )}
@@ -810,13 +819,19 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
             )}
           </div>
 
-          <ScrollRow key={activeParentSub.id} className="flex items-stretch gap-2.5 sm:gap-3 pb-2 pt-1 -mx-0.5 px-0.5 snap-x">
+          <SubcategoryRow
+            key={activeParentSub.id}
+            testId="child-subcategory-items"
+            layout={subLayout}
+            scrollClassName="items-stretch gap-2.5 sm:gap-3 pb-2 pt-1 -mx-0.5 px-0.5 snap-x"
+            gridClassName="grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 items-stretch gap-2.5 pt-1"
+          >
             {/* "All [Parent]" tile */}
             <button
               type="button"
               onClick={() => handleSubcategoryClick(activeParentSub, { keepPosition: true })}
               aria-pressed={!activeChildSub}
-              className={`group snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px] flex flex-col items-center rounded-2xl p-2 pb-2.5 cursor-pointer transition-all duration-200 active:scale-95 border ${
+              className={`group ${isSubGrid ? 'min-w-0' : 'snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px]'} flex flex-col items-center rounded-2xl p-2 pb-2.5 cursor-pointer transition-all duration-200 active:scale-95 border ${
                 !activeChildSub
                   ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] border-[#5E8A62] ring-1 ring-[#5E8A62] shadow-[0_6px_16px_-8px_rgba(62,90,68,0.45)]'
                   : 'bg-white border-[#EFE6DA] shadow-[0_2px_10px_-4px_rgba(63,42,32,0.12)] hover:-translate-y-0.5 hover:shadow-[0_8px_18px_-8px_rgba(63,42,32,0.25)]'
@@ -857,7 +872,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                   type="button"
                   onClick={() => handleChildSubcategoryClick(child, activeParentSub)}
                   aria-pressed={!!isChildSelected}
-                  className={`group relative snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px] flex flex-col items-center rounded-2xl p-2 pb-2.5 cursor-pointer transition-all duration-200 active:scale-95 border ${
+                  className={`group relative ${isSubGrid ? 'min-w-0' : 'snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px]'} flex flex-col items-center rounded-2xl p-2 pb-2.5 cursor-pointer transition-all duration-200 active:scale-95 border ${
                     isChildSelected
                       ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] border-[#5E8A62] ring-1 ring-[#5E8A62] shadow-[0_6px_16px_-8px_rgba(62,90,68,0.45)]'
                       : 'bg-white border-[#EFE6DA] shadow-[0_2px_10px_-4px_rgba(63,42,32,0.12)] hover:-translate-y-0.5 hover:shadow-[0_8px_18px_-8px_rgba(63,42,32,0.25)]'
@@ -888,7 +903,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                 </button>
               );
             })}
-          </ScrollRow>
+          </SubcategoryRow>
         </div>
       )}
 

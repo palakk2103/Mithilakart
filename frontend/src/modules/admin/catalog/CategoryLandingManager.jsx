@@ -372,31 +372,21 @@ const CategoryLandingManager = () => {
             ))}
           </section>
 
-          {/* The MithilaKart category page draws no heading above its sub-categories; the other three tabs do. */}
-          {tab !== 'mithilakart' ? (
-            <SubcategoryHeadingField
-              key={`${categoryId}-${landing.subcategoriesTitle || ''}-${headingMediaKey(landing.subcategoriesTitleMedia)}`}
-              initial={landing.subcategoriesTitle || ''}
-              initialMedia={landing.subcategoriesTitleMedia || null}
-              onSave={async (value, media) => {
-                const { error } = await categoryLandingApi.updateConfig(categoryId, {
-                  subcategoriesTitle: value,
-                  subcategoriesTitleMedia: media,
-                });
-                if (error) return toast.error(error);
-                clearPublicCache();
-                toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading updated');
-                load(categoryId);
-              }}
-            />
-          ) : (
-            <section className="bg-white border border-slate-100 rounded-2xl p-4" data-testid="subcategory-heading-note">
-              <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Sub-category heading</h2>
-              <p className="text-[11px] text-slate-400 font-bold mt-1">
-                Not used on the MithilaKart category page, so there is nothing to set here. The heading above the sub-category tiles is available in the Mithilak, Quick Shop and Fresh & Groceries tabs.
-              </p>
-            </section>
-          )}
+          <SubcategoryHeadingField
+            key={`${categoryId}-${landing.subcategoriesTitle || ''}-${headingMediaKey(landing.subcategoriesTitleMedia)}`}
+            initial={landing.subcategoriesTitle || ''}
+            initialMedia={landing.subcategoriesTitleMedia || null}
+            onSave={async (value, media) => {
+              const { error } = await categoryLandingApi.updateConfig(categoryId, {
+                subcategoriesTitle: value,
+                subcategoriesTitleMedia: media,
+              });
+              if (error) return toast.error(error);
+              clearPublicCache();
+              toast.success(value ? 'Sub-category heading saved' : 'Sub-category heading updated');
+              load(categoryId);
+            }}
+          />
 
           {/* Banners now live in Banner Manager */}
           <section className="bg-white border border-slate-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3" data-testid="landing-banners-moved">

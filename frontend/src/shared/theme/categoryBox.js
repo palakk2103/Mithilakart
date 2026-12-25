@@ -2,7 +2,9 @@
  * Look of the "Shop by Category" box, per storefront section. The admin edits it in
  * Category Landing; same defaults and limits as backend/src/constants/categoryBox.js.
  */
-export const BOX_DEFAULTS = { enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0 };
+export const BOX_DEFAULTS = { enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0, layout: '' };
+// '' keeps each page's own design.
+export const BOX_LAYOUTS = ['', 'scroll', 'grid'];
 export const BOX_LIMITS = { radius: [0, 32], padding: [0, 32], margin: [0, 32] };
 
 /** Admin tab id (Category Landing) -> storefront section key. */
@@ -20,7 +22,11 @@ const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export const normalizeBox = (saved) => {
   const b = saved && typeof saved === 'object' ? saved : {};
-  const out = { enabled: b.enabled !== false, bgColor: HEX.test(b.bgColor || '') ? b.bgColor : '' };
+  const out = {
+    enabled: b.enabled !== false,
+    bgColor: HEX.test(b.bgColor || '') ? b.bgColor : '',
+    layout: BOX_LAYOUTS.includes(b.layout) ? b.layout : '',
+  };
   Object.entries(BOX_LIMITS).forEach(([key, [min, max]]) => {
     out[key] = typeof b[key] === 'number' && Number.isFinite(b[key]) ? Math.min(max, Math.max(min, Math.round(b[key]))) : BOX_DEFAULTS[key];
   });

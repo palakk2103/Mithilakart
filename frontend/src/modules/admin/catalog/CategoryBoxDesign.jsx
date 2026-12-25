@@ -11,7 +11,21 @@ const SIZE_FIELDS = [
   ['margin', 'Space outside (margin)'],
 ];
 
-/** Background, corners and spacing of the "Shop by Category" box for the tab picked above. */
+const LAYOUTS = [
+  ['', 'Default'],
+  ['scroll', 'Side scroll'],
+  ['grid', 'Same page (grid)'],
+];
+
+// What "Default" looks like on each tab; the preview follows it.
+const DEFAULT_LAYOUT_NOTE = {
+  mithilakart: 'Default on this tab: side scroll.',
+  mithilak: 'Default on this tab: grid on category pages.',
+  quickshop: 'Default on this tab: grid on category pages.',
+  freshgrocery: 'Default on this tab: grid on category pages.',
+};
+
+/** Look of the "Shop by Category" box and its tiles, for the tab picked above. */
 const CategoryBoxDesign = ({ tab }) => {
   const section = TAB_SECTION[tab];
   const [saved, setSaved] = useState(null); // every section, as last saved
@@ -50,16 +64,40 @@ const CategoryBoxDesign = ({ tab }) => {
   };
 
   const style = categoryBoxStyle(section, form);
+  const previewGrid = form.layout ? form.layout === 'grid' : section !== 'mithilakart';
 
   return (
     <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-4" data-testid="category-box-design">
       <div>
         <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Category box design</h2>
-        <p className="text-[11px] text-slate-400 font-bold">The box around the &quot;Shop by Category&quot; tiles. Applies to every category page of the tab selected above.</p>
+        <p className="text-[11px] text-slate-400 font-bold">The box around the &quot;Shop by Category&quot; tiles and how the sub-categories are shown. Applies to every category page of the tab selected above.</p>
       </div>
 
       <div className="grid md:grid-cols-2 gap-5">
         <div className="space-y-4">
+          <fieldset data-testid="category-box-layout">
+            <legend className="text-xs font-bold text-slate-600 mb-1.5">Show sub-categories as</legend>
+            <div className="flex flex-wrap gap-2">
+              {LAYOUTS.map(([value, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={form.layout === value}
+                  onClick={() => set({ layout: value })}
+                  data-testid={`category-box-layout-${value || 'default'}`}
+                  className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border-2 ${form.layout === value ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-500 border-slate-200'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] font-bold text-slate-400 mt-1.5">
+              {form.layout === 'scroll' && 'One row; customers swipe sideways to see the rest.'}
+              {form.layout === 'grid' && 'All sub-categories are visible on the page, row below row.'}
+              {!form.layout && DEFAULT_LAYOUT_NOTE[section]}
+            </p>
+          </fieldset>
+
           <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
             <input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} data-testid="category-box-enabled" />
             Show the box
@@ -87,8 +125,8 @@ const CategoryBoxDesign = ({ tab }) => {
           <div className="bg-white rounded-xl p-2">
             <div style={style} data-testid="category-box-preview">
               <p className="text-[15px] font-bold text-[#3F2A20] mb-2">Shop by Category</p>
-              <div className="grid grid-cols-4 gap-2">
-                {[0, 1, 2, 3].map((n) => <div key={n} className="aspect-square rounded-xl bg-white border border-slate-200" />)}
+              <div className={previewGrid ? 'grid grid-cols-4 gap-2' : 'flex gap-2 overflow-hidden'} data-testid="category-box-preview-tiles">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => <div key={n} className={`aspect-square rounded-xl bg-white border border-slate-200 ${previewGrid ? '' : 'w-[19%] shrink-0'}`} />)}
               </div>
             </div>
           </div>
@@ -100,7 +138,7 @@ const CategoryBoxDesign = ({ tab }) => {
           <RotateCcw size={13} /> Default
         </button>
         <button type="button" onClick={save} disabled={!dirty || saving} data-testid="category-box-save" className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 flex items-center gap-1.5">
-          {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save box design
+          {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save design
         </button>
       </div>
     </section>

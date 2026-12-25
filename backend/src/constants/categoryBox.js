@@ -1,17 +1,20 @@
 /**
  * Admin-set look of the "Shop by Category" box on a category page, one per storefront section.
  *
- * `categoryBox` platform setting: { <section>: { enabled, bgColor, radius, padding, margin } }
+ * `categoryBox` platform setting: { <section>: { enabled, bgColor, radius, padding, margin, layout } }
  * for the four sections
  *   mithilakart · mithilak · quickshop · freshgrocery
  * An empty bgColor means "a light tint of that section's theme colour". Switched off = no box,
  * the heading and tiles sit straight on the page.
+ * `layout` is how the sub-category tiles are shown: 'scroll' (one row, swipe sideways), 'grid'
+ * (all of them on the page) or '' (each page keeps its own design).
  */
 const BOX_SECTIONS = ['mithilakart', 'mithilak', 'quickshop', 'freshgrocery'];
 const COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 // Pixels.
 const BOX_LIMITS = { radius: [0, 32], padding: [0, 32], margin: [0, 32] };
-const BOX_DEFAULTS = { enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0 };
+const BOX_LAYOUTS = ['', 'scroll', 'grid'];
+const BOX_DEFAULTS = { enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0, layout: '' };
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -26,6 +29,7 @@ function normalizeCategoryBox(saved) {
     const box = {
       enabled: b.enabled !== false,
       bgColor: typeof b.bgColor === 'string' && COLOR_RE.test(b.bgColor) ? b.bgColor : '',
+      layout: BOX_LAYOUTS.includes(b.layout) ? b.layout : '',
     };
     Object.entries(BOX_LIMITS).forEach(([key, [min, max]]) => {
       const v = b[key];
@@ -36,4 +40,4 @@ function normalizeCategoryBox(saved) {
   return out;
 }
 
-module.exports = { BOX_SECTIONS, COLOR_RE, BOX_LIMITS, BOX_DEFAULTS, DEFAULT_CATEGORY_BOX, normalizeCategoryBox };
+module.exports = { BOX_SECTIONS, COLOR_RE, BOX_LIMITS, BOX_LAYOUTS, BOX_DEFAULTS, DEFAULT_CATEGORY_BOX, normalizeCategoryBox };
