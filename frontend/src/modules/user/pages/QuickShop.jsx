@@ -586,7 +586,7 @@ const QuickShop = () => {
   };
 
   const chipsRow = tabChips.length > 0 ? (
-    <div data-testid="tab-chips" data-flow={marketplaceTab}>
+    <div className="contents" data-testid="tab-chips" data-flow={marketplaceTab}>
       <MithilaHeaderChips chips={tabChips} onSelect={handleChipSelect} themeVar={chipAccent} />
     </div>
   ) : null;

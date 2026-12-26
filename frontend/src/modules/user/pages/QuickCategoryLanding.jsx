@@ -16,6 +16,9 @@ import RailCard, { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import LazySection from '../components/vendor/home/LazySection';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { categorySectionPath } from '../utils/sectionLinks';
+import { MithilaHeaderChips } from '../components/common/FolderTabChips';
+import { useTabChips } from '../utils/useTabChips';
+import { openCategoryExplorer, openQuickCategory, resolveChipCategory } from '../utils/categoryLandingNav';
 
 /**
  * Category landing of the quick-commerce tabs:
@@ -33,12 +36,15 @@ const QuickCategoryLanding = () => {
   const isFresh = location.pathname.includes('/fresh-grocery');
   const base = isFresh ? '/fresh-grocery' : '/quick-shop';
   const tab = isFresh ? 'groceries_fresh' : 'quick_shop';
-  const subLayout = useSubcategoryLayout(isFresh ? 'freshgrocery' : 'quickshop', 'grid');
+  const flow = isFresh ? 'freshgrocery' : 'quickshop';
+  const chipAccent = isFresh ? 'var(--fg-primary,#D9A21B)' : 'var(--qs-primary,#F26522)';
+  const tabChips = useTabChips(isFresh ? 'fresh_grocery' : 'quick_shop');
+  const subLayout = useSubcategoryLayout(flow, 'grid');
 
   const [landing, setLanding] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [attempt, setAttempt] = useState(0);
-  const [headerCats, setHeaderCats] = useState([]);
+  const [tabCats, setTabCats] = useState([]); // main categories, to match a chip that is not linked by id
   const name = landing?.category?.name || location.state?.category || '';
 
   useEffect(() => {
@@ -47,7 +53,7 @@ const QuickCategoryLanding = () => {
       .then((res) => {
         if (cancelled) return;
         const list = Array.isArray(res) ? res : res?.items || res?.data || [];
-        setHeaderCats(list.filter((c) => !c.parentId));
+        setTabCats(list.filter((c) => !c.parentId).map((c) => ({ id: String(c.id || c._id), name: c.originalName || c.name })));
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -83,32 +89,26 @@ const QuickCategoryLanding = () => {
   };
   const openProduct = (item) => navigate('/product-detail', { state: { productId: item.productId, listingId: item.listingId, product: item } });
 
+  const isChipActive = (chip) => String(resolveChipCategory(chip, tabCats)?.id) === String(categoryId);
+  // Same rules as the chips on the tab's home page; the chip of the open category does nothing.
+  const handleChipSelect = (chip) => {
+    const key = String(chip?.rawLabel || chip?.label || '').trim().toLowerCase();
+    if (key === 'you buy' || key === 'home') { navigate(base); return; }
+    const target = resolveChipCategory(chip, tabCats);
+    if (!target?.id) { openCategoryExplorer(navigate, { flow, id: null, name: chip?.rawLabel || chip?.label }); return; }
+    if (String(target.id) !== String(categoryId)) openQuickCategory(navigate, { flow, id: target.id, name: target.name });
+  };
+
   return (
     <div className="pb-28" data-testid="quick-category-landing">
+      {/* The tab's header chips stay on the category page, like Mithilak. "contents" keeps the row sticky. */}
+      <div className="contents" style={{ '--ml-primary': chipAccent }}>
+        <MithilaHeaderChips chips={tabChips} onSelect={handleChipSelect} isChipActive={isChipActive} themeVar={chipAccent} />
+      </div>
       <div className="px-4 pt-2 flex items-center gap-2">
         <button type="button" aria-label="Back" onClick={() => navigate(-1)} className="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-slate-800 active:scale-95"><ArrowLeft size={21} /></button>
         <h1 className="text-[18px] font-bold text-slate-900 truncate">{name}</h1>
       </div>
-      {headerCats.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 pt-2 pb-1">
-          {headerCats.map((c) => {
-            const cid = String(c.id || c._id);
-            const active = cid === String(categoryId);
-            return (
-              <button
-                key={cid}
-                type="button"
-                onClick={() => navigate(`${base}/c/${cid}`, { state: { category: c.name, categoryId: cid } })}
-                className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold border transition-colors ${active ? 'text-white border-transparent' : 'bg-white text-slate-700 border-slate-200'}`}
-                style={active ? { background: theme.primaryHex } : undefined}
-              >
-                {c.imageUrl && <img src={getImageUrl(c.imageUrl)} alt="" className="w-5 h-5 rounded-full object-cover" onError={handleImageError} />}
-                <span>{c.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
       <SurgeBanner marketplaceTab={tab} />
 
       <div className="px-4 pt-3 flex flex-col gap-6 max-w-[1400px] mx-auto">
