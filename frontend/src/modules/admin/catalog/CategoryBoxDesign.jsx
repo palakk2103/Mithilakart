@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Loader2, Save, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { settingsApi } from '../services/api';
@@ -10,20 +11,6 @@ const SIZE_FIELDS = [
   ['padding', 'Space inside (padding)'],
   ['margin', 'Space outside (margin)'],
 ];
-
-const LAYOUTS = [
-  ['', 'Default'],
-  ['scroll', 'Side scroll'],
-  ['grid', 'Same page (grid)'],
-];
-
-// What "Default" looks like on each tab; the preview follows it.
-const DEFAULT_LAYOUT_NOTE = {
-  mithilakart: 'Default on this tab: side scroll.',
-  mithilak: 'Default on this tab: grid on category pages.',
-  quickshop: 'Default on this tab: grid on category pages.',
-  freshgrocery: 'Default on this tab: grid on category pages.',
-};
 
 /** Look of the "Shop by Category" box and its tiles, for the tab picked above. */
 const CategoryBoxDesign = ({ tab }) => {
@@ -70,34 +57,11 @@ const CategoryBoxDesign = ({ tab }) => {
     <section className="bg-white border border-slate-100 rounded-2xl p-4 space-y-4" data-testid="category-box-design">
       <div>
         <h2 className="font-black text-sm uppercase tracking-widest text-slate-700">Category box design</h2>
-        <p className="text-[11px] text-slate-400 font-bold">The box around the &quot;Shop by Category&quot; tiles and how the sub-categories are shown. Applies to every category page of the tab selected above.</p>
+        <p className="text-[11px] text-slate-400 font-bold">The box around the &quot;Shop by Category&quot; tiles. Applies to every category page of the tab selected above. Side scroll or same page is set in <Link to="/admin/storefront/category-layout" className="text-blue-600 underline">Sub-category Layout</Link>.</p>
       </div>
 
       <div className="grid md:grid-cols-2 gap-5">
         <div className="space-y-4">
-          <fieldset data-testid="category-box-layout">
-            <legend className="text-xs font-bold text-slate-600 mb-1.5">Show sub-categories as</legend>
-            <div className="flex flex-wrap gap-2">
-              {LAYOUTS.map(([value, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={form.layout === value}
-                  onClick={() => set({ layout: value })}
-                  data-testid={`category-box-layout-${value || 'default'}`}
-                  className={`px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border-2 ${form.layout === value ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-500 border-slate-200'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="text-[11px] font-bold text-slate-400 mt-1.5">
-              {form.layout === 'scroll' && 'One row; customers swipe sideways to see the rest.'}
-              {form.layout === 'grid' && 'All sub-categories are visible on the page, row below row.'}
-              {!form.layout && DEFAULT_LAYOUT_NOTE[section]}
-            </p>
-          </fieldset>
-
           <label className="flex items-center gap-2 text-sm font-bold text-slate-700">
             <input type="checkbox" checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} data-testid="category-box-enabled" />
             Show the box
@@ -134,7 +98,7 @@ const CategoryBoxDesign = ({ tab }) => {
       </div>
 
       <div className="flex gap-2 justify-end">
-        <button type="button" onClick={() => set({ ...BOX_DEFAULTS })} data-testid="category-box-reset" className="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 border border-slate-200 flex items-center gap-1.5">
+        <button type="button" onClick={() => set({ ...BOX_DEFAULTS, layout: form.layout, childLayout: form.childLayout })} data-testid="category-box-reset" className="px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-500 border border-slate-200 flex items-center gap-1.5">
           <RotateCcw size={13} /> Default
         </button>
         <button type="button" onClick={save} disabled={!dirty || saving} data-testid="category-box-save" className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40 flex items-center gap-1.5">

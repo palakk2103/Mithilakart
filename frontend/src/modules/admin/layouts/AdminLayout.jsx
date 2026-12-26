@@ -100,6 +100,7 @@ const AdminLayout = () => {
         { name: 'Bulk Category Import', path: '/admin/categories/bulk-import', icon: <Upload size={18} /> },
         { name: 'Category Chips', path: '/admin/storefront/chips', icon: <LayoutGrid size={18} /> },
         { name: 'Category Landing', path: '/admin/storefront/category-landing', icon: <Layout size={18} /> },
+        { name: 'Sub-category Layout', path: '/admin/storefront/category-layout', icon: <LayoutGrid size={18} /> },
         { name: 'Banner Manager', path: '/admin/storefront/banners', icon: <Image size={18} /> },
       ]
     },

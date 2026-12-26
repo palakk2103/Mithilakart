@@ -7,18 +7,18 @@ describe('category box design setting', () => {
   it('gives every section the default look when nothing is saved', () => {
     expect(normalizeCategoryBox(undefined)).toEqual(DEFAULT_CATEGORY_BOX);
     expect(Object.keys(DEFAULT_CATEGORY_BOX)).toEqual(['mithilakart', 'mithilak', 'quickshop', 'freshgrocery']);
-    expect(DEFAULT_CATEGORY_BOX.mithilak).toEqual({ enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0, layout: '' });
+    expect(DEFAULT_CATEGORY_BOX.mithilak).toEqual({ enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0, layout: '', childLayout: '' });
   });
 
   it('keeps each section separate', () => {
-    const out = normalizeCategoryBox({ quickshop: { enabled: false, bgColor: '#FFF8EE', radius: 8, padding: 20, margin: 6, layout: 'scroll' } });
-    expect(out.quickshop).toEqual({ enabled: false, bgColor: '#FFF8EE', radius: 8, padding: 20, margin: 6, layout: 'scroll' });
+    const out = normalizeCategoryBox({ quickshop: { enabled: false, bgColor: '#FFF8EE', radius: 8, padding: 20, margin: 6, layout: 'scroll', childLayout: 'grid' } });
+    expect(out.quickshop).toEqual({ enabled: false, bgColor: '#FFF8EE', radius: 8, padding: 20, margin: 6, layout: 'scroll', childLayout: 'grid' });
     expect(out.freshgrocery).toEqual(DEFAULT_CATEGORY_BOX.freshgrocery);
   });
 
   it('never passes an unsafe stored value to customers', () => {
-    const out = normalizeCategoryBox({ mithilak: { bgColor: 'url(javascript:1)', radius: 900, padding: -4, margin: 'big', layout: 'carousel' } });
-    expect(out.mithilak).toEqual({ enabled: true, bgColor: '', radius: 32, padding: 0, margin: 0, layout: '' });
+    const out = normalizeCategoryBox({ mithilak: { bgColor: 'url(javascript:1)', radius: 900, padding: -4, margin: 'big', layout: 'carousel', childLayout: 'carousel' } });
+    expect(out.mithilak).toEqual({ enabled: true, bgColor: '', radius: 32, padding: 0, margin: 0, layout: '', childLayout: '' });
   });
 
   it('accepts a valid save and rejects a bad one', () => {
@@ -29,6 +29,8 @@ describe('category box design setting', () => {
     expect(validate({ mithilak: { shadow: 1 } })).toThrow(/unknown field/);
     expect(validate({ mithilak: { layout: 'grid' } })).not.toThrow();
     expect(validate({ mithilak: { layout: 'carousel' } })).toThrow(/layout/);
+    expect(validate({ mithilakart: { childLayout: 'grid' } })).not.toThrow();
+    expect(validate({ mithilakart: { childLayout: 'carousel' } })).toThrow(/childLayout/);
   });
 });
 
@@ -53,7 +55,7 @@ describe('category box: admin save reaches the storefront config', () => {
 
     expect((await platformConfigService.getPublicConfig()).categoryBox).toEqual(DEFAULT_CATEGORY_BOX);
 
-    const fresh = { enabled: true, bgColor: '#FFF1C2', radius: 8, padding: 20, margin: 4, layout: 'grid' };
+    const fresh = { enabled: true, bgColor: '#FFF1C2', radius: 8, padding: 20, margin: 4, layout: 'grid', childLayout: 'scroll' };
     await admin.updateSettings({ categoryBox: { ...DEFAULT_CATEGORY_BOX, freshgrocery: fresh } }, 'admin1');
     const first = (await platformConfigService.getPublicConfig()).categoryBox;
     expect(first.freshgrocery).toEqual(fresh);
