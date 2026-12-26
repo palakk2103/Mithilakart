@@ -3,7 +3,7 @@ import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { ShoppingBag, X, ArrowUpDown, Filter, Layers, Check } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import SubcategoryRow from '../common/SubcategoryRow';
-import { useSubcategoryLayout } from '../../hooks/useSubcategoryLayout';
+import { useSubcategoryLayout, useCollectionLayout } from '../../hooks/useSubcategoryLayout';
 import { getCategories, getCategoryProducts } from '../../services/catalogApi';
 import { findCategoryByName, extractList, mapProductForCard } from '../../utils/mappers';
 import { addProductToCart } from '../../utils/cartUtils';
@@ -79,6 +79,8 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const boxSection = TAB_SECTION[getCurrentMarketplaceTab()];
   const subLayout = useSubcategoryLayout(boxSection, 'scroll');
   const isSubGrid = subLayout === 'grid';
+  const childLayout = useCollectionLayout(boxSection, 'scroll');
+  const isChildGrid = childLayout === 'grid';
   const [selectedSubcategory, setSelectedSubcategory] = useState(urlSubcategory || null);
   const [subProducts, setSubProducts] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -822,16 +824,16 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
           <SubcategoryRow
             key={activeParentSub.id}
             testId="child-subcategory-items"
-            layout={subLayout}
+            layout={childLayout}
             scrollClassName="items-stretch gap-2.5 sm:gap-3 pb-2 pt-1 -mx-0.5 px-0.5 snap-x"
-            gridClassName="grid-cols-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 items-stretch gap-2.5 pt-1"
+            gridClassName="grid-cols-4 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 items-stretch gap-1.5 sm:gap-2 pt-1"
           >
             {/* "All [Parent]" tile */}
             <button
               type="button"
               onClick={() => handleSubcategoryClick(activeParentSub, { keepPosition: true })}
               aria-pressed={!activeChildSub}
-              className={`group ${isSubGrid ? 'min-w-0' : 'snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px]'} flex flex-col items-center rounded-2xl p-2 pb-2.5 cursor-pointer transition-all duration-200 active:scale-95 border ${
+              className={`group ${isChildGrid ? 'min-w-0 p-1 sm:p-1.5' : 'snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px] p-2 pb-2.5'} flex flex-col items-center rounded-2xl cursor-pointer transition-all duration-200 active:scale-95 border ${
                 !activeChildSub
                   ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] border-[#5E8A62] ring-1 ring-[#5E8A62] shadow-[0_6px_16px_-8px_rgba(62,90,68,0.45)]'
                   : 'bg-white border-[#EFE6DA] shadow-[0_2px_10px_-4px_rgba(63,42,32,0.12)] hover:-translate-y-0.5 hover:shadow-[0_8px_18px_-8px_rgba(63,42,32,0.25)]'
@@ -849,7 +851,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                 />
               </div>
               <span
-                className={`mt-1.5 w-full text-center text-[11.5px] sm:text-[12.5px] font-extrabold leading-tight line-clamp-2 min-h-[2.4em] flex items-center justify-center ${
+                className={`mt-1.5 w-full text-center ${isChildGrid ? 'text-[10.5px] break-words' : 'text-[11.5px]'} sm:text-[12.5px] font-extrabold leading-tight line-clamp-2 min-h-[2.4em] flex items-center justify-center ${
                   !activeChildSub ? 'text-[#2F4A35]' : 'text-[#3F2A20]'
                 }`}
               >
@@ -872,7 +874,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                   type="button"
                   onClick={() => handleChildSubcategoryClick(child, activeParentSub)}
                   aria-pressed={!!isChildSelected}
-                  className={`group relative ${isSubGrid ? 'min-w-0' : 'snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px]'} flex flex-col items-center rounded-2xl p-2 pb-2.5 cursor-pointer transition-all duration-200 active:scale-95 border ${
+                  className={`group relative ${isChildGrid ? 'min-w-0 p-1 sm:p-1.5' : 'snap-start flex-shrink-0 w-[84px] sm:w-[96px] md:w-[104px] p-2 pb-2.5'} flex flex-col items-center rounded-2xl cursor-pointer transition-all duration-200 active:scale-95 border ${
                     isChildSelected
                       ? 'bg-gradient-to-b from-[#F1F8EC] to-[#E3F0DC] border-[#5E8A62] ring-1 ring-[#5E8A62] shadow-[0_6px_16px_-8px_rgba(62,90,68,0.45)]'
                       : 'bg-white border-[#EFE6DA] shadow-[0_2px_10px_-4px_rgba(63,42,32,0.12)] hover:-translate-y-0.5 hover:shadow-[0_8px_18px_-8px_rgba(63,42,32,0.25)]'
@@ -894,7 +896,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
                     />
                   </div>
                   <span
-                    className={`mt-1.5 w-full text-center text-[11.5px] sm:text-[12.5px] font-bold leading-tight line-clamp-2 min-h-[2.4em] flex items-center justify-center ${
+                    className={`mt-1.5 w-full text-center ${isChildGrid ? 'text-[10.5px] break-words' : 'text-[11.5px]'} sm:text-[12.5px] font-bold leading-tight line-clamp-2 min-h-[2.4em] flex items-center justify-center ${
                       isChildSelected ? 'text-[#2F4A35] font-extrabold' : 'text-[#3F2A20]'
                     }`}
                   >

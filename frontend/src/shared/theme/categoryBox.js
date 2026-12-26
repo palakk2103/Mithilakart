@@ -2,7 +2,7 @@
  * Look of the "Shop by Category" box, per storefront section. The admin edits it in
  * Category Landing; same defaults and limits as backend/src/constants/categoryBox.js.
  */
-export const BOX_DEFAULTS = { enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0, layout: '' };
+export const BOX_DEFAULTS = { enabled: true, bgColor: '', radius: 20, padding: 12, margin: 0, layout: '', childLayout: '' };
 // '' keeps each page's own design.
 export const BOX_LAYOUTS = ['', 'scroll', 'grid'];
 export const BOX_LIMITS = { radius: [0, 32], padding: [0, 32], margin: [0, 32] };
@@ -26,6 +26,7 @@ export const normalizeBox = (saved) => {
     enabled: b.enabled !== false,
     bgColor: HEX.test(b.bgColor || '') ? b.bgColor : '',
     layout: BOX_LAYOUTS.includes(b.layout) ? b.layout : '',
+    childLayout: BOX_LAYOUTS.includes(b.childLayout) ? b.childLayout : '',
   };
   Object.entries(BOX_LIMITS).forEach(([key, [min, max]]) => {
     out[key] = typeof b[key] === 'number' && Number.isFinite(b[key]) ? Math.min(max, Math.max(min, Math.round(b[key]))) : BOX_DEFAULTS[key];

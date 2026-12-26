@@ -22,6 +22,7 @@ import CardFrames from '../pages/content/CardFrames';
 import CartDesign from '../pages/content/CartDesign';
 import CartMenu from '../pages/content/CartMenu';
 import OrderGame from '../pages/content/OrderGame';
+import CategoryLayout from '../catalog/CategoryLayout';
 import ShoppingListPdf from '../pages/content/ShoppingListPdf';
 import HelpCenterManager from '../catalog/HelpCenterManager';
 import PurohitServicesManager from '../catalog/PurohitServicesManager';
@@ -109,6 +110,7 @@ const AdminRoutes = () => {
         <Route path="categories/bulk-import" element={<CategoryBulkImport />} />
         <Route path="storefront/banners" element={<BannerManager />} />
         <Route path="storefront/category-landing" element={<CategoryLandingManager />} />
+        <Route path="storefront/category-layout" element={<CategoryLayout />} />
         <Route path="storefront/listing-banners" element={<Navigate to="/admin/storefront/banners?section=listing" replace />} />
         <Route path="storefront/chips" element={<CategoryChipsManager />} />
         <Route path="storefront/tabs" element={<HeaderTabsManager />} />

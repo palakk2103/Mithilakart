@@ -214,7 +214,7 @@ class AdminPlatformSettingsService extends BaseService {
       Object.keys(b).forEach((k) => { if (!Object.keys(C.BOX_DEFAULTS).includes(k)) bad(`categoryBox.${section} has an unknown field: ${k}`); });
       if (b.enabled !== undefined && typeof b.enabled !== 'boolean') bad(`categoryBox.${section}.enabled must be true or false`);
       if (b.bgColor !== undefined && !(b.bgColor === '' || (typeof b.bgColor === 'string' && C.COLOR_RE.test(b.bgColor)))) bad(`categoryBox.${section}.bgColor must be a colour like #FFF8EE or empty`);
-      if (b.layout !== undefined && !C.BOX_LAYOUTS.includes(b.layout)) bad(`categoryBox.${section}.layout must be 'scroll', 'grid' or empty`);
+      ['layout', 'childLayout'].forEach((k) => { if (b[k] !== undefined && !C.BOX_LAYOUTS.includes(b[k])) bad(`categoryBox.${section}.${k} must be 'scroll', 'grid' or empty`); });
       Object.entries(C.BOX_LIMITS).forEach(([key, [min, max]]) => {
         if (b[key] !== undefined && !(typeof b[key] === 'number' && Number.isFinite(b[key]) && b[key] >= min && b[key] <= max)) {
           bad(`categoryBox.${section}.${key} must be a number between ${min} and ${max}`);
