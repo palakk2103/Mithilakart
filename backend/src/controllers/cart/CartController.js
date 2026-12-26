@@ -125,6 +125,7 @@ class CartController extends BaseController {
       // A customised package is its id + the ticked items; the service prices it.
       packageId: req.body.packageId || null,
       selectedItemIds: req.body.selectedItemIds || [],
+      replaceItemId: req.body.replaceItemId || null,
       variantId: req.body.variantId || null,
       quantity: req.body.quantity,
     });

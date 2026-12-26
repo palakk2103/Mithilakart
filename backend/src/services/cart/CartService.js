@@ -322,11 +322,12 @@ class CartService extends BaseService {
     listingId = null,
     packageId = null,
     selectedItemIds = [],
+    replaceItemId = null,
     variantId = null,
     quantity,
   }) {
     if (packageId) {
-      return this._addPackage({ userId, sessionId, commerceFlow, marketplaceTab, packageId, selectedItemIds, quantity });
+      return this._addPackage({ userId, sessionId, commerceFlow, marketplaceTab, packageId, selectedItemIds, replaceItemId, quantity });
     }
     let tab = this._resolveTab({ marketplaceTab, commerceFlow: marketplaceTab ? null : commerceFlow });
     const owner = { userId, sessionId };
@@ -515,7 +516,7 @@ class CartService extends BaseService {
    * Adds a customised package. The selection is re-priced here from the package's own
    * item list; the stored line carries only ids, and every read re-prices it again.
    */
-  async _addPackage({ userId, sessionId, commerceFlow, marketplaceTab, packageId, selectedItemIds, quantity }) {
+  async _addPackage({ userId, sessionId, commerceFlow, marketplaceTab, packageId, selectedItemIds, replaceItemId = null, quantity }) {
     if (!this.packageService || !this.marketplaceListingService) throw AppError.badRequest('Packages are not available');
     const { pkg, quote } = await this.packageService.resolveForCart(packageId, selectedItemIds);
     // The package goes into the cart of the section the customer is shopping in. A package
@@ -530,8 +531,16 @@ class CartService extends BaseService {
     const state = (await this._loadState(owner, tab)) || { items: [] };
 
     const itemKey = `package:${pkg._id}:${this.packageService.selectionHash(quote.selectedItemIds)}`;
+    // Editing a line: the old selection leaves the cart, the new one keeps its quantity and its place.
+    // Nothing is saved unless every check below passes, so a refused edit keeps the old line.
+    let replacedAt = -1;
+    let wanted = quantity;
+    if (replaceItemId) {
+      replacedAt = state.items.findIndex((it) => it.itemKey === replaceItemId && String(it.packageId) === String(pkg._id));
+      if (replacedAt >= 0) wanted = state.items.splice(replacedAt, 1)[0].quantity;
+    }
     const existing = state.items.find((it) => it.itemKey === itemKey);
-    const nextQty = existing ? existing.quantity + quantity : quantity;
+    const nextQty = existing ? existing.quantity + wanted : wanted;
 
     const limits = await this._limits();
     this._assertWithinLimit(nextQty, this._lineMax(limits, listing?.maxOrderQuantity), limits);
@@ -558,7 +567,9 @@ class CartService extends BaseService {
       deliveryPromiseMinutes: listing?.deliveryPromiseMinutes ?? null,
       marketplaceTab: tab,
     };
-    if (existing) Object.assign(existing, line); else state.items.push(line);
+    if (existing) Object.assign(existing, line);
+    else if (replacedAt >= 0) state.items.splice(replacedAt, 0, line);
+    else state.items.push(line);
 
     state.marketplaceTab = tab;
     state.commerceFlow = toLegacyCommerceFlow(tab) || commerceFlow;

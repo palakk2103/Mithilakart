@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ShoppingCart, RotateCcw, CheckCheck, Lock, Info } from 'lucide-react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, ChevronDown, ShoppingCart, RotateCcw, CheckCheck, Lock, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getPackage } from '../services/packageApi';
 import { addCartItem } from '../services/cartApi';
@@ -31,6 +31,9 @@ const plainText = (html) => {
 const PackageBuilder = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
+  // Opened from a package line in the cart: show that line's ticks, and save back onto the same line.
+  const fromCart = useLocation().state?.fromCart || null;
+  const [customizing, setCustomizing] = useState(Boolean(fromCart));
   const [pkg, setPkg] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | missing
   const [selected, setSelected] = useState(() => new Set());
@@ -45,11 +48,15 @@ const PackageBuilder = () => {
         if (cancelled) return;
         const p = data?.data ?? data;
         setPkg(p);
-        setSelected(new Set((p.items || []).map((it) => it.id)));
+        const all = (p.items || []).map((it) => it.id);
+        const inCart = all.filter((id) => fromCart?.selectedItemIds?.includes(id));
+        setSelected(new Set(inCart.length ? inCart : all));
         setStatus('ready');
       })
       .catch(() => { if (!cancelled) setStatus('missing'); });
     return () => { cancelled = true; };
+    // The cart's ticks are read once, when the package loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
   const quote = useMemo(() => (pkg ? quoteSelection(pkg, selected) : null), [pkg, selected]);
@@ -75,7 +82,7 @@ const PackageBuilder = () => {
     }
     setAdding(true);
     // The cart of the section the customer is shopping in (a package's own tab is only an admin default).
-    const tab = getMarketplaceTab();
+    const tab = fromCart?.tab || getMarketplaceTab();
     try {
       await addCartItem({
         packageId: pkg.id,
@@ -83,12 +90,18 @@ const PackageBuilder = () => {
         quantity: 1,
         marketplaceTab: tab,
         commerceFlow: TAB_TO_COMMERCE_FLOW[tab] || 'mithilak',
+        ...(fromCart?.lineId ? { replaceItemId: fromCart.lineId } : {}),
       });
       dispatchCartUpdated();
+      if (fromCart) {
+        toast.success('Package updated in your cart');
+        navigate(-1);
+        return;
+      }
       setAdded(true);
       toast.success('Package added to your cart');
     } catch (err) {
-      toast.error(err?.message || 'Could not add the package to your cart');
+      toast.error(err?.message || (fromCart ? 'Could not update the package' : 'Could not add the package to your cart'));
     } finally {
       setAdding(false);
     }
@@ -142,6 +155,22 @@ const PackageBuilder = () => {
           </div>
         </section>
 
+        {/* Everything can be added as it is; the item list opens only for those who want to change it */}
+        <button
+          type="button"
+          data-testid="package-customize-toggle"
+          aria-expanded={customizing}
+          aria-controls="package-customize"
+          onClick={() => setCustomizing((v) => !v)}
+          className="w-full min-h-[56px] px-4 flex items-center justify-between gap-3 text-left bg-white rounded-2xl border shadow-sm active:scale-[0.99] transition-transform"
+          style={{ borderColor: ACCENT }}
+        >
+          <span className="text-[14.5px] font-bold text-slate-900">Want to customize this product</span>
+          <ChevronDown size={20} className={`flex-shrink-0 transition-transform ${customizing ? 'rotate-180' : ''}`} style={{ color: ACCENT }} />
+        </button>
+
+        {customizing && (
+        <div id="package-customize" data-testid="package-customize" className="space-y-4">
         {/* Rule + progress */}
         <section className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-4">
           <div className="flex items-start gap-2 text-[13px] text-slate-600">
@@ -210,6 +239,8 @@ const PackageBuilder = () => {
             })}
           </ul>
         </section>
+        </div>
+        )}
       </main>
 
       {/* Sticky total + add to cart */}
@@ -233,7 +264,7 @@ const PackageBuilder = () => {
                 className="flex-1 h-12 rounded-full text-white text-[15px] font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-45 disabled:active:scale-100"
                 style={{ background: ACCENT }}
               >
-                <ShoppingCart size={18} /> {adding ? 'Adding…' : 'Add to Cart'}
+                <ShoppingCart size={18} /> {adding ? (fromCart ? 'Updating…' : 'Adding…') : (fromCart ? 'Update Cart' : 'Add to Cart')}
               </button>
             )}
           </div>

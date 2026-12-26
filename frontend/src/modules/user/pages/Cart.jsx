@@ -325,7 +325,14 @@ const Cart = () => {
   const tabOfItem = (item) => item.mergedFromTab || activeCartTab;
   const lineKey = (item) => `${tabOfItem(item)}:${item.cartId}`;
   // Tapping a line's picture or name opens that product's page.
-  const openProduct = (item) => navigate('/product-detail', { state: { productId: item.productId || item.id, listingId: item.listingId, product: item } });
+  const openProduct = (item) => {
+    if (item.packageId) {
+      // A customised package opens its own page with this line's ticks, so it can be changed there.
+      navigate(`/package/${item.packageId}`, { state: { fromCart: { lineId: item.cartId, tab: tabOfItem(item), selectedItemIds: item.selectedItemIds } } });
+      return;
+    }
+    navigate('/product-detail', { state: { productId: item.productId || item.id, listingId: item.listingId, product: item } });
+  };
 
   // The server prices the coupon on the real cart (it came back with the cart request); a merged
   // view is estimated from the combined lines, carrying that same discount.

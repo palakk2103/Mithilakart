@@ -27,10 +27,11 @@ class AdminPlatformSettingsService extends BaseService {
     const { DEFAULT_PUROHIT_CARD } = require('../../constants/purohitCard');
     const { DEFAULT_PRODUCT_CARD_FRAMES } = require('../../constants/productCardFrames');
     const { DEFAULT_CATEGORY_BOX } = require('../../constants/categoryBox');
+    const { DEFAULT_ORDER_GAME } = require('../../constants/orderGame');
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX, orderGame: DEFAULT_ORDER_GAME },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -80,6 +81,7 @@ class AdminPlatformSettingsService extends BaseService {
     if (updates.purohitCard !== undefined) this._validatePurohitCard(updates.purohitCard);
     if (updates.productCardFrames !== undefined) this._validateProductCardFrames(updates.productCardFrames);
     if (updates.categoryBox !== undefined) this._validateCategoryBox(updates.categoryBox);
+    if (updates.orderGame !== undefined) this._validateOrderGame(updates.orderGame);
     if (updates.handlingFeeTiers !== undefined) {
       const tiers = updates.handlingFeeTiers;
       if (!Array.isArray(tiers) || tiers.length > 10) throw AppError.validation('handlingFeeTiers must be a list of at most 10 tiers');
@@ -188,6 +190,16 @@ class AdminPlatformSettingsService extends BaseService {
         menu(m, `cartMenu.tabs.${tab}`);
       });
     }
+  }
+
+  /** Order game: an on/off per storefront section, nothing else. */
+  _validateOrderGame(d) {
+    const { DEFAULT_ORDER_GAME } = require('../../constants/orderGame');
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw AppError.validation('orderGame must be an object');
+    Object.entries(d).forEach(([tab, on]) => {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULT_ORDER_GAME, tab)) throw AppError.validation(`orderGame has an unknown section: ${tab}`);
+      if (typeof on !== 'boolean') throw AppError.validation(`orderGame.${tab} must be true or false`);
+    });
   }
 
   /** Category box: only the four known sections, a #hex (or empty) colour and whole pixel sizes in range. */

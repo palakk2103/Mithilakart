@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUtils';
-import HeadingWithMedia from '../../../../shared/components/HeadingWithMedia';
 
 const AUTO_MS = 4500;
 
@@ -12,7 +11,7 @@ const AUTO_MS = 4500;
  * opens the package. Shared by the landing intro, and by category pages (where it sits under the
  * subcategories). Renders nothing for an empty list.
  */
-const PackageSlider = ({ packages = [], className = '', testId = 'package-intro', title = 'Customisable Packages' }) => {
+const PackageSlider = ({ packages = [], className = '', testId = 'package-intro' }) => {
   const navigate = useNavigate();
   const [active, setActive] = useState(0);
   const trackRef = useRef(null);
@@ -21,10 +20,6 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
   const select = useCallback((i) => { activeRef.current = i; setActive(i); }, []);
 
   const count = packages.length;
-  // Each package can carry its own heading and icon/emoji/photo (set in Admin > Custom Packages); both follow the slide on view.
-  const activePkg = packages[Math.min(active, Math.max(count - 1, 0))];
-  const heading = (activePkg?.sectionTitle || '').trim() || title;
-  const headingMedia = activePkg?.sectionTitleMedia ?? null;
 
   const goTo = useCallback((index) => {
     const track = trackRef.current;
@@ -61,16 +56,6 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
 
   return (
     <section className={className} data-testid={testId} aria-label="Customisable packages">
-      <h2 className="text-[16px] md:text-[18px] font-black text-[#3F2A20] tracking-tight mb-2">
-        <HeadingWithMedia
-          media={headingMedia}
-          size="md"
-          fallbackLeft={<Sparkles size={16} className="text-[color:var(--ml-primary,#207C8A)] flex-shrink-0" />}
-        >
-          {heading}
-        </HeadingWithMedia>
-      </h2>
-
       <div
         ref={trackRef}
         onScroll={onScroll}

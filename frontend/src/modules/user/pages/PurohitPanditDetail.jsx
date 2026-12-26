@@ -121,7 +121,7 @@ const PurohitPanditDetail = () => {
               <div className="mt-4 flex items-end justify-between gap-3 flex-wrap border-t border-slate-100 pt-3">
                 <div>
                   <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{settings.posterPriceLabel || 'Dakshina'} · starting price</p>
-                  <div data-testid="purohit-detail-price"><PriceTag price={service.price} mrp={service.mrp} size="xl" plainClass="font-black text-slate-900" /></div>
+                  <div data-testid="purohit-detail-price"><PriceTag price={service.price} mrp={service.mrp} size="xl" plainClass="font-black text-slate-900" badge /></div>
                   {service.duration && <p className="flex items-center gap-1 text-[12px] font-semibold text-slate-500"><Clock size={12} /> {service.duration}</p>}
                 </div>
                 <div className="w-full sm:w-[220px]">

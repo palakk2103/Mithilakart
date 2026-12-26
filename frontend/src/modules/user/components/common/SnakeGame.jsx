@@ -5,6 +5,8 @@ const COLS = 15;
 const ROWS = 11;
 const BEST_KEY = 'mk_snake_best';
 const SWIPE_PX = 18;
+const STEP_MS = 185; // time per move at the start (bigger = slower)
+const STEP_MIN_MS = 110; // never faster than this
 
 const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
 const saveBest = (n) => { try { localStorage.setItem(BEST_KEY, String(n)); } catch { /* storage may be unavailable */ } };
@@ -105,9 +107,9 @@ const SnakeGame = ({ color = '#3E5A44', title = 'Play while you wait' }) => {
         draw();
         if (next.over) { finish(next.score); return; }
       }
-      timer = setTimeout(tick, Math.max(85, 150 - game.current.score * 3));
+      timer = setTimeout(tick, Math.max(STEP_MIN_MS, STEP_MS - game.current.score * 3));
     };
-    timer = setTimeout(tick, 150);
+    timer = setTimeout(tick, STEP_MS);
     return () => clearTimeout(timer);
   }, [status, draw, finish]);
 

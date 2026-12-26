@@ -94,6 +94,8 @@ const PLATFORM_SETTING_KEYS = {
   PRODUCT_CARD_FRAMES: 'productCardFrames',
   // Box around the "Shop by Category" tiles on each section's category page.
   CATEGORY_BOX: 'categoryBox',
+  // Which sections show the snake game while an order is on the way.
+  ORDER_GAME: 'orderGame',
 
   // ── Customised packages (e.g. Mithila Dwirangman) ──────────────────────────
   PACKAGE_MIN_PRICE_PERCENT: 'packageMinPricePercent',

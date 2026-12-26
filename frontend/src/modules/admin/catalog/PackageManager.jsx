@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Trash2, Save, Pencil, X, Search, Package, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Save, Pencil, X, Search, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminApiClient } from '../../../shared/api/client';
 import { productsApi, categoriesApi } from '../services/api';
 import { extractList, mapCategory } from '../utils/mappers';
-import HeadingMediaPicker from '../components/HeadingMediaPicker';
-import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
-import { sanitizeHeadingMedia } from '../../../shared/utils/headingMedia';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import SearchActions from '../../../shared/components/SearchActions';
 
@@ -21,8 +18,6 @@ const emptyForm = () => ({
   id: null,
   name: '',
   slug: '',
-  sectionTitle: '',
-  sectionTitleMedia: null,
   buttonText: '',
   applyButtonTextToAll: false,
   description: '',
@@ -105,8 +100,6 @@ const PackageManager = () => {
     id: pkg.id,
     name: pkg.name,
     slug: pkg.slug,
-    sectionTitle: pkg.sectionTitle || '',
-    sectionTitleMedia: pkg.sectionTitleMedia || null,
     buttonText: pkg.buttonText || '',
     description: pkg.description || '',
     imageUrl: pkg.imageUrl || '',
@@ -146,8 +139,6 @@ const PackageManager = () => {
     const body = {
       name: form.name.trim(),
       ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
-      sectionTitle: form.sectionTitle.trim(),
-      sectionTitleMedia: sanitizeHeadingMedia(form.sectionTitleMedia, { allowDefault: true }),
       buttonText: form.buttonText.trim(),
       applyButtonTextToAll: form.applyButtonTextToAll,
       description: form.description.trim(),
@@ -223,13 +214,7 @@ const PackageManager = () => {
             <li key={pkg.id} className="bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4">
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-slate-900 truncate">
-                  <HeadingWithMedia
-                    media={pkg.sectionTitleMedia}
-                    size="sm"
-                    fallbackLeft={<Sparkles size={13} className="text-slate-400" />}
-                  >
-                    {pkg.name}
-                  </HeadingWithMedia>{' '}
+                  {pkg.name}{' '}
                   {pkg.isActive === false && <span className="ml-2 text-[10px] font-bold text-slate-400 uppercase">Hidden</span>}
                 </p>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -256,23 +241,6 @@ const PackageManager = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div><label className={labelCls}>Package name</label><input className={inputCls} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Mithila Dwirangman" /></div>
             <div><label className={labelCls}>URL slug (optional)</label><input className={inputCls} value={form.slug} onChange={(e) => set({ slug: e.target.value })} placeholder="mithila-dwirangman" /></div>
-            <div className="md:col-span-2 space-y-2">
-              <div>
-                <label className={labelCls}>Heading shown above this package (optional)</label>
-                <input className={inputCls} maxLength={80} value={form.sectionTitle} onChange={(e) => set({ sectionTitle: e.target.value })} placeholder="e.g. Dwirangman Packages  (empty = Customisable Packages)" data-testid="package-section-title" />
-              </div>
-              <HeadingMediaPicker
-                label="Heading icon / emoji / photo (left or right)"
-                value={form.sectionTitleMedia}
-                onChange={(media) => set({ sectionTitleMedia: media })}
-                previewText={form.sectionTitle.trim() || 'Customisable Packages'}
-                showDefault
-                defaultHint="Sparkles icon on left"
-                defaultFallbackLeft={<Sparkles size={16} className="text-rose-500" />}
-                compact
-                testIdPrefix="package-section-media"
-              />
-            </div>
             <div className="md:col-span-2">
               <label className={labelCls}>Button text on the card (optional)</label>
               <input className={inputCls} maxLength={24} value={form.buttonText} onChange={(e) => set({ buttonText: e.target.value })} placeholder="empty = Customise" data-testid="package-button-text" />

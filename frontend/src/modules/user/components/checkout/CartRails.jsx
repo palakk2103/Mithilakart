@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronRight, Clock, Star, Flame, Moon, Heart, Zap, Bell, ThumbsUp, ShoppingBag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getCartRecommendations } from '../../services/cartApi';
-import { removeFromWishlist as removeWishlistApi } from '../../services/userApi';
+import { getWishlist, removeFromWishlist as removeWishlistApi } from '../../services/userApi';
+import { extractList, mapWishlistItem } from '../../utils/mappers';
+import { mergeWishlistLive, wishlistEntries } from '../../utils/wishlistTabs';
 import useAccountStore from '../../../../store/useAccountStore';
 import { getRecentlyViewed } from '../../utils/recentlyViewed';
 import toast from 'react-hot-toast';
@@ -100,8 +102,8 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
       <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-0.5">
         {list.map((item) => (
           <RailCard
-            key={item.productId}
-            item={item}
+            key={`${item.productId}:${item.marketplaceTab || ''}`}
+            item={item.unavailable ? { ...item, stock: 0 } : item}
             onOpen={onOpen}
             currentTab={isWishlist ? marketplaceTab : null}
             action={isWishlist ? <MoveToCart item={item} currentTab={marketplaceTab} accentHex={accentHex} onMoved={onMoved} /> : null}
@@ -126,6 +128,17 @@ const Rail = ({ railKey, title, tabs, items, accentHex, marketplaceTab, onOpen, 
 const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null, injectAfter = null }) => {
   const navigate = useNavigate();
   const [rails, setRails] = useState([]);
+  const [saved, setSaved] = useState(null); // the whole wishlist, for the "My Wishlist" rail
+  const hasWishlistRail = rails.some((r) => r.key === 'wishlist');
+
+  useEffect(() => {
+    if (!hasWishlistRail) return undefined;
+    let cancelled = false;
+    getWishlist()
+      .then((data) => { if (!cancelled) setSaved(extractList(data).map((p) => mapWishlistItem(p))); })
+      .catch(() => { /* the rail keeps the cards the server sent */ });
+    return () => { cancelled = true; };
+  }, [hasWishlistRail]);
 
   useEffect(() => {
     if (!marketplaceTab) return undefined;
@@ -152,9 +165,17 @@ const CartRails = ({ marketplaceTab, cartProductIds, accentHex, only = null, inj
 
   const dropFromWishlistRail = useCallback((productId) => {
     setRails((list) => list.map((r) => (r.key === 'wishlist' ? { ...r, items: r.items.filter((i) => String(i.productId) !== String(productId)) } : r)));
+    setSaved((list) => list && list.filter((i) => String(i.productId || i.id) !== String(productId)));
   }, []);
 
-  const shown = only ? rails.filter((r) => only.includes(r.key)) : rails;
+  // "My Wishlist" lists what the wishlist page lists: every saved product, once under each section it is
+  // sold in, so both show the same number of cards.
+  const full = rails.map((r) => {
+    if (r.key !== 'wishlist' || !saved) return r;
+    const live = Object.fromEntries((r.items || []).map((i) => [String(i.productId), i]));
+    return { ...r, items: wishlistEntries(mergeWishlistLive(saved, live, 'ready')) };
+  });
+  const shown = only ? full.filter((r) => only.includes(r.key)) : full;
   // `injectAfter: { key, node }` puts an extra section right under that rail (at the top when the rail is not there).
   const injectHere = injectAfter?.node && shown.some((r) => r.key === injectAfter.key);
   if (!shown.length && !injectAfter?.node) return null;

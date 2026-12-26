@@ -6,15 +6,13 @@ import ElectronicsImg from '../../../assets/products/product04.jpg';
 import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
-import useTabTheme from '../../../shared/hooks/useTabTheme';
-import SnakeGame from '../components/common/SnakeGame';
+import OrderGame from '../components/common/OrderGame';
 const dateLocale = () => ((i18n.language || 'en').split('-')[0] === 'en' ? 'en-GB' : 'hi-IN');
 
 const OrderConfirmation = () => {
   const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const theme = useTabTheme(); // the snake takes the tab's colour (admin Tab Themes)
 
   const isMithilakFlow = localStorage.getItem('isMithilakFlow') === 'true';
   const isQuickShopFlow = localStorage.getItem('isQuickShopFlow') === 'true';
@@ -58,6 +56,10 @@ const OrderConfirmation = () => {
     status: 'Confirmed',
     date: new Date().toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
   };
+
+  // The section this order belongs to: the order says so; older states fall back to the tab being shopped.
+  const orderTab = orderDetails.marketplaceTab
+    || (isMithilakFlow ? 'mithilak' : isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : 'mithilakart');
 
   const items = checkoutItems || [defaultProduct];
   const firstItem = items[0] || defaultProduct;
@@ -140,7 +142,7 @@ const OrderConfirmation = () => {
         </div>
       </div>
 
-      <SnakeGame color={theme.primaryHex} title={t('orders.playWhileYouWait', 'Play a quick game while you wait')} />
+      <OrderGame marketplaceTab={orderTab} />
     </div>
   );
 };

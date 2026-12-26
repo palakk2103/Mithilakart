@@ -19,6 +19,7 @@ import DispatchDelayBanner from '../../../../shared/components/DispatchDelayBann
 import FulfillmentStatus from '../../../../shared/components/FulfillmentStatus';
 import { getDispatchSlaInfo } from '../../../../shared/utils/dispatchDelayUtils';
 import CatchYourDeliveryGame from '../../components/common/CatchYourDeliveryGame';
+import OrderGame from '../../components/common/OrderGame';
 import OrderInvoiceModal from '../../../../shared/components/OrderInvoiceModal';
 import OrderRatingModal from '../../../../shared/components/OrderRatingModal';
 import { soundEffects } from '../../../../shared/utils/soundEffects';
@@ -462,6 +463,11 @@ const OrderDetail = () => {
               </div>
             </div>
           </div>
+
+          {/* Something to do while the order is on the way (admin picks the sections) */}
+          {['placed', 'confirmed', 'packed', 'shipped', 'out_for_delivery'].includes(order.rawStatus) && (
+            <OrderGame marketplaceTab={order.marketplaceTab} />
+          )}
 
           {/* Real-time Order Transparency Stage Banner */}
           <div className="bg-white rounded-3xl p-4.5 border border-slate-100/90 shadow-[0_4px_20px_rgba(0,0,0,0.02)] flex items-start gap-3.5">

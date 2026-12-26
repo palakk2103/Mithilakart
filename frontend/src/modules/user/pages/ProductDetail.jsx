@@ -916,9 +916,10 @@ const ProductDetail = () => {
             
             {/* High-end Pricing Card */}
             <div className="bg-white border border-slate-100 rounded-3xl p-4 shadow-sm mt-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <PriceTag price={unitPrice} mrp={effectiveOldPrice} size="xl" testId="pdp-price" />
+              {/* On a narrow phone the GST chip drops below, so the price keeps its size. */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 grow min-w-0">
+                  <PriceTag price={unitPrice} mrp={effectiveOldPrice} size="xl" testId="pdp-price" badge />
                 </div>
                 <div className="flex-shrink-0 text-[10px] bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-100 font-extrabold">
                   {t('auto.inclusiveOfGst')}
@@ -1963,7 +1964,7 @@ const ProductDetail = () => {
           <span className="text-[10px] font-extrabold text-slate-500 leading-none mb-1">
             {product.pack || `${quantity} unit${quantity > 1 ? 's' : ''}`}
           </span>
-          <PriceTag price={totalPrice} mrp={totalOldPrice} size="lg" testId="pdp-bar-price" badge />
+          <PriceTag price={totalPrice} mrp={totalOldPrice} size="lg" testId="pdp-bar-price" badge badgeClass="text-[0.52em] px-1 py-[0.3em]" />
           {totalSavings > 0 ? (
             <span className="text-[9px] text-emerald-600 font-bold mt-0.5 leading-none">
               {t('auto.youSave')} {formatPrice(totalSavings)}

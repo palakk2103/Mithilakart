@@ -94,6 +94,16 @@ const AdminLayout = () => {
       ]
     },
     {
+      title: 'CATEGORIES & BANNERS',
+      items: [
+        { name: 'Category Manager', path: '/admin/categories', icon: <Layers size={18} /> },
+        { name: 'Bulk Category Import', path: '/admin/categories/bulk-import', icon: <Upload size={18} /> },
+        { name: 'Category Chips', path: '/admin/storefront/chips', icon: <LayoutGrid size={18} /> },
+        { name: 'Category Landing', path: '/admin/storefront/category-landing', icon: <Layout size={18} /> },
+        { name: 'Banner Manager', path: '/admin/storefront/banners', icon: <Image size={18} /> },
+      ]
+    },
+    {
       title: 'STOREFRONT',
       items: [
         { name: 'Header Tabs Manager', path: '/admin/storefront/tabs', icon: <LayoutGrid size={18} /> },
@@ -102,13 +112,11 @@ const AdminLayout = () => {
         { name: 'Product Card Frames', path: '/admin/storefront/card-frames', icon: <LayoutGrid size={18} /> },
         { name: 'Cart Pages Design', path: '/admin/storefront/cart-design', icon: <LayoutGrid size={18} /> },
         { name: 'Cart 3-dots Menu', path: '/admin/storefront/cart-menu', icon: <LayoutGrid size={18} /> },
+        { name: 'Order Waiting Game', path: '/admin/storefront/order-game', icon: <Zap size={18} /> },
         { name: 'Shopping List PDF', path: '/admin/storefront/shopping-list-pdf', icon: <LayoutGrid size={18} /> },
         { name: 'Custom Packages', path: '/admin/storefront/packages', icon: <LayoutGrid size={18} /> },
         { name: 'Purohit & Ritual Services', path: '/admin/storefront/purohit-services', icon: <Flower2 size={18} /> },
         { name: 'Help & Support Page', path: '/admin/storefront/help-center', icon: <LayoutGrid size={18} /> },
-        { name: 'Banner Manager', path: '/admin/storefront/banners', icon: <Image size={18} /> },
-        { name: 'Category Landing', path: '/admin/storefront/category-landing', icon: <Layout size={18} /> },
-        { name: 'Category Chips', path: '/admin/storefront/chips', icon: <LayoutGrid size={18} /> },
         { 
           name: 'Home Sections', 
           icon: <Layout size={18} />,
@@ -120,8 +128,6 @@ const AdminLayout = () => {
             { name: 'Best Quality Guaranteed', path: '/admin/storefront/sections/best-quality-guaranteed' },
           ]
         },
-        { name: 'Category Manager', path: '/admin/categories', icon: <Layers size={18} /> },
-        { name: 'Bulk Category Import', path: '/admin/categories/bulk-import', icon: <Upload size={18} /> },
         { name: 'Policies & Information', path: '/admin/content/legal', icon: <FileText size={18} /> },
       ]
     },

@@ -147,6 +147,9 @@ export const mapCartItem = (item, lang = '') => {
     commerceFlow: item.commerceFlow || null,
     deliveryPromiseMinutes: item.deliveryPromiseMinutes || null,
     listingId: item.listingId || null,
+    // A customised package line: which package, and the items ticked in it.
+    packageId: item.packageId || null,
+    selectedItemIds: item.selectedItemIds || null,
     stock: item.availableStock ?? null,
     // Highest quantity the shopper may reach: admin purchase limit and stock, whichever is lower.
     maxQuantity: item.maxQuantity || item.availableStock || null,
@@ -220,6 +223,7 @@ export const mapOrderDetail = (data) => {
     fulfilmentType: order.fulfilmentType,
     fulfillmentType: order.fulfillment?.type || order.fulfilmentType,
     commerceFlow: order.commerceFlow || data?.commerceFlow || null,
+    marketplaceTab: order.marketplaceTab || null,
     fulfillment: order.fulfillment || data?.fulfillment || null,
     deliveryMode: order.fulfillment?.deliveryMode || order.deliveryMode || null,
     address: {

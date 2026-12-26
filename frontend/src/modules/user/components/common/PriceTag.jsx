@@ -64,10 +64,10 @@ const useFitOneLine = (deps) => {
 };
 
 /**
- * The price of a product. With a strike (MRP) price it is one line: struck-through MRP, then the
- * price on the yellow tag. Without one it stays plain bold text.
- * The discount is the red <OfferBadge> on the product picture; where there is no picture next to
- * the price, pass `badge` to put it at the start of this line.
+ * The price of a product. With a strike (MRP) price it is one line: the price on the yellow tag,
+ * then the struck-through MRP. Without one it stays plain bold text.
+ * On product cards the discount is the red <OfferBadge> on the picture. On cart lines and detail
+ * pages pass `badge` to put it at the start of this line; `badgeClass` sizes it.
  */
 const PriceTag = ({
   price,
@@ -77,6 +77,7 @@ const PriceTag = ({
   className = '',
   testId,
   badge = false,
+  badgeClass = 'text-[0.66em] px-1.5 py-[0.3em]',
 }) => {
   const sizeClass = SIZES[size] || SIZES.sm;
   const hasStrike = parsePrice(mrp) > parsePrice(price) && parsePrice(price) > 0;
@@ -92,9 +93,9 @@ const PriceTag = ({
 
   return (
     <span ref={ref} key="strike" data-testid={testId} className={`inline-flex items-center gap-[0.3em] min-w-0 max-w-full whitespace-nowrap leading-tight ${sizeClass} ${className}`}>
-      {badge && <OfferBadge price={price} mrp={mrp} className="flex-shrink-0 text-[0.66em] px-1.5 py-[0.3em]" />}
-      <span data-testid="price-mrp" className="flex-shrink-0 line-through font-semibold text-slate-400 text-[0.86em]">{money(mrp)}</span>
+      {badge && <OfferBadge price={price} mrp={mrp} className={`flex-shrink-0 ${badgeClass}`} />}
       <span data-testid="price-label" className="flex-shrink-0 font-black text-slate-900 select-none" style={TAG_STYLE}>{money(price)}</span>
+      <span data-testid="price-mrp" className="flex-shrink-0 line-through font-semibold text-slate-400 text-[0.86em]">{money(mrp)}</span>
     </span>
   );
 };

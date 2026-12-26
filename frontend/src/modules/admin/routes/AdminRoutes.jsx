@@ -21,6 +21,7 @@ import TabThemes from '../pages/content/TabThemes';
 import CardFrames from '../pages/content/CardFrames';
 import CartDesign from '../pages/content/CartDesign';
 import CartMenu from '../pages/content/CartMenu';
+import OrderGame from '../pages/content/OrderGame';
 import ShoppingListPdf from '../pages/content/ShoppingListPdf';
 import HelpCenterManager from '../catalog/HelpCenterManager';
 import PurohitServicesManager from '../catalog/PurohitServicesManager';
@@ -117,6 +118,7 @@ const AdminRoutes = () => {
         <Route path="storefront/card-frames" element={<CardFrames />} />
         <Route path="storefront/cart-design" element={<CartDesign />} />
         <Route path="storefront/cart-menu" element={<CartMenu />} />
+        <Route path="storefront/order-game" element={<OrderGame />} />
         <Route path="storefront/shopping-list-pdf" element={<ShoppingListPdf />} />
         <Route path="storefront/help-center" element={<HelpCenterManager />} />
         <Route path="storefront/purohit-services" element={<PurohitServicesManager />} />
