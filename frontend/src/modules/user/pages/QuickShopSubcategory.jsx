@@ -636,7 +636,7 @@ const QuickShopSubcategory = () => {
   ) : null;
 
   return (
-    <div className={`h-full flex-1 flex flex-col ${isMithilakFlow ? 'font-roboto' : 'font-sans'} select-none transition-colors duration-300 relative overflow-hidden ${
+    <div className={`h-full flex-1 flex flex-col font-roboto select-none transition-colors duration-300 relative overflow-hidden ${
       isFreshGroceryFlow ? 'bg-[#FFF8EE]' : isMithilakFlow ? 'bg-[#F5F9FA]' : 'bg-white'
     }`}>
       
