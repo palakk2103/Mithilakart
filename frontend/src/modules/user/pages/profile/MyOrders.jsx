@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import useAccountStore from '../../../../store/useAccountStore';
+import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import SearchInput from '../../../../shared/components/SearchInput';
 import { getOrders } from '../../services/ordersApi';
 import { addCartItem } from '../../services/cartApi';
@@ -158,6 +159,7 @@ const MyOrdersPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const flowHome = useFlowHome();
+  const sectionTheme = useTabTheme();
   const { orders, setOrders } = useAccountStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [showFilterSheet, setShowFilterSheet] = useState(false);
@@ -416,8 +418,10 @@ const MyOrdersPage = () => {
   const isFreshGroceryFlow = localStorage.getItem('isFreshGroceryFlow') === 'true';
 
   const pageBg = isMithilakFlow ? 'bg-gradient-to-b from-[color:var(--ml-light,#e0f2f1)]/60 via-[color:var(--ml-light,#f2faf9)] to-[#ffffff]' : isFreshGroceryFlow ? 'bg-gradient-to-b from-[color:var(--fg-light,#FFF0A0)]/25 via-[#FFFDF3] to-[#FFF]' : (isQuickShopFlow ? 'bg-[color:var(--qs-light,#fff5f7)]' : 'bg-bg-cream');
-  const headerBg = isMithilakFlow ? 'bg-gradient-to-r from-[color:var(--ml-primary,#207C8A)] to-[color:var(--ml-dark,#144f58)]' : isFreshGroceryFlow ? 'bg-[color:var(--fg-light,#FFF0A0)]' : (isQuickShopFlow ? 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[color:var(--qs-accent,#FF8C00)]' : 'bg-[#FCF7EE] border-b border-[#F3E3CD]/60');
-  const headerTextColor = (isMithilakFlow || isQuickShopFlow) ? 'text-white' : (isFreshGroceryFlow ? 'text-black' : 'text-[#3C2415]');
+  // Same header as this section's Cart / Order Summary, so it also matches the phone's status bar.
+  // Quick Shop keeps the blend it already had.
+  const headerBg = isQuickShopFlow ? 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[color:var(--qs-accent,#FF8C00)]' : sectionTheme.headerBg;
+  const headerTextColor = 'text-white';
   const filterBg = isMithilakFlow ? 'bg-[color:var(--ml-light,#e0f2f1)]/80' : isFreshGroceryFlow ? 'bg-[#FFFDF3]/80' : (isQuickShopFlow ? 'bg-[color:var(--qs-light,#fff5f7)]/80' : 'bg-bg-cream/80');
 
   const primaryBg = isMithilakFlow 
@@ -450,7 +454,7 @@ const MyOrdersPage = () => {
       )}
 
       {/* Header */}
-      <div className={`sticky top-0 z-50 px-4 py-4 flex items-center gap-4 shadow-sm relative z-10 transition-colors duration-300 ${headerBg}`}>
+      <div data-testid="my-orders-header" className={`sticky top-0 z-50 px-4 py-4 flex items-center gap-4 shadow-sm relative z-10 transition-colors duration-300 ${headerBg}`}>
         <button onClick={() => navigate(-1)} className={`p-1 -ml-1 active:scale-90 transition-transform ${headerTextColor}`}>
           <ArrowLeft size={24} />
         </button>

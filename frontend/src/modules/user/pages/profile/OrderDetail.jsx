@@ -7,6 +7,7 @@ import {
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import useAccountStore from '../../../../store/useAccountStore';
+import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import { parsePrice, formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getOrderById, getOrderTracking, createReturn, getGameEligibility, cancelOrder } from '../../services/ordersApi';
 import { addCartItem } from '../../services/cartApi';
@@ -70,6 +71,7 @@ const buildTimeline = (tracking = [], currentStatus = 'pending', steps = STATUS_
 
 const OrderDetail = () => {
   const navigate = useNavigate();
+  const sectionTheme = useTabTheme();
   // The number is set by the admin (Settings > Support WhatsApp Number); with none set the button is hidden.
   const supportWhatsapp = useSupportWhatsapp();
   const { orderId } = useParams();
@@ -369,9 +371,11 @@ const OrderDetail = () => {
   const isMithilakFlow = localStorage.getItem('isMithilakFlow') === 'true';
   const isFreshGroceryFlow = localStorage.getItem('isFreshGroceryFlow') === 'true';
 
-  const pageBg = isMithilakFlow ? 'bg-gradient-to-b from-[#f3e8ff]/60 via-[#faf5ff] to-[#f5f3ff]' : isFreshGroceryFlow ? 'bg-gradient-to-b from-[color:var(--fg-light,#FFF0A0)]/25 via-[#FFFDF3] to-[#FFF]' : (isQuickShopFlow ? 'bg-[color:var(--qs-light,#fff5f7)]' : 'bg-bg-cream');
-  const headerBg = isMithilakFlow ? 'bg-gradient-to-r from-[#8b5cf6] to-[#6366f1]' : isFreshGroceryFlow ? 'bg-[color:var(--fg-light,#FFF0A0)]' : (isQuickShopFlow ? 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[color:var(--qs-accent,#FF7A00)]' : 'bg-[#FCF7EE] border-b border-[#F3E3CD]/60');
-  const headerTextColor = (isMithilakFlow || isQuickShopFlow) ? 'text-white' : (isFreshGroceryFlow ? 'text-black' : 'text-[#3C2415]');
+  const pageBg = isMithilakFlow ? 'bg-gradient-to-b from-[color:var(--ml-light,#e0f2f1)]/60 via-[color:var(--ml-light,#f2faf9)] to-[#ffffff]' : isFreshGroceryFlow ? 'bg-gradient-to-b from-[color:var(--fg-light,#FFF0A0)]/25 via-[#FFFDF3] to-[#FFF]' : (isQuickShopFlow ? 'bg-[color:var(--qs-light,#fff5f7)]' : 'bg-bg-cream');
+  // Same header as this section's Cart / Order Summary, so it also matches the phone's status bar.
+  // Quick Shop keeps the blend it already had.
+  const headerBg = isQuickShopFlow ? 'bg-gradient-to-r from-[color:var(--qs-primary,#F26522)] to-[color:var(--qs-accent,#FF7A00)]' : sectionTheme.headerBg;
+  const headerTextColor = 'text-white';
 
   const supportChatLink = whatsappLink(
     supportWhatsapp,
@@ -390,14 +394,14 @@ const OrderDetail = () => {
         />
       )}
 
-      <div className={`sticky top-0 z-45 px-4 py-4 flex items-center justify-between border-b relative z-10 transition-colors duration-300 ${headerBg}`}>
+      <div data-testid="track-order-header" className={`sticky top-0 z-45 px-4 py-4 flex items-center justify-between gap-3 shadow-sm relative z-10 transition-colors duration-300 ${headerBg}`}>
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className={`p-1 -ml-1 hover:bg-slate-50 rounded-full transition-colors ${headerTextColor}`}>
+          <button onClick={() => navigate(-1)} className={`p-1 -ml-1 hover:bg-white/15 rounded-full transition-colors ${headerTextColor}`}>
             <ArrowLeft size={22} />
           </button>
-          <h1 className={`text-[17px] font-black tracking-tight ${headerTextColor}`}>Track Order</h1>
+          <h1 className={`text-[17px] font-black tracking-tight whitespace-nowrap ${headerTextColor}`}>Track Order</h1>
         </div>
-        <span className="text-[11px] font-black text-[color:var(--mk-dark,#3E5A44)] bg-[color:var(--fg-light,#FFF8EE)] px-3 py-1 rounded-full border border-emerald-100/50">
+        <span className="text-[11px] font-black text-[color:var(--mk-dark,#3E5A44)] bg-[color:var(--fg-light,#FFF8EE)] px-3 py-1 rounded-full border border-emerald-100/50 min-w-0 break-all text-right">
           ORDER ID: #{order.id}
         </span>
       </div>
