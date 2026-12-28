@@ -1,10 +1,34 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { bannersApi } from '../services/api';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import toast from 'react-hot-toast';
 
 export const idOf = (o) => String(o?._id || o?.id || '');
+
+/**
+ * "Create Banner": the place picked in the popup and the banners it already holds (their shape and order carry on).
+ * `fetchBanners(id)` resolves to { banners, error }; keep it outside the component so it does not change.
+ */
+export const useCreateTarget = (fetchBanners) => {
+  const [createFor, setCreateFor] = useState('');
+  const [loaded, setLoaded] = useState({ id: '', banners: [] });
+
+  useEffect(() => {
+    if (!createFor) return undefined;
+    let cancelled = false;
+    fetchBanners(createFor).then(({ banners, error }) => {
+      if (cancelled) return;
+      if (error) { toast.error(error); setCreateFor(''); return; }
+      setLoaded({ id: createFor, banners });
+    });
+    return () => { cancelled = true; };
+  }, [createFor, fetchBanners]);
+
+  const reset = useCallback(() => { setCreateFor(''); setLoaded({ id: '', banners: [] }); }, []);
+  const ready = Boolean(createFor) && loaded.id === createFor;
+  return { createFor, setCreateFor, reset, ready, banners: ready ? loaded.banners : [] };
+};
 
 /** Hide / show + delete (with confirmation) for banners that already exist. */
 export const useBannerActions = ({ onChanged, confirmHide = false }) => {

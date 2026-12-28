@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { categoriesApi, bannersApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import { BannerBox, ManageBannersDialog } from './BannerKit';
-import { Loader2, ChevronDown, Check, Search, SlidersHorizontal } from 'lucide-react';
+import { useCreateTarget } from './useBannerActions';
+import { Loader2, ChevronDown, Check, Search, ImagePlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import SearchActions from '../../../shared/components/SearchActions';
 
@@ -60,6 +61,11 @@ const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId
   );
 };
 
+const fetchBanners = async (id) => {
+  const { data, error } = await bannersApi.getAll({ categoryId: id, placement: 'listing' });
+  return { banners: error ? [] : extractList(data), error };
+};
+
 const ListingBannerManager = () => {
   // Which tab's categories to pick from, e.g. Mithilakart (Fashion > Men's Wear > Jeans).
   const [flow, setFlow] = useState('mithilakart');
@@ -70,6 +76,9 @@ const ListingBannerManager = () => {
   const [loading, setLoading] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [focusId, setFocusId] = useState(null);
+  const [creating, setCreating] = useState(false); // opened with "Create Banner" rather than the box's "Manage Banners"
+  const target = useCreateTarget(fetchBanners);
+  const scrollToBox = useRef(false); // bring the box into view once new banners are saved
 
   // Select levels: main categories that have sub-categories, then the children of whatever is chosen.
   const levels = useMemo(() => {
@@ -90,7 +99,7 @@ const ListingBannerManager = () => {
     path.forEach((id) => { const n = nodes.find((x) => idOf(x) === id); if (n) { names.push(n.name); nodes = n.children || []; } });
     return names;
   }, [tree, path]);
-  // Every sub-category and child category of the tab as one list ("Fashion › Men's Wear › Jeans"), for the Add banner dropdown.
+  // Every sub-category and child category of the tab as one list ("Fashion › Men's Wear › Jeans"), for the Create Banner dropdown.
   const flat = useMemo(() => {
     const out = [];
     const walk = (nodes, ids, names) => nodes.forEach((n) => {
@@ -102,7 +111,8 @@ const ListingBannerManager = () => {
     return out;
   }, [tree]);
   const pickFlat = (id) => { const f = flat.find((x) => x.id === id); if (f) setPath(f.ids); };
-  const openManage = (banner = null) => { if (!categoryId && flat.length) setPath(flat[0].ids); setFocusId(banner ? idOf(banner) : null); setManageOpen(true); };
+  const openCreate = () => { target.reset(); setFocusId(null); setCreating(true); setManageOpen(true); };
+  const openManage = (banner = null) => { setFocusId(banner ? idOf(banner) : null); setCreating(false); setManageOpen(true); };
   const pickLevel = (i, id) => setPath((p) => (id ? [...p.slice(0, i), id] : p.slice(0, i)));
 
   // The chosen tab's own categories (the public tree already applies per-tab visibility).
@@ -135,11 +145,30 @@ const ListingBannerManager = () => {
 
   useEffect(() => { load(categoryId); }, [categoryId, load]);
 
+  // New banners can be for another category than the one on screen: show that one.
+  const afterSave = () => {
+    if (!creating || target.createFor === categoryId) load(categoryId, true);
+    else pickFlat(target.createFor);
+    if (creating) scrollToBox.current = true;
+  };
+  useEffect(() => {
+    if (manageOpen || loading || !scrollToBox.current) return;
+    const box = document.querySelector('[data-testid="listing-group"]');
+    if (!box) return;
+    scrollToBox.current = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [banners, loading, manageOpen]);
+
   return (
     <div className="space-y-6" data-testid="listing-banners-panel">
-      <p className="text-xs text-slate-500 font-bold max-w-2xl">
-        Banner shown below the sub-category strip on a Mithilakart page (for example Fashion, Men's Wear, Jeans) and at the top of a Mithilak, Quick Shop or Fresh &amp; Groceries sub-category page (the page with the left sidebar). Live after save.
-      </p>
+      <div className="flex flex-wrap justify-between gap-4 items-center">
+        <p className="text-xs text-slate-500 font-bold max-w-2xl">
+          Banner shown below the sub-category strip on a Mithilakart page (for example Fashion, Men's Wear, Jeans) and at the top of a Mithilak, Quick Shop or Fresh &amp; Groceries sub-category page (the page with the left sidebar). “Create Banner” adds new banners on any sub-category; “Manage Banners” on the box changes the ones already there. Live after save.
+        </p>
+        <button onClick={openCreate} disabled={!flat.length} data-testid="listing-create-banner" className="flex items-center gap-2 px-6 py-2.5 bg-green-700 text-white rounded-full text-sm font-black hover:bg-green-800 disabled:opacity-40">
+          <ImagePlus size={16} /> Create Banner
+        </button>
+      </div>
 
       <div className="flex flex-wrap gap-2" data-testid="listing-flow-switch">
         {[['mithilakart', 'Mithilakart'], ['mithilak', 'Mithilak'], ['quick_shop', 'Quick Shop'], ['groceries_fresh', 'Fresh & Groceries']].map(([id, label]) => (
@@ -180,19 +209,15 @@ const ListingBannerManager = () => {
       <p className="text-xs text-slate-500 font-bold max-w-xl">
         Banners show only on the exact category you pick: the sub-category's own view (for example Men's Wear), or one child category (for example Jeans). A child with no banner of its own shows no banner.
       </p>
-      {!categoryId && <p className="text-sm font-bold text-slate-400">Choose a sub-category to manage its banners.</p>}
-
-      <div className="flex justify-end">
-        <button onClick={() => openManage()} disabled={!flat.length} data-testid="listing-manage-banners" className="flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-black uppercase tracking-widest disabled:opacity-40">
-          <SlidersHorizontal size={14} /> Manage banners
-        </button>
-      </div>
+      {!categoryId && <p className="text-sm font-bold text-slate-400">Choose a sub-category to see its banners.</p>}
 
       {loading && <div className="flex justify-center py-12 text-slate-400 gap-2"><Loader2 className="animate-spin" /> Loading...</div>}
 
       {!loading && categoryId && (
         <BannerBox
           testId="listing-group"
+          manageButton
+          confirmHide
           title={`${pathNames[pathNames.length - 1] || 'Sub-category'} — banners`}
           hint="Shown only on this exact category."
           banners={banners}
@@ -207,18 +232,21 @@ const ListingBannerManager = () => {
         testId="listing-manage"
         isOpen={manageOpen}
         onClose={() => setManageOpen(false)}
-        title="Manage banners — sub-category page"
+        title={creating ? 'Create banner — sub-category page' : `Manage banners — ${pathNames[pathNames.length - 1] || 'Sub-category'}`}
+        createOnly={creating}
+        notReady={creating && !target.ready}
+        confirmHide
         focusId={focusId}
         fields={['dates']}
         targetLabel="Which category?"
         targetOptions={flat.map((f) => ({ value: f.id, label: f.label }))}
-        targetValue={categoryId}
-        onTargetChange={(v) => { setFocusId(null); pickFlat(v); }}
-        loading={loading}
-        banners={banners}
+        targetValue={creating ? target.createFor : categoryId}
+        onTargetChange={target.setCreateFor}
+        loading={!creating && loading}
+        banners={creating ? target.banners : banners}
         defaultRatio="16:9"
-        makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || null, categoryId, placement: 'listing', sortOrder: order, isActive: true })}
-        onChanged={() => load(categoryId, true)}
+        makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, linkUrl: row.linkUrl || null, categoryId: creating ? target.createFor : categoryId, placement: 'listing', sortOrder: order, isActive: true })}
+        onChanged={afterSave}
         linkPlaceholder="Link when tapped (optional) e.g. /mithilak/c/…"
       />
     </div>

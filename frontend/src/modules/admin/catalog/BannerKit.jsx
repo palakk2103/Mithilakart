@@ -13,9 +13,10 @@ import toast from 'react-hot-toast';
  * Shared pieces of the Banner Manager (Landing Pages, Category page, Sub-category page):
  *  - <BannerBox>            one box that shows ALL banners of one place together (count + shape). Under every banner: Hide/Live and
  *                           Delete. Clicking a banner opens the Manage dialog on it.
- *  - <ManageBannersDialog>  the ONE "Manage banners" dialog of a page (add AND edit): pick the place in a dropdown, see the banners
- *                           already there (name, link, image, order arrows, "More options", hide, delete), choose the shape,
- *                           upload new ones (many at once or "Add another").
+ *  - <ManageBannersDialog>  the one banner popup of a page, in two forms:
+ *                           "Create Banner" (createOnly): starts empty; choose the place and shape, upload one or many images.
+ *                           "Manage Banners": only the banners already in that box (name, link, image, order, "More options",
+ *                           shape, hide, delete).
  */
 
 const inputCls = 'w-full border rounded-xl px-3 py-2 text-sm font-bold outline-none';
@@ -111,8 +112,8 @@ export const ManageBannersDialog = ({
   banners = [], defaultRatio = null, defaultLabel = 'Original layout',
   makePayload, onChanged, confirmHide = false, loading = false,
   linkPlaceholder = 'Link when tapped (optional) e.g. /vendor/home',
-  createOnly = false, // only add new banners: the ones already in the chosen place are not listed
-  manageOnly = false, // only the banners already in this place: no adding, no choosing another place
+  createOnly = false, // "Create Banner": only add new ones; otherwise only the banners already in this place
+  notReady = false, // creating: what the chosen place already holds is still loading
 }) => (
   isOpen && loading ? (
     <Modal isOpen onClose={onClose} title={title} size="xl">
@@ -121,14 +122,14 @@ export const ManageBannersDialog = ({
   ) : isOpen ? (
     <DialogBody
       key={createOnly ? 'create' : String(targetValue)} // creating: images already picked stay when the place is changed
-      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly, manageOnly }}
+      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly, notReady }}
     />
   ) : null
 );
 
 const DialogBody = ({
   testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange,
-  banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly, manageOnly,
+  banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly, notReady,
 }) => {
   const initial = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
   const [order, setOrder] = useState(() => initial.map(idOf));
@@ -185,6 +186,7 @@ const DialogBody = ({
     const ready = rows.filter((r) => r.imageUrl.trim());
     if (rows.some((r) => r.uploading)) return toast.error('Wait for the uploads to finish');
     if (createOnly && !targetValue) return toast.error('Choose where the banners should show');
+    if (createOnly && notReady) return toast.error('Still loading that place — try again in a moment');
     if (createOnly && !ready.length) return toast.error('Upload at least one banner image');
     const diffOf = (b, i) => {
       const e = edits[idOf(b)] || {};
@@ -198,7 +200,7 @@ const DialogBody = ({
       return patch;
     };
     const patches = existing.map((b, i) => [b, diffOf(b, i)]).filter(([, p]) => Object.keys(p).length);
-    if (!ready.length && !patches.length) return toast.error(manageOnly ? 'Nothing has changed yet' : 'Upload at least one new banner image, or change something');
+    if (!ready.length && !patches.length) return toast.error('Nothing has changed yet');
     setSaving(true);
     const failures = [];
     const base = reordered ? existing.length : existing.reduce((m, x) => Math.max(m, (x.sortOrder || 0) + 1), 0);
@@ -232,7 +234,7 @@ const DialogBody = ({
       <div className="space-y-5" data-testid={`${testId}-dialog`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Not <label>s: a label would pass a tap anywhere in the list on to the dropdown's button. */}
-          {!manageOnly && <div className="space-y-1 min-w-0">
+          {createOnly && <div className="space-y-1 min-w-0">
             <span className={labelCls}>{targetLabel}</span>
             <SearchableSelect testId={`${testId}-target`} ariaLabel={targetLabel} options={targetOptions} value={targetValue} onChange={onTargetChange} emptyLabel="Choose…" hideEmptyOption searchPlaceholder="Search…" />
           </div>}
@@ -306,7 +308,7 @@ const DialogBody = ({
           })}
         </div>}
 
-        {!manageOnly && <div className="space-y-2">
+        {createOnly && <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={labelCls}>New banners</h3>
             <label className="flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-xl cursor-pointer text-[10px] font-black uppercase tracking-widest">
@@ -331,8 +333,8 @@ const DialogBody = ({
           </div>
         </div>}
 
-        <div className={`flex flex-wrap items-center gap-3 ${manageOnly ? 'justify-end' : 'justify-between'}`}>
-          {!manageOnly && <button type="button" onClick={() => setRows((rs) => [...rs, newRow()])} data-testid={`${testId}-another`} className="flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-slate-500">
+        <div className={`flex flex-wrap items-center gap-3 ${createOnly ? 'justify-between' : 'justify-end'}`}>
+          {createOnly && <button type="button" onClick={() => setRows((rs) => [...rs, newRow()])} data-testid={`${testId}-another`} className="flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-slate-500">
             <Plus size={14} /> Add another
           </button>}
           <button type="button" onClick={save} disabled={saving} data-testid={`${testId}-save`} className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase flex items-center gap-2 disabled:opacity-60">
