@@ -5,6 +5,7 @@ const { mergeYouPopupItems } = require('../platform/youPopupMerge');
 const { HELP_CENTER_SETTING_KEY } = require('../../constants/helpCenter');
 const { validateHelpCenter, resolveHelpCenter } = require('../platform/helpCenterContent');
 const { normalizeWhatsappNumber } = require('../../utils/whatsappNumber');
+const { DEFAULT_SOCIAL_LINKS, normalizeSocialLink } = require('../../constants/socialLinks');
 
 class AdminPlatformSettingsService extends BaseService {
   constructor({ platformSettingRepository, commissionRuleRepository, platformConfigService = null }) {
@@ -31,7 +32,7 @@ class AdminPlatformSettingsService extends BaseService {
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX, orderGame: DEFAULT_ORDER_GAME },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX, orderGame: DEFAULT_ORDER_GAME, socialLinks: DEFAULT_SOCIAL_LINKS },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -66,6 +67,14 @@ class AdminPlatformSettingsService extends BaseService {
     }
     if (updates.supportWhatsapp !== undefined && normalizeWhatsappNumber(updates.supportWhatsapp) === null) {
       throw AppError.validation('Support WhatsApp Number must be a phone number with the country code, for example 919876500000');
+    }
+    if (updates.socialLinks !== undefined) {
+      const links = updates.socialLinks;
+      if (!links || typeof links !== 'object' || Array.isArray(links)) throw AppError.validation('socialLinks must be an object');
+      Object.entries(links).forEach(([name, link]) => {
+        if (!(name in DEFAULT_SOCIAL_LINKS)) throw AppError.validation(`Unknown social link: ${name}`);
+        if (normalizeSocialLink(link) === null) throw AppError.validation(`The ${name} link must be a web address, for example https://www.${name}.com/yourpage`);
+      });
     }
     if (updates.surgeConfig !== undefined) this._validateSurgeConfig(updates.surgeConfig);
     if (updates.shopHours !== undefined) this._validateShopHours(updates.shopHours);
@@ -523,6 +532,8 @@ class AdminPlatformSettingsService extends BaseService {
     const results = [];
     // Stored as plain digits so the storefront can drop it straight into a wa.me link.
     if (updates.supportWhatsapp !== undefined) updates = { ...updates, supportWhatsapp: normalizeWhatsappNumber(updates.supportWhatsapp) };
+    // Saved as full addresses ("facebook.com/x" becomes "https://facebook.com/x").
+    if (updates.socialLinks !== undefined) updates = { ...updates, socialLinks: Object.fromEntries(Object.entries(updates.socialLinks).map(([name, link]) => [name, normalizeSocialLink(link)])) };
     for (const [key, value] of Object.entries(updates)) {
       const existing = await this.platformSettingRepository.findByKey(key);
       if (existing) {

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { settingsApi } from '../services/api';
 import {
   Globe, Save, CheckCircle2, ChevronRight, AlertCircle, CreditCard, Receipt, Plus, Trash2,
-  Zap, Gift, Clock, ShoppingCart, ClipboardList, UserCog
+  Zap, Gift, Clock, ShoppingCart, ClipboardList, UserCog, Share2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -16,6 +16,7 @@ import AccountSettings from '../components/AccountSettings';
 // One tab per kind of setting, so each thing has a single obvious place.
 const SECTIONS = [
   { id: 'General', icon: Globe, label: 'Platform Info', about: 'Business name and the contacts shown to customers.' },
+  { id: 'Social', icon: Share2, label: 'Social Links', about: 'The social icons at the bottom of the app and on the login page.' },
   { id: 'Fees', icon: Receipt, label: 'Fees & Charges', about: 'Every charge on a customer bill, the minimum order and the seller commission.' },
   { id: 'Surge', icon: Zap, label: 'Surge Charge', about: 'Extra charge during high demand.' },
   { id: 'Cashback', icon: Gift, label: 'Cashback', about: 'The cashback offer customers get.' },
@@ -54,6 +55,7 @@ const Settings = () => {
     supportEmail: 'support@mithilakart.com',
     helpline: '+91 1800 123 4567',
     supportWhatsapp: '',
+    socialLinks: null, // filled from the server's defaults + saved links once settings load
     commission: 10,
     gst: '',
     platformFee: 0,
@@ -106,6 +108,7 @@ const Settings = () => {
           supportEmail: s.supportEmail ?? prev.supportEmail,
           helpline: s.helpline ?? prev.helpline,
           supportWhatsapp: s.supportWhatsapp ?? prev.supportWhatsapp,
+          socialLinks: data.defaults?.socialLinks ? { ...data.defaults.socialLinks, ...s.socialLinks } : prev.socialLinks,
           gst: s.gst ?? prev.gst,
           platformFee: s.platformFee ?? prev.platformFee,
           packagingFee: s.packagingFee ?? prev.packagingFee,
@@ -149,6 +152,7 @@ const Settings = () => {
       supportEmail: formValues.supportEmail,
       helpline: formValues.helpline,
       supportWhatsapp: String(formValues.supportWhatsapp || '').trim(),
+      ...(formValues.socialLinks ? { socialLinks: formValues.socialLinks } : {}),
       gst: formValues.gst,
       platformFee: Number(formValues.platformFee) || 0,
       packagingFee: Number(formValues.packagingFee) || 0,
@@ -297,6 +301,35 @@ const Settings = () => {
                       {...bind('supportWhatsapp')}
                     />
                     <TextField label="GST Registration" {...bind('gst')} />
+                  </div>
+                </Group>
+              )}
+
+              {activeSection === 'Social' && (
+                <Group title="Social links" description="Paste the full address of each page. Leave a box empty to hide that icon.">
+                  <div className={two}>
+                    {[['facebook', 'Facebook'], ['youtube', 'YouTube'], ['instagram', 'Instagram'], ['x', 'X (Twitter)']].map(([key, label]) => (
+                      <TextField
+                        key={key}
+                        label={label}
+                        type="url"
+                        inputMode="url"
+                        placeholder="https://"
+                        data-testid={`social-${key}-input`}
+                        disabled={!formValues.socialLinks}
+                        value={formValues.socialLinks?.[key] ?? ''}
+                        onChange={(v) => updateField('socialLinks', { ...formValues.socialLinks, [key]: v })}
+                      />
+                    ))}
+                    <TextField
+                      label="WhatsApp number"
+                      type="tel"
+                      inputMode="tel"
+                      placeholder="e.g. 919876500000"
+                      data-testid="social-whatsapp-input"
+                      hint="With the country code (91 for India). This is the same Support WhatsApp Number as in Platform Info."
+                      {...bind('supportWhatsapp')}
+                    />
                   </div>
                 </Group>
               )}

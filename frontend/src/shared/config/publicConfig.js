@@ -109,6 +109,20 @@ export function useSupportContact() {
   };
 }
 
+// The app's original links: shown until the server's answer (the admin's links, Settings > Social Links) arrives.
+const SOCIAL_LINKS = {
+  facebook: 'https://www.facebook.com/mithilakart',
+  youtube: 'https://www.youtube.com/@mithilakart',
+  instagram: 'https://www.instagram.com/mithilakart',
+  x: 'https://x.com',
+};
+
+/** Address behind each social icon; '' = the admin hid that icon. */
+export function useSocialLinks() {
+  const cfg = usePublicConfig();
+  return { ...SOCIAL_LINKS, ...cfg.socialLinks };
+}
+
 /**
  * Support WhatsApp number the admin set in Settings, as digits with country code ("919876500000"),
  * or '' when none is set. Pass `fallback` for places that must keep working before the admin sets one.

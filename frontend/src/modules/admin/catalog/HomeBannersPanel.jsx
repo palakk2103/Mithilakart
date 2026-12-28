@@ -3,7 +3,7 @@ import { bannersApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import { BannerBox, ManageBannersDialog } from './BannerKit';
 import { BANNER_PAGES } from '../../../shared/utils/bannerPages';
-import { Loader2, SlidersHorizontal } from 'lucide-react';
+import { Loader2, ImagePlus } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const COMMERCE_FLOWS = [
@@ -20,8 +20,8 @@ const HomeBannersPanel = () => {
   const [manageOpen, setManageOpen] = useState(false);
   const [target, setTarget] = useState('home');
   const [focusId, setFocusId] = useState(null);
-  const [creating, setCreating] = useState(false); // opened with "Create Slider" rather than a box's "Manage Banners"
-  const scrollTo = useRef(null); // box to bring into view once a new slider is saved
+  const [creating, setCreating] = useState(false); // opened with "Create Banner" rather than a box's "Manage Banners"
+  const scrollTo = useRef(null); // box to bring into view once banners are saved
 
   const loadBanners = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -49,24 +49,26 @@ const HomeBannersPanel = () => {
     ? [
         { id: 'tab_top', title: `${flowLabel} — Home banner`, hint: `Slider at the very top of the ${flowLabel} home page.`, defaultRatio: '3:4', defaultLabel: 'Portrait' },
         { id: 'cart', title: `${flowLabel} — Cart page slider`, hint: `Banners at the top of the cart when the ${flowLabel} cart is open.`, defaultRatio: '4:1', defaultLabel: 'Slim strip' },
-        ...(inGroup('home').length ? [{ id: 'home', title: 'Old banners — not shown in the app', hint: `These were added before the Home banner above existed and no ${flowLabel} page shows them. Delete them, or re-add the images as Home banner.`, defaultRatio: null, defaultLabel: 'Original layout' }] : []),
+        ...(inGroup('home').length ? [{ id: 'home', title: 'Old banners — not shown in the app', old: true, hint: `These were added before the Home banner above existed and no ${flowLabel} page shows them. Delete them, or re-add the images as Home banner.`, defaultRatio: null, defaultLabel: 'Original layout' }] : []),
       ]
     : [
         { id: 'home', title: `${flowLabel} — Home slider`, hint: `Banners at the top of the ${flowLabel} home page.`, defaultRatio: activeFlow === 'mithilak' ? '3:4' : null, defaultLabel: 'Original home layout' },
         { id: 'cart', title: `${flowLabel} — Cart page slider`, hint: `Banners at the top of the cart when the ${flowLabel} cart is open.`, defaultRatio: '4:1', defaultLabel: 'Slim strip' },
       ];
-  // Every other page of the app: its box appears here once a slider has been created on it.
+  // Every other page of the app: its box appears here once banners have been created on it.
   const PAGE_GROUPS = BANNER_PAGES.filter((p) => !p.flows || p.flows.includes(activeFlow)).map((p) => ({
     id: `page:${p.key}`, pageKey: p.key, title: `${flowLabel} — ${p.label}`, hint: `Banner slider on the ${p.label} in ${flowLabel}.`, defaultRatio: '16:9', defaultLabel: '16:9 Wide',
   }));
   const ALL = [...GROUPS, ...PAGE_GROUPS];
   const boxes = [...GROUPS, ...PAGE_GROUPS.filter((g) => inGroup(g.id).length)];
-  const current = ALL.find((g) => g.id === target) || GROUPS[0];
+  // "Create Banner" opens with no place chosen; a box's "Manage Banners" opens on that box.
+  const current = ALL.find((g) => g.id === target) || (creating ? null : GROUPS[0]);
+  const places = creating ? ALL.filter((g) => !g.old) : ALL;
   const boxId = (g) => `home-group-${g.pageKey || g.id}`;
 
   const manage = (place = null, banner = null) => {
     setCreating(!place);
-    setTarget(place || GROUPS[0].id);
+    setTarget(place || '');
     setFocusId(banner ? String(banner._id || banner.id) : null);
     setManageOpen(true);
   };
@@ -83,10 +85,10 @@ const HomeBannersPanel = () => {
     <div className="space-y-6" data-testid="home-banners-panel">
       <div className="flex flex-wrap justify-between gap-4 items-center">
         <p className="text-xs text-slate-500 font-bold max-w-2xl">
-          Pick a tab. Each box shows every banner already added for that page (Home, Cart, Wishlist …). “Create Slider” puts banners on any page of the app; “Manage Banners” on a box adds more or changes the existing ones: name, link, image, order, shape, hide, delete. Live after save.
+          Pick a tab. Each box shows every banner already added for that page (Home, Cart, Wishlist …). “Create Banner” adds new banners on any page of the app; “Manage Banners” on a box changes the ones already there: name, link, image, order, shape, hide, delete. Live after save.
         </p>
-        <button onClick={() => manage()} data-testid="home-create-slider" className="flex items-center gap-2 px-6 py-2.5 bg-green-700 text-white rounded-full text-sm font-black hover:bg-green-800">
-          <SlidersHorizontal size={16} /> Create Slider
+        <button onClick={() => manage()} data-testid="home-create-banner" className="flex items-center gap-2 px-6 py-2.5 bg-green-700 text-white rounded-full text-sm font-black hover:bg-green-800">
+          <ImagePlus size={16} /> Create Banner
         </button>
       </div>
 
@@ -135,20 +137,21 @@ const HomeBannersPanel = () => {
         testId="home-manage"
         isOpen={manageOpen}
         onClose={() => setManageOpen(false)}
-        title={`${creating ? 'Create slider' : 'Manage banners'} — ${flowLabel}`}
+        title={`${creating ? 'Create banner' : 'Manage banners'} — ${flowLabel}`}
+        createOnly={creating}
         focusId={focusId}
         targetLabel="Where should these banners show?"
-        targetOptions={ALL.map((g) => ({ value: g.id, label: inGroup(g.id).length ? `${g.title} (${inGroup(g.id).length})` : g.title }))}
-        targetValue={current.id}
+        targetOptions={places.map((g) => ({ value: g.id, label: inGroup(g.id).length ? `${g.title} (${inGroup(g.id).length})` : g.title }))}
+        targetValue={current?.id || ''}
         onTargetChange={(v) => { setTarget(v); setFocusId(null); }}
-        banners={inGroup(current.id)}
-        defaultRatio={current.defaultRatio || null}
-        defaultLabel={current.defaultLabel}
+        banners={current ? inGroup(current.id) : []}
+        defaultRatio={current?.defaultRatio || null}
+        defaultLabel={current?.defaultLabel || 'Default shape'}
         confirmHide
         makePayload={(row, order) => ({ title: row.title, imageUrl: row.imageUrl, commerceFlow: activeFlow, sortOrder: order, isActive: true, ...(current.pageKey
           ? { placement: 'page', pageKey: current.pageKey, linkUrl: row.linkUrl || null }
           : { placement: current.id, linkUrl: row.linkUrl || '/vendor/home' }) })}
-        onChanged={() => { scrollTo.current = boxId(current); loadBanners(true); }}
+        onChanged={() => { if (current) scrollTo.current = boxId(current); loadBanners(true); }}
       />
     </div>
   );

@@ -1,13 +1,14 @@
 import React from 'react';
-import { useSupportWhatsapp, whatsappLink } from '../config/publicConfig';
+import { useSupportWhatsapp, useSocialLinks, whatsappLink } from '../config/publicConfig';
 
 const SocialIcons = ({ className = "" }) => {
   // Admin's number from Settings; the old number stays until one is set so the icon never goes dead.
   const whatsappUrl = whatsappLink(useSupportWhatsapp('918076109547'));
+  const social = useSocialLinks();
   const socialLinks = [
     {
       name: 'Facebook',
-      url: 'https://www.facebook.com/mithilakart',
+      url: social.facebook,
       bg: 'bg-[#1877F2]',
       icon: (
         <svg className="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
@@ -17,7 +18,7 @@ const SocialIcons = ({ className = "" }) => {
     },
     {
       name: 'YouTube',
-      url: 'https://www.youtube.com/@mithilakart',
+      url: social.youtube,
       bg: 'bg-[#FF0000]',
       icon: (
         <svg className="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
@@ -27,7 +28,7 @@ const SocialIcons = ({ className = "" }) => {
     },
     {
       name: 'Instagram',
-      url: 'https://www.instagram.com/mithilakart',
+      url: social.instagram,
       style: {
         background: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
       },
@@ -41,7 +42,7 @@ const SocialIcons = ({ className = "" }) => {
     },
     {
       name: 'X',
-      url: 'https://x.com',
+      url: social.x,
       bg: 'bg-black',
       icon: (
         <svg className="w-3.5 h-3.5 text-white" fill="currentColor" viewBox="0 0 24 24">
@@ -63,7 +64,7 @@ const SocialIcons = ({ className = "" }) => {
 
   return (
     <div className={`flex items-center justify-center gap-3.5 ${className}`}>
-      {socialLinks.map((item) => (
+      {socialLinks.filter((item) => item.url).map((item) => (
         <a
           key={item.name}
           href={item.url}

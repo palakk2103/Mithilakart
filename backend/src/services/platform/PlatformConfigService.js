@@ -9,6 +9,7 @@ const { YOU_POPUP_SETTING_KEY, YOU_POPUP_ITEMS } = require('../../constants/youP
 const { mergeYouPopupItems } = require('./youPopupMerge');
 const { HELP_CENTER_SETTING_KEY } = require('../../constants/helpCenter');
 const { toPublicHelpCenter } = require('./helpCenterContent');
+const { normalizeSocialLinks } = require('../../constants/socialLinks');
 const { computeSurge, publicSurgeInfo, resolveSurgeConfig } = require('../pricing/surge');
 const { publicCashback } = require('../pricing/cashback');
 const { publicShopStatus, assertShopOpen } = require('./shopHours');
@@ -115,6 +116,7 @@ class PlatformConfigService extends BaseService {
       supportEmail: config.supportEmail || null,
       helpline: config.helpline || null,
       supportWhatsapp: config.supportWhatsapp || '',
+      socialLinks: normalizeSocialLinks(config.socialLinks),
       tabThemes: config.tabThemes || null,
       // FEE-3: surge banner on the quick-commerce tab landings.
       surge: publicSurgeInfo(config),

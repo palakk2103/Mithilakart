@@ -4,12 +4,14 @@ const { DEFAULT_SHOPPING_LIST_PDF } = require('./shoppingListPdf');
 const { DEFAULT_CART_MENU } = require('./cartMenu');
 const { DEFAULT_PUROHIT_CARD } = require('./purohitCard');
 const { DEFAULT_PRODUCT_CARD_FRAMES } = require('./productCardFrames');
+const { DEFAULT_SOCIAL_LINKS } = require('./socialLinks');
 
 const PLATFORM_SETTING_KEYS = {
   PLATFORM_NAME: 'platformName',
   SUPPORT_EMAIL: 'supportEmail',
   HELPLINE: 'helpline',
   SUPPORT_WHATSAPP: 'supportWhatsapp',
+  SOCIAL_LINKS: 'socialLinks',
   GST: 'gst',
   PLATFORM_FEE: 'platformFee',
   PACKAGING_FEE: 'packagingFee',
@@ -198,6 +200,7 @@ const DEFAULT_PLATFORM_SETTINGS = {
   [PLATFORM_SETTING_KEYS.HELPLINE]: '+91 1800 123 4567',
   // Customer support WhatsApp (digits with country code). Empty until the admin sets one.
   [PLATFORM_SETTING_KEYS.SUPPORT_WHATSAPP]: '',
+  [PLATFORM_SETTING_KEYS.SOCIAL_LINKS]: DEFAULT_SOCIAL_LINKS,
   [PLATFORM_SETTING_KEYS.GST]: '',
   [PLATFORM_SETTING_KEYS.PLATFORM_FEE]: 0,
   [PLATFORM_SETTING_KEYS.PACKAGING_FEE]: 0,

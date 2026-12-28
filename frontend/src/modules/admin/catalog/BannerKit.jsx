@@ -111,6 +111,7 @@ export const ManageBannersDialog = ({
   banners = [], defaultRatio = null, defaultLabel = 'Original layout',
   makePayload, onChanged, confirmHide = false, loading = false,
   linkPlaceholder = 'Link when tapped (optional) e.g. /vendor/home',
+  createOnly = false, // only add new banners: the ones already in the chosen place are not listed
 }) => (
   isOpen && loading ? (
     <Modal isOpen onClose={onClose} title={title} size="xl">
@@ -118,25 +119,26 @@ export const ManageBannersDialog = ({
     </Modal>
   ) : isOpen ? (
     <DialogBody
-      key={String(targetValue)}
-      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder }}
+      key={createOnly ? 'create' : String(targetValue)} // creating: images already picked stay when the place is changed
+      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly }}
     />
   ) : null
 );
 
 const DialogBody = ({
   testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange,
-  banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder,
+  banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly,
 }) => {
   const initial = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
   const [order, setOrder] = useState(() => initial.map(idOf));
   const [openMore, setOpenMore] = useState({});
   const byId = new Map(banners.map((b) => [idOf(b), b]));
   // Order the admin arranged (a banner that was deleted meanwhile drops out; a newly arrived one goes last).
-  const existing = [...order.filter((id) => byId.has(id)), ...banners.map(idOf).filter((id) => !order.includes(id))].map((id) => byId.get(id));
+  const existing = createOnly ? initial : [...order.filter((id) => byId.has(id)), ...banners.map(idOf).filter((id) => !order.includes(id))].map((id) => byId.get(id));
   const reordered = existing.some((b, i) => idOf(b) !== idOf(initial[i]));
   const savedRatio = groupRatio(banners);
-  const [ratio, setRatio] = useState(savedRatio || '');
+  const [pickedRatio, setRatio] = useState(null); // null = not chosen here: the place keeps its saved shape
+  const ratio = pickedRatio ?? savedRatio ?? '';
   const [rows, setRows] = useState([newRow()]);
   const [edits, setEdits] = useState({});               // id -> { title, linkUrl, imageUrl } changed on existing banners
   const [saving, setSaving] = useState(false);
@@ -181,6 +183,8 @@ const DialogBody = ({
   const save = async () => {
     const ready = rows.filter((r) => r.imageUrl.trim());
     if (rows.some((r) => r.uploading)) return toast.error('Wait for the uploads to finish');
+    if (createOnly && !targetValue) return toast.error('Choose where the banners should show');
+    if (createOnly && !ready.length) return toast.error('Upload at least one banner image');
     const diffOf = (b, i) => {
       const e = edits[idOf(b)] || {};
       const base = baseOf(b);
@@ -237,8 +241,13 @@ const DialogBody = ({
           </div>
         </div>
         {info && <p className="text-[11px] font-bold text-slate-500 -mt-2">Best image size: {info.size}. Every banner in this place uses this shape.</p>}
+        {createOnly && existing.length > 0 && (ratio || null) !== (savedRatio || null) && (
+          <p data-testid={`${testId}-shape-note`} className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+            This place already has {existing.length} banner{existing.length > 1 ? 's' : ''}. They will take the new shape too.
+          </p>
+        )}
 
-        <div className="space-y-2" data-testid={`${testId}-existing`}>
+        {!createOnly && <div className="space-y-2" data-testid={`${testId}-existing`}>
           <h3 className={labelCls}>Already added here ({existing.length})</h3>
           {existing.length === 0 && <p className="px-4 py-3 rounded-xl bg-slate-50 text-sm font-bold text-slate-400">No banners here yet.</p>}
           {existing.map((b, idx) => {
@@ -294,7 +303,7 @@ const DialogBody = ({
               </div>
             );
           })}
-        </div>
+        </div>}
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
