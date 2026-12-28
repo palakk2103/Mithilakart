@@ -22,7 +22,7 @@ const SellerLayout = () => {
 
   return (
     <FulfillmentOfferProvider>
-    <div className={`seller-module min-h-screen flex overflow-x-clip`}
+    <div className={`seller-module min-h-screen pb-[var(--safe-bottom)] flex overflow-x-clip`}
          style={{ backgroundColor: 'var(--seller-bg)' }}>
       {/* Standard e-commerce new-order alert (legacy SSE path, unchanged). */}
       <NewOrderModal />

@@ -333,7 +333,7 @@ const PurohitBook = () => {
       </div>
 
       {/* Mobile sticky action bar (sits above the bottom nav) */}
-      <div className="md:hidden fixed left-0 right-0 bottom-[60px] z-40 px-3 pb-2 pt-2 bg-gradient-to-t from-[#F5F9FA] via-[#F5F9FA]/95 to-transparent">
+      <div className="md:hidden fixed left-0 right-0 bottom-[calc(50px+max(10px,var(--safe-bottom)))] z-40 px-3 pb-2 pt-2 bg-gradient-to-t from-[#F5F9FA] via-[#F5F9FA]/95 to-transparent">
         <div className="flex items-center gap-2 bg-white rounded-2xl border border-[#EADCC9] shadow-[0_-4px_18px_rgba(0,0,0,0.08)] p-2">
           <div className="pl-2 min-w-0">
             <p className="text-[10px] font-bold uppercase text-slate-400 leading-none">Total</p>

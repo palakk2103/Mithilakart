@@ -232,7 +232,7 @@ const Products = () => {
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileFilterOpen(false)}
           />
-          <div className="relative w-4/5 max-w-xs bg-white h-full p-5 flex flex-col shadow-xl z-10 overflow-y-auto">
+          <div className="relative w-4/5 max-w-xs bg-white h-full p-5 pb-[calc(20px+var(--safe-bottom))] flex flex-col shadow-xl z-10 overflow-y-auto">
             <div className="flex justify-between items-center mb-4 pb-2 border-b">
               <h2 className="font-bold text-base text-slate-850">{t('auto.filterProducts')}</h2>
               <button onClick={() => setMobileFilterOpen(false)} className="p-1">

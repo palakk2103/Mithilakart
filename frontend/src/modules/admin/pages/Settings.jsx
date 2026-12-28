@@ -549,7 +549,7 @@ const Settings = () => {
       </div>
 
       {/* Phone / tablet: Save stays in reach however far the admin has scrolled. */}
-      {!isAccount && <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 p-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+      {!isAccount && <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-slate-200 p-3 pb-[calc(12px+var(--safe-bottom))] shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
         <button
           onClick={handleSave}
           disabled={loading}

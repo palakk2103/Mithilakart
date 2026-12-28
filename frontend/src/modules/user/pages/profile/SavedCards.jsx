@@ -243,7 +243,7 @@ const SavedCards = () => {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 bg-[var(--card-bg)] border-t border-[var(--card-border)] rounded-t-[32px] z-[70] p-6 max-h-[90vh] overflow-y-auto"
+              className="fixed bottom-0 left-0 right-0 bg-[var(--card-bg)] border-t border-[var(--card-border)] rounded-t-[32px] z-[70] p-6 pb-[calc(24px+var(--safe-bottom))] max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center mb-8">
                 <h2 className="text-xl font-black uppercase tracking-widest">{t('auto.addNewCard')}</h2>

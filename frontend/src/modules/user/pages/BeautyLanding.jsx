@@ -295,7 +295,7 @@ const BeautyLanding = () => {
       </div>
 
       {/* ── Sticky bottom nav ── */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-5 py-3 flex items-center justify-between z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-5 pt-3 pb-[calc(12px+var(--safe-bottom))] flex items-center justify-between z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
         <div>
           <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Cart Items</p>
           <p className="text-[17px] font-black text-slate-900">{cartCount} Products</p>

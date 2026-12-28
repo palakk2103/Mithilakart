@@ -211,9 +211,16 @@
 }
 
 
+/* Height of the phone's own back/home buttons (or gesture bar) when the app is drawn behind them; 0 everywhere else.
+   Anything stuck to the bottom of the screen adds it, so nothing hides under those buttons. */
+:root { --safe-bottom: env(safe-area-inset-bottom, 0px); }
+body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+/* Every bottom sheet (full-screen backdrop with the panel at the bottom) rises above them too. */
+@media screen { .fixed.inset-0.items-end > :last-child { margin-bottom: var(--safe-bottom); } }
+
 /* Toasts sit above the phone's bottom bar and the floating cart, where they can be read. */
 @media (max-width: 767px) {
-  .app-toaster { bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important; }
+  .app-toaster { bottom: calc(160px + var(--safe-bottom)) !important; }
 }
 
 /* ── Cart pages design tokens (Cart, Order Summary, Payment) ────────────────

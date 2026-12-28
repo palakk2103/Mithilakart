@@ -119,7 +119,7 @@ const SeasonalEffects = () => {
       {bannerText && dismissed !== bannerId && (
         <div
           role="status"
-          className="fixed left-1/2 -translate-x-1/2 bottom-[84px] md:bottom-6 z-[45] max-w-[92vw] flex items-center gap-2.5 pl-3 pr-2 py-2 rounded-full text-white text-[13px] font-semibold shadow-[0_10px_28px_-8px_rgba(0,0,0,.45)]"
+          className="fixed left-1/2 -translate-x-1/2 bottom-[calc(74px+max(10px,var(--safe-bottom)))] md:bottom-6 z-[45] max-w-[92vw] flex items-center gap-2.5 pl-3 pr-2 py-2 rounded-full text-white text-[13px] font-semibold shadow-[0_10px_28px_-8px_rgba(0,0,0,.45)]"
           style={{ background: primaryHex }}
         >
           <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0"><ThemeIcon name={effects.banner.icon} size={16} /></span>

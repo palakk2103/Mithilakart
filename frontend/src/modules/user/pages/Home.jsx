@@ -447,7 +447,7 @@ const Home = () => {
           style={{
             top: moreMenuPos.top,
             left: moreMenuPos.left,
-            maxHeight: `min(70vh, calc(100dvh - ${moreMenuPos.top + 76}px))`,
+            maxHeight: `min(70vh, calc(100dvh - ${moreMenuPos.top + 76}px - var(--safe-bottom)))`,
             WebkitOverflowScrolling: 'touch',
           }}
         >

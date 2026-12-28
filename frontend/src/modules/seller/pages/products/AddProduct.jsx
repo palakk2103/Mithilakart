@@ -708,7 +708,7 @@ const AddProduct = () => {
             )}
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 justify-between sticky bottom-4 bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-gray-100">
+            <div className="flex flex-wrap items-center gap-3 justify-between sticky bottom-[calc(16px+var(--safe-bottom))] bg-white/90 backdrop-blur-sm p-4 rounded-xl border border-gray-100">
               <div className="flex items-center gap-2">
                 {sections.findIndex((s) => s.id === activeSection) > 0 && (
                   <Button

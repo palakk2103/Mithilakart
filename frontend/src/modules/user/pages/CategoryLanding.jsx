@@ -448,7 +448,7 @@ const CategoryLanding = () => {
       </div>
 
       {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[2000] bg-slate-900 text-white px-6 py-3 rounded-full text-[13px] font-bold shadow-2xl">
+        <div className="fixed bottom-[calc(96px+var(--safe-bottom))] left-1/2 -translate-x-1/2 z-[2000] bg-slate-900 text-white px-6 py-3 rounded-full text-[13px] font-bold shadow-2xl">
           {toast}
         </div>
       )}

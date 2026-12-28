@@ -25,6 +25,7 @@ import { productUrl } from '../components/common/ShareButton';
 import ProductNotFound from '../components/common/ProductNotFound';
 import useWishlistToggle from '../hooks/useWishlistToggle';
 import useStockRequests from '../hooks/useStockRequests';
+import useBottomBarRef from '../../../shared/hooks/useBottomBarRef';
 import { customerApi } from '../../../shared/api/client';
 import { toast } from 'react-hot-toast';
 import { addProductToCart } from '../utils/cartUtils';
@@ -110,6 +111,7 @@ const ProductDetail = () => {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
   const [currentSlide, setCurrentSlide] = useState(0);
+  const bottomBarRef = useBottomBarRef();
   const [showReturnPolicy, setShowReturnPolicy] = useState(false);
   const [isReturnExpanded, setIsReturnExpanded] = useState(false);
   const [showPaymentOptions, setShowPaymentOptions] = useState(false);
@@ -1667,7 +1669,7 @@ const ProductDetail = () => {
             onTouchStart={handleTouchStart}
             onTouchMove={(e) => handleTouchMove(e, setIsReturnExpanded, isReturnExpanded)}
             className={`relative w-full max-w-md bg-white transition-all duration-500 ease-out flex flex-col ${
-              isReturnExpanded ? 'h-[95vh] rounded-t-3xl shadow-2xl' : 'max-h-[85vh] rounded-t-2xl'
+              isReturnExpanded ? 'h-[calc(95vh-var(--safe-bottom))] rounded-t-3xl shadow-2xl' : 'max-h-[85vh] rounded-t-2xl'
             } overflow-hidden animate-in slide-in-from-bottom`}
           >
             <div className="w-full flex justify-center pt-2 pb-1 bg-white">
@@ -1815,7 +1817,7 @@ const ProductDetail = () => {
             onTouchStart={handleTouchStart}
             onTouchMove={(e) => handleTouchMove(e, setIsPaymentExpanded, isPaymentExpanded)}
             className={`relative w-full max-w-md bg-white transition-all duration-500 ease-out flex flex-col ${
-              isPaymentExpanded ? 'h-[95vh] rounded-t-3xl shadow-2xl' : 'max-h-[85vh] rounded-t-2xl'
+              isPaymentExpanded ? 'h-[calc(95vh-var(--safe-bottom))] rounded-t-3xl shadow-2xl' : 'max-h-[85vh] rounded-t-2xl'
             } overflow-hidden animate-in slide-in-from-bottom`}
           >
             <div className="w-full flex justify-center pt-2 pb-1 bg-white cursor-grab active:cursor-grabbing">
@@ -1902,7 +1904,7 @@ const ProductDetail = () => {
             onTouchStart={handleTouchStart}
             onTouchMove={(e) => handleTouchMove(e, setIsSupportExpanded, isSupportExpanded)}
             className={`relative w-full max-w-md bg-white transition-all duration-500 ease-out flex flex-col ${
-              isSupportExpanded ? 'h-[95vh] rounded-t-3xl shadow-2xl' : 'max-h-[85vh] rounded-t-2xl'
+              isSupportExpanded ? 'h-[calc(95vh-var(--safe-bottom))] rounded-t-3xl shadow-2xl' : 'max-h-[85vh] rounded-t-2xl'
             } overflow-hidden animate-in slide-in-from-bottom`}
           >
             <div className="w-full flex justify-center pt-2 pb-1 bg-white">
@@ -1959,7 +1961,7 @@ const ProductDetail = () => {
       )}
 
       {/* Sticky Bottom Action Bar (Mobile Only) */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-4 py-3 flex flex-wrap justify-between items-center gap-2 z-50 shadow-[0_-2px_15px_rgba(0,0,0,0.08)] md:hidden">
+      <div ref={bottomBarRef} className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-4 pt-3 pb-[calc(12px+var(--safe-bottom))] flex flex-wrap justify-between items-center gap-2 z-50 shadow-[0_-2px_15px_rgba(0,0,0,0.08)] md:hidden">
         {/* Unit and Price Details */}
         {/* On a narrow phone the buttons drop to their own row, so the price line stays whole. */}
         <div className="flex flex-col justify-center flex-1 min-w-[140px] select-none">
@@ -2025,7 +2027,7 @@ const ProductDetail = () => {
 
       {/* Lightbox / Fullscreen Image Preview modal */}
       {isFullscreenOpen && (
-        <div className="fixed inset-0 bg-black z-[2000] flex flex-col justify-between items-center py-6">
+        <div className="fixed inset-0 bg-black z-[2000] flex flex-col justify-between items-center pt-6 pb-[calc(24px+var(--safe-bottom))]">
           <div className="w-full flex justify-between items-center px-6">
             <span className="text-white text-xs font-bold">{currentSlide + 1} / {mediaList.length}</span>
             <button 
@@ -2060,7 +2062,7 @@ const ProductDetail = () => {
 
       {/* Lightbox / Fullscreen Review Media Preview modal */}
       {previewReviewMedia && (
-        <div className="fixed inset-0 bg-black z-[2000] flex flex-col justify-between items-center py-6">
+        <div className="fixed inset-0 bg-black z-[2000] flex flex-col justify-between items-center pt-6 pb-[calc(24px+var(--safe-bottom))]">
           <div className="w-full flex justify-end px-6">
             <button 
               onClick={() => setPreviewReviewMedia(null)}
@@ -2091,7 +2093,7 @@ const ProductDetail = () => {
 
       {/* Toast Notification with View Cart Action */}
       {showToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[2000] bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-full text-[13px] font-bold shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300 flex items-center gap-3 border border-white/10">
+        <div className="fixed bottom-[calc(80px+var(--safe-bottom))] left-1/2 -translate-x-1/2 z-[2000] bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-full text-[13px] font-bold shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300 flex items-center gap-3 border border-white/10">
           <span>{toastMessage}</span>
           <button 
             onClick={() => navigate('/cart')}

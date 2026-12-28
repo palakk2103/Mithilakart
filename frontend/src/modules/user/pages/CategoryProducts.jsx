@@ -288,7 +288,7 @@ const CategoryProducts = () => {
                 </div>
               </div>
             </div>
-            <div className="p-4 border-t border-gray-900 flex gap-4">
+            <div className="p-4 pb-[calc(16px+var(--safe-bottom))] border-t border-gray-900 flex gap-4">
               <button onClick={() => setShowFilterModal(false)} className="flex-1 py-4 text-[11px] font-black text-gray-400 uppercase tracking-widest">Clear All</button>
               <button onClick={() => setShowFilterModal(false)} className="flex-[2] py-4 bg-[color:var(--mk-primary,#6FAE4A)] text-black text-[11px] font-black uppercase tracking-widest rounded-lg">Apply Filters</button>
             </div>

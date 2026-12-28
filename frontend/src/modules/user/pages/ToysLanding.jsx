@@ -134,7 +134,7 @@ const ToysLanding = () => {
       </div>
 
       {/* Sticky Bottom CTA for Cart */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-6 py-3 flex items-center justify-between z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 px-6 pt-3 pb-[calc(12px+var(--safe-bottom))] flex items-center justify-between z-50">
          <div className="flex flex-col">
             <span className="text-[11px] text-gray-500 font-bold uppercase tracking-widest">{t('auto.cartTotal')}</span>
             <span className="text-[18px] font-black text-slate-900">{cartCount} {t('x.productsWord')}</span>

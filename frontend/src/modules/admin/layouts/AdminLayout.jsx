@@ -269,7 +269,7 @@ const AdminLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] flex text-slate-900 font-nunito overflow-x-hidden max-w-full">
+    <div className="min-h-screen pb-[var(--safe-bottom)] bg-[#f8fafc] flex text-slate-900 font-nunito overflow-x-hidden max-w-full">
       {/* Mobile Sidebar Overlay Backdrop */}
       {isSidebarOpen && (
         <div 
@@ -280,7 +280,7 @@ const AdminLayout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`bg-slate-950 border-r border-slate-900 flex flex-col fixed inset-y-0 left-0 z-50 w-72 transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`bg-slate-950 border-r border-slate-900 pb-[var(--safe-bottom)] flex flex-col fixed inset-y-0 left-0 z-50 w-72 transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         } shadow-[4px_0_24px_rgba(0,0,0,0.02)]`}
       >

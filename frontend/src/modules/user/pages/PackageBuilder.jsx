@@ -246,7 +246,7 @@ const PackageBuilder = () => {
       </main>
 
       {/* Sticky total + add to cart */}
-      <div className="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.07)] px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <div className="fixed bottom-0 inset-x-0 z-50 bg-white border-t border-slate-200 shadow-[0_-6px_20px_rgba(0,0,0,0.07)] px-4 pt-3 pb-[max(12px,var(--safe-bottom))]">
         <div className="max-w-2xl mx-auto">
           {quote.message && <p className="text-[12.5px] font-semibold text-amber-700 mb-2 leading-snug" role="status">{quote.message}</p>}
           <div className="flex items-center gap-3">

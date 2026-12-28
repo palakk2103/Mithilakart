@@ -26,7 +26,7 @@ const MainSidebar = ({ isOpen, onClose }) => {
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto no-scrollbar pb-6">
+        <div className="flex-1 overflow-y-auto no-scrollbar pb-[calc(24px+var(--safe-bottom))]">
           {/* Trending Section */}
           <div className="py-2.5 border-b border-gray-200">
             <h3 className="px-6 text-base font-bold text-gray-900 mb-1">{t('sidebar.trending')}</h3>

@@ -334,7 +334,7 @@ const VendorLayout = () => {
   const isMithilakartFlow = effectiveFlow === 'mithilakart';
 
   return (
-    <div className={`${isDualScrollPage ? 'h-screen h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'} flex flex-col transition-colors duration-300 text-primary-dark relative ${
+    <div className={`${isDualScrollPage ? 'h-screen h-[100dvh] max-h-[100dvh] overflow-hidden' : 'min-h-screen'} pb-[var(--safe-bottom)] flex flex-col transition-colors duration-300 text-primary-dark relative ${
       effectiveFlow === 'mithilak'
         ? 'bg-[#F5F9FA]'
         : effectiveFlow === 'freshgrocery'
@@ -431,7 +431,7 @@ const VendorLayout = () => {
 
       {/* Mobile-First Bottom Navbar (Fixed) */}
       {!hideFooter && (
-        <nav ref={setBottomNav} className="md:hidden fixed bottom-0 left-0 right-0 border-t px-6 pt-2 pb-[max(10px,env(safe-area-inset-bottom))] flex justify-between items-center z-[60] bg-[#FFF8EE] border-[#EADCC9]/55 text-[#3F2A20] shadow-[0_-2px_10px_rgba(63,42,32,0.05)]">
+        <nav ref={setBottomNav} className="md:hidden fixed bottom-0 left-0 right-0 border-t px-6 pt-2 pb-[max(10px,var(--safe-bottom))] flex justify-between items-center z-[60] bg-[#FFF8EE] border-[#EADCC9]/55 text-[#3F2A20] shadow-[0_-2px_10px_rgba(63,42,32,0.05)]">
         <Link 
           to={effectiveFlow === 'mithilak' ? "/mithilak" : effectiveFlow === 'freshgrocery' ? "/fresh-grocery" : effectiveFlow === 'quickshop' ? "/quick-shop" : "/home"} 
           className={`flex flex-col items-center transition-transform active:scale-90 ${
@@ -503,8 +503,8 @@ const VendorLayout = () => {
       {!isCartOrCheckoutPage && !isActiveTabClosed && !isYouOpen && cartTotalItems > 0 && !isFloatingCartDismissed && (
         <div 
           onClick={() => navigate('/vendor/cart')}
-          style={{ '--nav-h': `${hideFooter ? 0 : navHeight}px` }}
-          className={`fixed bottom-[calc(var(--nav-h)+12px)] left-4 right-4 md:bottom-8 md:right-8 md:left-auto md:w-[380px] md:px-6 md:py-4 md:rounded-2xl z-[1000] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.15)] text-white cursor-pointer active:scale-[0.98] transition-all duration-300 animate-in slide-in-from-bottom-6 hover:brightness-110 ${cartPillBg}`}
+          style={{ '--float-bottom': hideFooter ? 'max(calc(var(--safe-bottom) + 20px), calc(var(--page-bar, 0px) + 10px))' : `${navHeight + 12}px` }}
+          className={`fixed bottom-[var(--float-bottom)] left-4 right-4 md:bottom-8 md:right-8 md:left-auto md:w-[380px] md:px-6 md:py-4 md:rounded-2xl z-[1000] rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-[0_8px_30px_rgba(0,0,0,0.15)] text-white cursor-pointer active:scale-[0.98] transition-all duration-300 animate-in slide-in-from-bottom-6 hover:brightness-110 ${cartPillBg}`}
           data-testid="floating-cart"
         >
           <div className="flex items-center gap-3">

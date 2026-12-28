@@ -140,7 +140,7 @@ const SellerLogin = () => {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-between p-4 md:p-6 bg-gradient-to-br from-[#77eba3] to-[#42c585] relative overflow-hidden"
+      className="min-h-screen flex flex-col items-center justify-between p-4 pb-[calc(16px+var(--safe-bottom))] md:p-6 bg-gradient-to-br from-[#77eba3] to-[#42c585] relative overflow-hidden"
       style={{ backgroundImage: `radial-gradient(circle at 20% 30%, #77eba3 0%, #42c585 100%), url('${backgroundPattern}')` }}
     >
       <div className="w-full max-w-[420px] flex items-center justify-center z-10">

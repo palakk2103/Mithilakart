@@ -556,7 +556,7 @@ const Categories = () => {
   })();
 
   return (
-    <div className={`${pageBg} h-[100dvh] overflow-hidden flex flex-col font-roboto text-slate-800 relative`}>
+    <div className={`${pageBg} h-[calc(100dvh-var(--safe-bottom))] overflow-hidden flex flex-col font-roboto text-slate-800 relative`}>
       {/* Global Repeating Mithila Art Page Background Texture */}
       {(isFreshGroceryFlow || !(isMithilakFlow || isQuickShopFlow)) && (
         <div 

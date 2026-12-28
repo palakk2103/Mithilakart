@@ -292,7 +292,7 @@ const DeliveryLayout = () => {
   ].includes(location.pathname);
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] font-nunito flex flex-col max-w-md mx-auto relative">
+    <div className="min-h-screen bg-[#f4f6f9] font-nunito flex flex-col max-w-md mx-auto relative pb-[var(--safe-bottom)]">
       {/* Top Status Bar */}
       {showHeader && (
         <div className="sticky top-0 z-40 bg-white border-b border-slate-100 px-4 py-2.5 flex items-center justify-between shadow-xs animate-in slide-in-from-top duration-300">
@@ -337,7 +337,7 @@ const DeliveryLayout = () => {
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-100 z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-100 pb-[var(--safe-bottom)] z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
         <div className="flex items-center justify-around py-2">
           {navItems.map((item) => {
             const active = isActive(item.path);

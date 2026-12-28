@@ -54,7 +54,7 @@ const InstallAppPrompt = () => {
   };
 
   return (
-    <div role="dialog" aria-label="Install Mithilakart app" className="fixed inset-x-3 bottom-[76px] md:bottom-6 md:left-auto md:right-6 md:w-[360px] z-[1500] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 flex items-center gap-3">
+    <div role="dialog" aria-label="Install Mithilakart app" className="fixed inset-x-3 bottom-[calc(66px+max(10px,var(--safe-bottom)))] md:bottom-6 md:left-auto md:right-6 md:w-[360px] z-[1500] bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 flex items-center gap-3">
       <img src="/IMG_MGI_96.png" alt="" className="w-11 h-11 rounded-xl shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-bold text-slate-900 leading-tight">Install the Mithilakart app</p>

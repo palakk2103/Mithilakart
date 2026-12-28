@@ -231,7 +231,7 @@ export const MithilaHeaderChips = ({ chips, onSelect, isChipActive = null, theme
           ref={menuRef}
           role="menu"
           className="fixed z-[70] w-[220px] overflow-y-auto overscroll-contain rounded-2xl border border-[color:var(--ml-primary,#207C8A)]/20 bg-white shadow-[0_12px_30px_rgba(32,124,138,0.2)] p-2"
-          style={{ top: menuPos.top, left: menuPos.left, maxHeight: `min(70vh, calc(100dvh - ${menuPos.top + 76}px))` }}
+          style={{ top: menuPos.top, left: menuPos.left, maxHeight: `min(70vh, calc(100dvh - ${menuPos.top + 76}px - var(--safe-bottom)))` }}
         >
           {hidden.map((chip) => {
             const DynamicIcon = getHeaderChipIcon(chip.iconKey);

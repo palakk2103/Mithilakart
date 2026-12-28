@@ -306,7 +306,7 @@ const SavedAddressesPage = () => {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[28px] z-[70] p-5 max-h-[92vh] overflow-y-auto shadow-2xl"
+              className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[28px] z-[70] p-5 pb-[calc(20px+var(--safe-bottom))] max-h-[92vh] overflow-y-auto shadow-2xl"
             >
               {/* Modal header */}
               <div className="flex justify-between items-center mb-6">

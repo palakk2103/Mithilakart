@@ -1,6 +1,7 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import VendorLayout from '../layouts/VendorLayout';
+import SafeAreaOutlet from '../../../shared/components/SafeAreaOutlet';
 import Home from '../pages/Home';
 import Login from '../pages/Login';
 import Signup from '../pages/Signup';
@@ -45,13 +46,15 @@ const VendorRoutes = () => {
   return (
     <Routes>
       {/* Auth routes without layout */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/terms" element={<TermsOfUse />} />
-      <Route path="/privacy" element={<LegalPrivacy />} />
-      <Route path="/cancellation-returns" element={<CancellationReturns />} />
-      <Route path="/shipping" element={<ShippingPolicy />} />
+      <Route element={<SafeAreaOutlet />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/terms" element={<TermsOfUse />} />
+        <Route path="/privacy" element={<LegalPrivacy />} />
+        <Route path="/cancellation-returns" element={<CancellationReturns />} />
+        <Route path="/shipping" element={<ShippingPolicy />} />
+      </Route>
 
       {/* Pages with layout */}
       <Route element={<VendorLayout />}>

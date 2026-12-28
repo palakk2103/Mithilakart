@@ -5,6 +5,7 @@ import PageLoader from '../../../shared/components/PageLoader';
 
 // Eager: shell + landing/auth entry points that every first visit needs.
 import VendorLayout from '../layouts/VendorLayout';
+import SafeAreaOutlet from '../../../shared/components/SafeAreaOutlet';
 import Home from '../pages/Home';
 import Login from '../pages/Login';
 import Signup from '../pages/Signup';
@@ -93,22 +94,24 @@ const MarketRoutes = () => {
     <Suspense fallback={<PageLoader />}>
     <Routes>
       {/* Auth routes without layout */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/checkout" element={<Checkout />} />
-      <Route path="/picks/:railKey" element={<RailProducts />} />
-      <Route path="/package/:slug" element={<PackageBuilder />} />
-      <Route path="/vendor/package/:slug" element={<PackageBuilder />} />
-      <Route path="/order-confirmation" element={<OrderConfirmation />} />
-      <Route path="/terms" element={<TermsOfUse />} />
-      <Route path="/privacy" element={<LegalPrivacy />} />
-      <Route path="/cancellation-returns" element={<CancellationReturns />} />
-      <Route path="/shipping" element={<ShippingPolicy />} />
-      <Route path="/vendor/terms" element={<TermsOfUse />} />
-      <Route path="/vendor/privacy" element={<LegalPrivacy />} />
-      <Route path="/vendor/cancellation-returns" element={<CancellationReturns />} />
-      <Route path="/vendor/shipping" element={<ShippingPolicy />} />
+      <Route element={<SafeAreaOutlet />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/picks/:railKey" element={<RailProducts />} />
+        <Route path="/package/:slug" element={<PackageBuilder />} />
+        <Route path="/vendor/package/:slug" element={<PackageBuilder />} />
+        <Route path="/order-confirmation" element={<OrderConfirmation />} />
+        <Route path="/terms" element={<TermsOfUse />} />
+        <Route path="/privacy" element={<LegalPrivacy />} />
+        <Route path="/cancellation-returns" element={<CancellationReturns />} />
+        <Route path="/shipping" element={<ShippingPolicy />} />
+        <Route path="/vendor/terms" element={<TermsOfUse />} />
+        <Route path="/vendor/privacy" element={<LegalPrivacy />} />
+        <Route path="/vendor/cancellation-returns" element={<CancellationReturns />} />
+        <Route path="/vendor/shipping" element={<ShippingPolicy />} />
+      </Route>
 
       {/* Pages with layout */}
       <Route element={<VendorLayout />}>

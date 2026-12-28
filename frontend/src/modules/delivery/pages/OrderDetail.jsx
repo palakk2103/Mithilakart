@@ -427,7 +427,7 @@ const DeliveryOrderDetail = () => {
       </div>
 
       {!delivered && (
-        <div className="fixed bottom-6 left-6 right-6 z-50">
+        <div className="fixed bottom-[calc(24px+var(--safe-bottom))] left-6 right-6 z-50">
            {statusIndex === 1 && (
              <div className="mb-3 bg-white rounded-3xl border border-slate-200 shadow-xl p-3">
                <label htmlFor="pickup-code" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5 px-1">

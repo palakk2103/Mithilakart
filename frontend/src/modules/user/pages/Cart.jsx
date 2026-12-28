@@ -1025,7 +1025,7 @@ const Cart = () => {
 
         {/* Sticky checkout bar (mobile) */}
         {isAuthenticated && cartItems.length > 0 && (
-          <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 md:hidden shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
+          <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,var(--safe-bottom))] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 md:hidden shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
             {isShopClosed && (
               <p data-testid="cart-closed-hint" className="w-full text-[12px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 leading-snug">
                 {closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'}

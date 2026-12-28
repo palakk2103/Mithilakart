@@ -7,7 +7,7 @@ import { getCouponOffers } from '../../services/cartApi';
 /** Bottom sheet used for the tip and the offers list. */
 export const Sheet = ({ title, onClose, children }) => (
   <div className="fixed inset-0 z-[1100] bg-black/55 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-    <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto p-4 pb-[max(16px,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+    <div className="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto p-4" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-[16px] font-bold text-slate-900">{title}</h2>
         <button type="button" aria-label="Close" onClick={onClose} className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-slate-500"><X size={20} /></button>

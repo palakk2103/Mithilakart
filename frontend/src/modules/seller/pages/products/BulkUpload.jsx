@@ -492,7 +492,7 @@ const BulkUpload = () => {
             {!visibleRows.length && <p className="text-center text-sm font-bold text-slate-400 py-6">Nothing here</p>}
           </div>
 
-          <div className="sticky bottom-0 bg-white/90 backdrop-blur border-t border-slate-100 -mx-1 px-1 py-3 flex flex-wrap items-center justify-end gap-2">
+          <div className="sticky bottom-0 bg-white/90 backdrop-blur border-t border-slate-100 -mx-1 px-1 pt-3 pb-[calc(12px+var(--safe-bottom))] flex flex-wrap items-center justify-end gap-2">
             {progress && <span className="text-xs font-bold text-slate-500 mr-auto flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" />{progress}</span>}
             {!result ? (
               <>

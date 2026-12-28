@@ -189,7 +189,7 @@ const HelpCenterManager = () => {
         <p role="status" className={`text-sm font-semibold ${message.type === 'success' ? 'text-green-700' : 'text-red-600'}`}>{message.text}</p>
       )}
 
-      <div className="flex items-center gap-3 sticky bottom-0 bg-white/90 backdrop-blur py-3">
+      <div className="flex items-center gap-3 sticky bottom-0 bg-white/90 backdrop-blur pt-3 pb-[calc(12px+var(--safe-bottom))]">
         <button type="button" onClick={save} disabled={!dirty || saving || invalid} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-bold disabled:opacity-40">
           <Save size={16} /> {saving ? 'Saving…' : 'Save Changes'}
         </button>
