@@ -19,6 +19,7 @@ import { tName } from '../../../shared/utils/translateName';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import ShopClosedCard from '../components/vendor/ShopClosedCard';
 import PackagePromo from '../components/vendor/PackagePromo';
+import { packageTitle } from '../utils/packageTitle';
 import CategoryPurohits from '../components/purohit/CategoryPurohits';
 import ListingBannerSlider from '../components/vendor/landing/ListingBannerSlider';
 import PriceTag from '../components/common/PriceTag';
@@ -628,12 +629,17 @@ const QuickShopSubcategory = () => {
 
   const showsSubcategoryCards = !isAllItems && currentSubcategoriesToShow.length > 0;
   // Packages live inside their category (P36): the one open now, or a child of it.
+  // With a sub-category open, its title says "… Package" itself, so the row has no heading of its own.
   const packagesRow = isMithilakFlow ? (
     <>
-      <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} showAll={isAllItems} className="mb-4" onCount={setPackageCount} />
+      <PackagePromo marketplaceTab="mithilak" categoryId={listParams.categoryId || requestedId} categoryName={requestedName} showAll={activeSub === 'all'} className="mb-4" onCount={setPackageCount} showHeading={activeSub === 'all'} />
       <CategoryPurohits categoryIds={purohitCategoryIds} className="mb-4" onCount={setPurohitCount} pageHasTitle={activeSub !== 'all'} />
     </>
   ) : null;
+
+  const activeName = activeNode ? activeNode.name : categoryName;
+  const subTitle = (parentNode ? [parentNode.name, activeName] : [activeName]).map((n) => tName(n)).join(' > ');
+  const titleSaysPackage = isMithilakFlow && activeSub !== 'all' && packageCount > 0;
 
   return (
     <div className={`h-full flex-1 flex flex-col font-roboto select-none transition-colors duration-300 relative overflow-hidden ${
@@ -919,8 +925,9 @@ const QuickShopSubcategory = () => {
 
                 {activeSub !== 'all' && (
                   <div className="mt-2">
-                    <h2 className="text-[14px] md:text-[15px] font-black text-gray-900 tracking-tight leading-tight">
-                      {parentNode ? `${parentNode.name} > ${activeNode ? activeNode.name : ''}` : (activeNode ? activeNode.name : categoryName)}
+                    <h2 data-testid="subcategory-title" className="flex items-start gap-1.5 text-[14px] md:text-[15px] font-black text-gray-900 tracking-tight leading-tight">
+                      {titleSaysPackage && <Sparkles size={15} data-testid="subcategory-title-icon" className="text-[color:var(--ml-primary,#207C8A)] flex-shrink-0 mt-px" />}
+                      <span className="min-w-0 break-words">{titleSaysPackage ? packageTitle(subTitle, t) : subTitle}</span>
                     </h2>
                     {!isAllItems && currentSubcategoriesToShow.length > 0 && (
                       <p className="text-[9.5px] text-gray-500 font-medium mt-0.5">

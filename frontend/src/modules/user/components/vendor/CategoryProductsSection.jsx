@@ -77,9 +77,9 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const landing = useCategoryLanding(landingCategoryId, getCurrentMarketplaceTab());
   const subBlock = landing?.blocks?.find((b) => b.type === 'subcategories');
   const boxSection = TAB_SECTION[getCurrentMarketplaceTab()];
-  const subLayout = useSubcategoryLayout(boxSection, 'scroll');
+  const subLayout = useSubcategoryLayout(boxSection, 'scroll', landingCategoryId);
   const isSubGrid = subLayout === 'grid';
-  const childLayout = useCollectionLayout(boxSection, 'scroll');
+  const childLayout = useCollectionLayout(boxSection, 'scroll', landingCategoryId);
   const isChildGrid = childLayout === 'grid';
   const [selectedSubcategory, setSelectedSubcategory] = useState(urlSubcategory || null);
   const [subProducts, setSubProducts] = useState(null);

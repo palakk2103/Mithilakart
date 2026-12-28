@@ -9,7 +9,7 @@ import PackageSlider from './PackageSlider';
  * picks that category on the package. `showAll` (the "All" view) lists every package of the
  * tab, as long as at least one is linked to this category. `onCount` reports how many are shown.
  */
-const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, categoryName = '', showAll = false, className = '', onCount }) => {
+const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, categoryName = '', showAll = false, className = '', onCount, showHeading = true }) => {
   const [packages, setPackages] = useState([]);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ const PackagePromo = ({ marketplaceTab = 'mithilak', categoryId = null, category
   useEffect(() => { onCount?.(count); }, [count, onCount]);
   if (!count) return null;
 
-  return <PackageSlider packages={shown} className={className} testId="package-promo" />;
+  return <PackageSlider packages={shown} className={className} testId="package-promo" showHeading={showHeading} />;
 };
 
 export default PackagePromo;

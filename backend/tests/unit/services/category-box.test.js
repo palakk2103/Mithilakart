@@ -34,6 +34,31 @@ describe('category box design setting', () => {
   });
 });
 
+describe('category box: one main category shown differently', () => {
+  const fashion = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const beauty = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+
+  it('keeps each category\'s own choice, per section', () => {
+    const out = normalizeCategoryBox({ mithilakart: { layout: 'grid', categories: { [fashion]: { layout: 'scroll', childLayout: 'grid' }, [beauty]: { childLayout: 'scroll' } } } });
+    expect(out.mithilakart.categories).toEqual({ [fashion]: { layout: 'scroll', childLayout: 'grid' }, [beauty]: { childLayout: 'scroll' } });
+    expect(out.mithilak).toEqual(DEFAULT_CATEGORY_BOX.mithilak);
+  });
+
+  it('drops empty, unsafe and unknown overrides', () => {
+    const out = normalizeCategoryBox({ mithilak: { categories: { [fashion]: { layout: '', childLayout: 'carousel' }, 'not-an-id': { layout: 'grid' }, [beauty]: { layout: 'grid', colour: 'red' } } } });
+    expect(out.mithilak.categories).toEqual({ [beauty]: { layout: 'grid' } });
+  });
+
+  it('accepts a valid save and rejects a bad one', () => {
+    expect(validate({ quickshop: { categories: { [fashion]: { layout: 'scroll' } } } })).not.toThrow();
+    expect(validate({ quickshop: { categories: {} } })).not.toThrow();
+    expect(validate({ quickshop: { categories: [] } })).toThrow(/must be an object/);
+    expect(validate({ quickshop: { categories: { abc: { layout: 'grid' } } } })).toThrow(/not a category id/);
+    expect(validate({ quickshop: { categories: { [fashion]: { layout: 'carousel' } } } })).toThrow(/layout/);
+    expect(validate({ quickshop: { categories: { [fashion]: { radius: 4 } } } })).toThrow(/unknown field/);
+  });
+});
+
 const { PlatformConfigService } = require('../../../src/services/platform/PlatformConfigService');
 
 describe('category box: admin save reaches the storefront config', () => {

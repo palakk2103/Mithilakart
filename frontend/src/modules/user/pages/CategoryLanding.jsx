@@ -28,8 +28,8 @@ const CategoryProductsSection = lazy(() => import('../components/vendor/Category
 // Packages under the Mithilak tiles sit in the same kind of box.
 const SECTION_BOX = 'rounded-[20px] border border-[color:var(--ml-primary,#207C8A)]/15 bg-[color-mix(in_srgb,var(--ml-primary,#207C8A)_8%,white)] p-3 md:p-4';
 
-const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, section }) => {
-  const layout = useSubcategoryLayout(section, 'grid');
+const SubcategorySlider = ({ items, onSelect, title, titleMedia = null, section, categoryId }) => {
+  const layout = useSubcategoryLayout(section, 'grid', categoryId);
   return (
   <CategoryBox section={section} data-testid="landing-subcategories">
     <h2 className="text-[17px] md:text-[19px] font-bold text-[#3F2A20] mb-2 px-1">
@@ -421,6 +421,7 @@ const CategoryLanding = () => {
                     title={block.title || t('sidebar.shopByCategory')}
                     titleMedia={block.titleMedia || null}
                     section={isMithilakRoute ? 'mithilak' : 'mithilakart'}
+                    categoryId={categoryId}
                     items={block.items}
                     onSelect={(sub) => {
                       if (isMithilakRoute) {

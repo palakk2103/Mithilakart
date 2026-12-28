@@ -39,7 +39,7 @@ const QuickCategoryLanding = () => {
   const flow = isFresh ? 'freshgrocery' : 'quickshop';
   const chipAccent = isFresh ? 'var(--fg-primary,#D9A21B)' : 'var(--qs-primary,#F26522)';
   const tabChips = useTabChips(isFresh ? 'fresh_grocery' : 'quick_shop');
-  const subLayout = useSubcategoryLayout(flow, 'grid');
+  const subLayout = useSubcategoryLayout(flow, 'grid', categoryId);
 
   const [landing, setLanding] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error

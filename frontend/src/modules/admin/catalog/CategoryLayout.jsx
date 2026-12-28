@@ -1,22 +1,31 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2, Save, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { settingsApi } from '../services/api';
+import { settingsApi, categoriesApi } from '../services/api';
+import { extractList } from '../utils/mappers';
 import { clearPublicCache } from '../../../shared/api/publicCache';
-import { normalizeBox } from '../../../shared/theme/categoryBox';
+import { normalizeBox, normalizeOverrides } from '../../../shared/theme/categoryBox';
 
 // `collections`: only MithilaKart shows a second row under a sub-category; the other tabs open a sidebar page.
 const SECTIONS = [
-  { key: 'mithilakart', label: 'Mithilakart', fallback: 'scroll', collections: true },
-  { key: 'mithilak', label: 'Mithilak', fallback: 'grid' },
-  { key: 'quickshop', label: 'Quick Shop', fallback: 'grid' },
-  { key: 'freshgrocery', label: 'Fresh & Groceries', fallback: 'grid' },
+  { key: 'mithilakart', tab: 'mithilakart', label: 'Mithilakart', fallback: 'scroll', collections: true },
+  { key: 'mithilak', tab: 'mithilak', label: 'Mithilak', fallback: 'grid' },
+  { key: 'quickshop', tab: 'quick_shop', label: 'Quick Shop', fallback: 'grid' },
+  { key: 'freshgrocery', tab: 'groceries_fresh', label: 'Fresh & Groceries', fallback: 'grid' },
 ];
 
 const CHOICES = [
   ['scroll', 'Slide', 'One row, swipe sideways'],
   ['grid', 'Same page', '4 in a row, rest below'],
 ];
+const TITLE = Object.fromEntries(CHOICES.map(([id, title]) => [id, title]));
+
+const idOf = (c) => String(c?._id || c?.id || '');
+const childrenOf = (c) => (Array.isArray(c?.children) ? c.children : []);
+// Same choices whatever order they were saved or picked in.
+const fingerprint = (map) => JSON.stringify(Object.entries(normalizeOverrides(map))
+  .map(([id, o]) => [id, o.layout || '', o.childLayout || ''])
+  .sort((a, b) => a[0].localeCompare(b[0])));
 
 const Choice = ({ label, value, onChange, testId }) => (
   <div className="flex items-center justify-between gap-3 flex-wrap py-3" data-testid={testId}>
@@ -39,10 +48,92 @@ const Choice = ({ label, value, onChange, testId }) => (
   </div>
 );
 
+/** One category's choice: follow the section's default, or its own. */
+const Pick = ({ label, value, fallbackValue, onChange, testId }) => (
+  <div className="flex items-center justify-between gap-2 flex-wrap" data-testid={testId}>
+    <span className="text-xs font-bold text-slate-600">{label}</span>
+    <div className="flex rounded-xl border border-slate-200 bg-white p-0.5">
+      {[['', `Default (${TITLE[fallbackValue]})`], ...CHOICES].map(([id, title]) => (
+        <button
+          key={id || 'default'}
+          type="button"
+          aria-pressed={value === id}
+          onClick={() => onChange(id)}
+          data-testid={`${testId}-${id || 'default'}`}
+          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black whitespace-nowrap ${value === id ? 'bg-slate-900 text-white' : 'text-slate-500'}`}
+        >
+          {title}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+/** Main categories of one section that are shown differently from the section's default. */
+const CategoryOverrides = ({ section, categories, overrides, defaults, onChange }) => {
+  const [opened, setOpened] = useState([]); // picked from the list, still on "Default" for both
+  const ids = [...new Set([...Object.keys(overrides), ...opened])];
+  const byId = new Map((categories || []).map((c) => [idOf(c), c]));
+  // Only categories that have sub-categories have anything to lay out.
+  const addable = (categories || []).filter((c) => childrenOf(c).length > 0 && !ids.includes(idOf(c)));
+
+  const set = (id, field, value) => {
+    const next = { ...overrides, [id]: { ...overrides[id], [field]: value } };
+    if (!next[id].layout && !next[id].childLayout) {
+      delete next[id];
+      setOpened((o) => (o.includes(id) ? o : [...o, id]));
+    }
+    onChange(next);
+  };
+  const remove = (id) => {
+    const next = { ...overrides };
+    delete next[id];
+    setOpened((o) => o.filter((x) => x !== id));
+    onChange(next);
+  };
+
+  return (
+    <div className="pt-3 pb-1 space-y-2" data-testid={`overrides-${section.key}`}>
+      <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">Different for a particular main category</p>
+      {ids.map((id) => {
+        const category = byId.get(id);
+        const hasCollections = section.collections && childrenOf(category).some((sub) => childrenOf(sub).length > 0);
+        return (
+          <div key={id} className="rounded-xl bg-slate-50 border border-slate-200/70 p-3 space-y-2" data-testid={`override-${section.key}-${id}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-black text-slate-800 min-w-0 truncate">
+                {category?.name || (categories ? 'Category no longer available' : 'Loading…')}
+              </span>
+              <button type="button" onClick={() => remove(id)} aria-label={`Remove ${category?.name || 'category'}`} data-testid={`override-${section.key}-${id}-remove`} className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600">
+                <X size={16} />
+              </button>
+            </div>
+            <Pick label="Sub-categories" value={overrides[id]?.layout || ''} fallbackValue={defaults.layout} onChange={(v) => set(id, 'layout', v)} testId={`override-${section.key}-${id}-layout`} />
+            {section.collections && (hasCollections
+              ? <Pick label="Collections" value={overrides[id]?.childLayout || ''} fallbackValue={defaults.childLayout} onChange={(v) => set(id, 'childLayout', v)} testId={`override-${section.key}-${id}-collections`} />
+              : category && <p className="text-[11px] font-semibold text-slate-400">No collections inside its sub-categories.</p>)}
+          </div>
+        );
+      })}
+      <select
+        value=""
+        onChange={(e) => { if (e.target.value) setOpened((o) => [...o, e.target.value]); }}
+        disabled={!addable.length}
+        data-testid={`override-${section.key}-add`}
+        className="w-full h-10 rounded-xl border-2 border-dashed border-slate-300 bg-white px-3 text-sm font-bold text-slate-600 disabled:opacity-50"
+      >
+        <option value="">{categories ? '+ Choose a main category…' : 'Loading categories…'}</option>
+        {addable.map((c) => <option key={idOf(c)} value={idOf(c)}>{c.name}</option>)}
+      </select>
+    </div>
+  );
+};
+
 /** Whether each storefront section shows its sub-category tiles as a swipeable row or all on the page. */
 const CategoryLayout = () => {
   const [saved, setSaved] = useState(null); // the whole categoryBox setting, as last saved
-  const [changes, setChanges] = useState({}); // only what the admin touched: { section: { layout, childLayout } }
+  const [changes, setChanges] = useState({}); // only what the admin touched: { section: { layout, childLayout, categories } }
+  const [trees, setTrees] = useState({}); // main categories of each section, by section key
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -52,6 +143,13 @@ const CategoryLayout = () => {
       if (cancelled) return;
       if (err) setError(err);
       else setSaved(data?.settings?.categoryBox || {});
+    });
+    SECTIONS.forEach(({ key, tab, label }) => {
+      categoriesApi.publicTree(tab).then(({ data, error: err }) => {
+        if (cancelled) return;
+        if (err) toast.error(`${label} categories could not be loaded: ${err}`);
+        else setTrees((t) => ({ ...t, [key]: extractList(data) }));
+      });
     });
     return () => { cancelled = true; };
   }, []);
@@ -68,10 +166,12 @@ const CategoryLayout = () => {
   const dirty = SECTIONS.some(({ key, fallback }) => {
     const before = shown(saved[key], fallback);
     const after = shown(merged(key), fallback);
-    return before.layout !== after.layout || before.childLayout !== after.childLayout;
+    return before.layout !== after.layout || before.childLayout !== after.childLayout
+      || fingerprint(saved[key]?.categories) !== fingerprint(merged(key).categories);
   });
   // Changing the sub-categories must not move the collections along with them, so both are written.
-  const set = (key, fallback, field, value) => setChanges((c) => ({ ...c, [key]: { ...shown(merged(key), fallback), [field]: value } }));
+  const set = (key, fallback, field, value) => setChanges((c) => ({ ...c, [key]: { ...c[key], ...shown(merged(key), fallback), [field]: value } }));
+  const setCategories = (key, categories) => setChanges((c) => ({ ...c, [key]: { ...c[key], categories } }));
 
   const save = async () => {
     setSaving(true);
@@ -90,10 +190,11 @@ const CategoryLayout = () => {
     <div className="space-y-5 max-w-2xl" data-testid="category-layout-admin">
       <div>
         <h1 className="text-xl font-black tracking-tight text-slate-800">Sub-category Layout</h1>
-        <p className="text-xs text-slate-500 font-semibold mt-1">How customers see the sub-categories after tapping a main category. Choose for each section.</p>
+        <p className="text-xs text-slate-500 font-semibold mt-1">How customers see the sub-categories after tapping a main category. Set a default for each section, then change any main category that should look different.</p>
       </div>
 
-      {SECTIONS.map(({ key, label, fallback, collections }) => {
+      {SECTIONS.map((section) => {
+        const { key, label, fallback, collections } = section;
         const value = shown(merged(key), fallback);
         return (
           <section key={key} className="bg-white border border-slate-200/70 rounded-2xl px-4 py-3">
@@ -103,6 +204,13 @@ const CategoryLayout = () => {
               {collections
                 ? <Choice label="Collections inside them (e.g. Jeans)" value={value.childLayout} onChange={(v) => set(key, fallback, 'childLayout', v)} testId={`layout-${key}-collections`} />
                 : <p className="py-3 text-[11px] font-semibold text-slate-400">Tapping a sub-category opens its sidebar page, so there is no collections row here.</p>}
+              <CategoryOverrides
+                section={section}
+                categories={trees[key]}
+                overrides={normalizeOverrides(merged(key).categories)}
+                defaults={value}
+                onChange={(categories) => setCategories(key, categories)}
+              />
             </div>
           </section>
         );

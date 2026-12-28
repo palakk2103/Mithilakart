@@ -211,7 +211,21 @@ class AdminPlatformSettingsService extends BaseService {
     Object.entries(d).forEach(([section, b]) => {
       if (!C.BOX_SECTIONS.includes(section)) bad(`categoryBox has an unknown section: ${section}`);
       if (!isObj(b)) bad(`categoryBox.${section} must be an object`);
-      Object.keys(b).forEach((k) => { if (!Object.keys(C.BOX_DEFAULTS).includes(k)) bad(`categoryBox.${section} has an unknown field: ${k}`); });
+      Object.keys(b).forEach((k) => { if (k !== 'categories' && !Object.keys(C.BOX_DEFAULTS).includes(k)) bad(`categoryBox.${section} has an unknown field: ${k}`); });
+      if (b.categories !== undefined) {
+        if (!isObj(b.categories)) bad(`categoryBox.${section}.categories must be an object`);
+        const entries = Object.entries(b.categories);
+        if (entries.length > C.MAX_CATEGORY_OVERRIDES) bad(`categoryBox.${section}.categories can hold at most ${C.MAX_CATEGORY_OVERRIDES} categories`);
+        entries.forEach(([id, o]) => {
+          const at = `categoryBox.${section}.categories.${id}`;
+          if (!C.CATEGORY_ID_RE.test(id)) bad(`${at} is not a category id`);
+          if (!isObj(o)) bad(`${at} must be an object`);
+          Object.entries(o).forEach(([k, v]) => {
+            if (!C.OVERRIDE_FIELDS.includes(k)) bad(`${at} has an unknown field: ${k}`);
+            if (!C.BOX_LAYOUTS.includes(v)) bad(`${at}.${k} must be 'scroll', 'grid' or empty`);
+          });
+        });
+      }
       if (b.enabled !== undefined && typeof b.enabled !== 'boolean') bad(`categoryBox.${section}.enabled must be true or false`);
       if (b.bgColor !== undefined && !(b.bgColor === '' || (typeof b.bgColor === 'string' && C.COLOR_RE.test(b.bgColor)))) bad(`categoryBox.${section}.bgColor must be a colour like #FFF8EE or empty`);
       ['layout', 'childLayout'].forEach((k) => { if (b[k] !== undefined && !C.BOX_LAYOUTS.includes(b[k])) bad(`categoryBox.${section}.${k} must be 'scroll', 'grid' or empty`); });

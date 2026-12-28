@@ -19,6 +19,20 @@ const ACCENT = {
 };
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
+const CATEGORY_ID = /^[0-9a-f]{24}$/i;
+
+/** Per main category choices: { <categoryId>: { layout?, childLayout? } }, empty entries dropped. */
+export const normalizeOverrides = (saved) => {
+  const out = {};
+  Object.entries(saved && typeof saved === 'object' ? saved : {}).forEach(([id, value]) => {
+    if (!CATEGORY_ID.test(id) || !value) return;
+    const picked = Object.fromEntries(['layout', 'childLayout']
+      .filter((k) => value[k] && BOX_LAYOUTS.includes(value[k]))
+      .map((k) => [k, value[k]]));
+    if (Object.keys(picked).length) out[id] = picked;
+  });
+  return out;
+};
 
 export const normalizeBox = (saved) => {
   const b = saved && typeof saved === 'object' ? saved : {};
@@ -31,6 +45,9 @@ export const normalizeBox = (saved) => {
   Object.entries(BOX_LIMITS).forEach(([key, [min, max]]) => {
     out[key] = typeof b[key] === 'number' && Number.isFinite(b[key]) ? Math.min(max, Math.max(min, Math.round(b[key]))) : BOX_DEFAULTS[key];
   });
+  // Kept here so that saving the box design never throws the per-category choices away.
+  const categories = normalizeOverrides(b.categories);
+  if (Object.keys(categories).length) out.categories = categories;
   return out;
 };
 
