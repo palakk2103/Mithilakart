@@ -189,6 +189,8 @@ export const mapOrderDetail = (data) => {
     id: getEntityId(item),
     orderItemId: getEntityId(item),
     productId: item.productId || getEntityId(item),
+    listingId: item.listingId || null,
+    packageId: item.packageId || item.customization?.packageId || null,
     name: item.name || item.title || 'Product',
     price: formatDisplayPrice(item.unitPrice ?? item.lineTotal ?? item.price),
     oldPrice: item.mrp ? formatDisplayPrice(item.mrp) : undefined,
@@ -241,6 +243,9 @@ export const mapOrderDetail = (data) => {
       : (order.sellerSubOrders || [])
           .flatMap((sub) => sub.items || [])
           .map((item) => ({
+            productId: item.productId || null,
+            listingId: item.listingId || null,
+            packageId: item.customization?.packageId || null,
             name: item.name || 'Product',
             price: formatDisplayPrice(item.unitPrice ?? item.lineTotal),
             image: getProductImage(item),

@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
 import { useLanguage } from '../../../shared/context/LanguageContext';
 import { getStoredHeaderTabs } from '../../../config/userAppTabs';
-import { MITHILAK_ACTIVE_SHADOW } from '../utils/mithilakActiveShadow';
+import { SIDEBAR_ACTIVE_SHADOW } from '../utils/sidebarActiveShadow';
 import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
 import useHeaderSearch from '../hooks/useHeaderSearch';
 
@@ -626,7 +626,7 @@ const Categories = () => {
                 }}
                 className={`w-full py-4 px-1.5 flex flex-col items-center gap-1.5 border-b border-slate-100 relative transition-all duration-200 ${
                   isActive 
-                    ? `bg-white font-black ${isMithilakFlow ? MITHILAK_ACTIVE_SHADOW : ''}`
+                    ? `bg-white font-black ${SIDEBAR_ACTIVE_SHADOW}`
                     : 'hover:bg-white/60'
                 }`}
               >

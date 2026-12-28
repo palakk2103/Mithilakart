@@ -979,6 +979,8 @@ class OrderService extends BaseService {
           return {
             id: it._id,
             productId: it.productId,
+            listingId: it.listingId || null,
+            packageId: it.customization?.packageId || null,
             sellerId: it.sellerId,
             quantity: it.quantity,
             unitPrice: it.unitPrice,

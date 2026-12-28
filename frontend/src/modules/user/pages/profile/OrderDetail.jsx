@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  ArrowLeft, CheckCircle2, RotateCcw, X,
+  ChevronRight, ArrowLeft, CheckCircle2, RotateCcw, X,
   Truck, Wallet, Download, MapPin, User, Phone, Package, Clock, ReceiptText, Gift,
   ShieldCheck, Copy, Check, MessageCircle, XCircle, Star, ShoppingBag, AlertTriangle
 } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import useAccountStore from '../../../../store/useAccountStore';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
@@ -724,20 +724,28 @@ const OrderDetail = () => {
           <div className="bg-white rounded-3xl border border-slate-100/80 shadow-[0_4px_20px_rgba(0,0,0,0.015)] overflow-hidden">
             <div className="px-5 py-4.5 border-b border-slate-100 flex items-center gap-2">
               <Package size={16} className="text-[color:var(--mk-dark,#3E5A44)]" />
-              <h3 className="text-[14px] font-black text-slate-800 tracking-tight">Order Items</h3>
+              <h3 className="text-[14px] font-black text-slate-800 tracking-tight">Ordered Items</h3>
             </div>
             <div className="divide-y divide-slate-100">
               {order.items.map((item, idx) => (
-                <div key={idx} className="p-5 flex gap-4">
+                // What was bought opens its own page: a package its package page, anything else its product page.
+                <Link
+                  key={idx}
+                  data-testid="ordered-item"
+                  to={item.packageId ? `/package/${item.packageId}` : `/product-detail/${item.productId}`}
+                  state={item.packageId ? undefined : { productId: item.productId, listingId: item.listingId }}
+                  className="p-5 flex gap-4 active:bg-slate-50 transition-colors"
+                >
                   <div className="w-16 h-16 bg-slate-50 rounded-xl overflow-hidden flex-shrink-0 p-1.5 border border-slate-100/80">
                     <img src={item.image} alt={item.name} className="w-full h-full object-contain mix-blend-multiply" />
                   </div>
-                  <div className="flex-1 py-0.5">
+                  <div className="flex-1 min-w-0 py-0.5">
                     <h4 className="text-[13px] font-black text-slate-850 leading-snug line-clamp-2">{item.name}</h4>
                     <p className="text-[10.5px] text-slate-400 font-bold mt-1 uppercase tracking-wider">Qty: {item.quantity || 1}</p>
                     <p className="text-[13px] font-black text-[color:var(--mk-dark,#3E5A44)] mt-1.5">{formatPrice(item.price)}</p>
                   </div>
-                </div>
+                  <ChevronRight size={16} className="self-center flex-shrink-0 text-slate-300" />
+                </Link>
               ))}
             </div>
           </div>

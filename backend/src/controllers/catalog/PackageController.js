@@ -10,7 +10,10 @@ class PackageController extends BaseController {
   }
 
   list = asyncHandler(async (req, res) => {
-    const data = await this.service.listPublic({ marketplaceTab: resolveTabFromQuery(req.query) || null });
+    const data = await this.service.listPublic({
+      marketplaceTab: resolveTabFromQuery(req.query) || null,
+      lang: req.language || req.query.lang || 'en',
+    });
     return ApiResponse.success(res, data);
   });
 

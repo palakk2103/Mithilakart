@@ -959,6 +959,7 @@
     "copyAwb": "AWB कॉपी करू",
     "downloadOfficialCourierShippingLabel": "आधिकारिक कूरियर शिपिंग लेबल डाउनलोड करू",
     "shipmentTimeline": "शिपमेंट समयरेखा",
+    "namePackage": "{{name}} पैकेज",
     "orderItems": "ऑर्डरक सामान",
     "returnRequests": "वापसी अनुरोध",
     "requestReturn": "वापसीक अनुरोध करू",

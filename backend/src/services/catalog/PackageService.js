@@ -110,20 +110,32 @@ class PackageService extends BaseService {
     };
   }
 
-  async listPublic({ marketplaceTab = null } = {}) {
+  async listPublic({ marketplaceTab = null, lang = 'en' } = {}) {
     const filter = { isActive: true, deletedAt: null, ...(marketplaceTab ? { marketplaceTab } : {}) };
     const rows = await CustomPackage.find(filter).sort({ sortOrder: 1, createdAt: -1 }).lean();
     const categories = await this._categoriesOf(rows);
+    const idsOf = (p) => categories.get(p.categoryId ? `cat:${p.categoryId}` : String(p.productId)) || [];
+    const nameOf = await this._categoryNames(rows.map((p) => idsOf(p)[0]), lang);
     return Promise.all(rows.map(async (p) => ({
       ...this._serializePublic(p, await this.minimumPrice(p)),
-      categoryIds: categories.get(p.categoryId ? `cat:${p.categoryId}` : String(p.productId)) || [],
+      categoryIds: idsOf(p),
+      // The storefront titles each slide "<category> Package".
+      categoryName: nameOf.get(idsOf(p)[0]) || '',
     })));
+  }
+
+  async _categoryNames(ids, lang) {
+    const wanted = [...new Set(ids.filter((id) => id && mongoose.Types.ObjectId.isValid(id)))];
+    if (!wanted.length) return new Map();
+    const rows = await Category.find({ _id: { $in: wanted } }, { name: 1, translations: 1 }).lean();
+    return new Map(rows.map((c) => [String(c._id), (lang !== 'en' && c.translations?.[lang]?.name) || c.name]));
   }
 
   /**
    * Package key -> its category ids plus every parent category, so a package shows inside
    * its child category and on the pages of the categories above it. The admin's chosen
    * category (key `cat:<id>`) wins; otherwise the sold-as product's categories (key productId).
+   * The first id is the package's own, most specific category.
    */
   async _categoriesOf(rows) {
     if (!rows.length) return new Map();
@@ -133,7 +145,7 @@ class PackageService extends BaseService {
       const products = await this.productRepository.findPublic({ _id: { $in: unlinked.map((r) => r.productId) } }, { limit: unlinked.length });
       products.forEach((p) => own.set(
         String(p._id),
-        [...new Set([p.categoryId, p.subcategoryId, ...(p.categoryIds || [])].filter(Boolean).map(String))],
+        [...new Set([p.subcategoryId, p.categoryId, ...(p.categoryIds || [])].filter(Boolean).map(String))],
       ));
     }
     const parentOf = new Map();

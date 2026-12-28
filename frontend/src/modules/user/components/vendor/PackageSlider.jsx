@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUtils';
+import { tName } from '../../../../shared/utils/translateName';
 
 const AUTO_MS = 4500;
+const SAYS_PACKAGE = /(packages?|पैकेज|প্যাকেজ)\s*$/i;
+
+// "<category> Package", so the admin never types a heading; a name already ending in "Package" is left alone.
+const headingOf = (pkg, t) => {
+  const name = tName((pkg.categoryName || '').trim()) || pkg.name;
+  return SAYS_PACKAGE.test(name) ? name : t('auto.namePackage', { name, defaultValue: '{{name}} Package' });
+};
 
 /**
  * One swipeable slide per customisable package, with dots and a gentle auto-advance; each slide
@@ -13,6 +22,7 @@ const AUTO_MS = 4500;
  */
 const PackageSlider = ({ packages = [], className = '', testId = 'package-intro' }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [active, setActive] = useState(0);
   const trackRef = useRef(null);
   const pausedRef = useRef(false);
@@ -20,6 +30,7 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
   const select = useCallback((i) => { activeRef.current = i; setActive(i); }, []);
 
   const count = packages.length;
+  const current = Math.min(active, Math.max(count - 1, 0));
 
   const goTo = useCallback((index) => {
     const track = trackRef.current;
@@ -56,6 +67,16 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
 
   return (
     <section className={className} data-testid={testId} aria-label="Customisable packages">
+      {/* All headings share one cell, so the tallest sets the height and the cards don't jump while sliding. */}
+      <h2 className="grid text-[16px] md:text-[18px] font-black text-[#3F2A20] tracking-tight leading-snug mb-2" data-testid={`${testId}-heading`}>
+        {packages.map((pkg, i) => (
+          <span key={pkg.id} aria-hidden={i !== current} className={`col-start-1 row-start-1 flex items-center gap-2 ${i === current ? '' : 'invisible'}`}>
+            <Sparkles size={16} className="text-[color:var(--ml-primary,#207C8A)] flex-shrink-0" />
+            <span className="min-w-0 break-words">{headingOf(pkg, t)}</span>
+          </span>
+        ))}
+      </h2>
+
       <div
         ref={trackRef}
         onScroll={onScroll}

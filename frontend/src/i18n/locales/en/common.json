@@ -959,6 +959,7 @@
     "copyAwb": "Copy AWB",
     "downloadOfficialCourierShippingLabel": "Download Official Courier Shipping Label",
     "shipmentTimeline": "Shipment Timeline",
+    "namePackage": "{{name}} Package",
     "orderItems": "Order Items",
     "returnRequests": "Return Requests",
     "requestReturn": "Request Return",
