@@ -25,6 +25,7 @@ import { getImageUrl } from '../../../shared/utils/imageUtils';
 import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
 import toast from 'react-hot-toast';
 import { useFlowHome } from '../utils/flowHome';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const mapStoredUser = (stored) => ({
   customerId: stored?.customerId || '',
@@ -188,6 +189,7 @@ const VendorProfile = () => {
         <span className={`text-[17px] font-black tracking-tight ${(isMithilakFlow || isFreshGroceryFlow || isQuickShopFlow) ? 'text-white' : 'text-slate-800'}`}>{t('profile.title')}</span>
       </div>
 
+      <PageBanners page="profile" className="px-4 pt-4" />
       {/* User Card */}
       <div className="px-4 pt-5 relative z-10">
         <div className={`bg-gradient-to-br rounded-3xl p-6 text-white relative overflow-hidden ${

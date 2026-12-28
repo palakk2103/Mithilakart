@@ -5,6 +5,7 @@ import { isAuthenticated } from '../../../../shared/api/tokenStorage';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import LoginRequiredCard from '../../../../shared/components/LoginRequiredCard';
 import { getNotifications, markAllNotificationsRead } from '../../services/userApi';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 /** Where a notification leads, if anywhere. */
 const linkFor = (note) => {
@@ -48,6 +49,7 @@ const MyNotifications = () => {
         <h1 className="text-[17px] font-black uppercase tracking-widest text-slate-900">My Notifications</h1>
       </div>
 
+      <PageBanners page="notifications" className="px-3 pt-3 max-w-xl mx-auto" />
       {!loggedIn ? (
         <LoginRequiredCard title="Login to see notifications" subtitle="Order updates and back-in-stock alerts appear here." icon={Bell} />
       ) : (

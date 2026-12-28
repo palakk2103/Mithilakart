@@ -4,6 +4,7 @@ import { getWallet, getWalletTransactions } from '../services/userApi';
 import { extractList, mapWalletTransaction } from '../utils/mappers';
 import { formatPrice } from '../../../shared/utils/priceFormatter';
 import { useTranslation } from 'react-i18next';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const Wallet = () => {
   const { t } = useTranslation();
@@ -43,6 +44,7 @@ const Wallet = () => {
   return (
     <div className="bg-[#eaeded] min-h-screen pb-20">
       <div className="container mx-auto px-4 py-8">
+        <PageBanners page="wallet" className="mb-4" />
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-6">
           <div className="flex items-center justify-between mb-6">
              <div className="flex items-center gap-3">

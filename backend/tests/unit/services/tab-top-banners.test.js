@@ -22,7 +22,7 @@ describe('tab_top banners (Quick Shop / Fresh & Groceries top slider)', () => {
     await svc.getBanners('quick_shop', 'tab_top');
     expect(svc.bannerRepository.findActive.mock.calls[0][0]).toMatchObject({ commerceFlow: 'quick_shop', categoryId: null, placement: 'tab_top' });
     await svc.getBanners('quick_shop', 'home');
-    expect(svc.bannerRepository.findActive.mock.calls[1][0].placement).toEqual({ $nin: ['cart', 'tab_top'] });
+    expect(svc.bannerRepository.findActive.mock.calls[1][0].placement).toEqual({ $nin: ['cart', 'tab_top', 'page'] });
     await svc.getBanners('quick_shop', 'cart');
     expect(svc.bannerRepository.findActive.mock.calls[2][0].placement).toBe('cart');
   });

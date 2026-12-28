@@ -12,6 +12,7 @@ import { Filter, X, SlidersHorizontal, Star, RotateCcw } from 'lucide-react';
 import SamsungImg from '../../../assets/products/product01.jpg';
 import { useTranslation } from 'react-i18next';
 import { StickyTools, Chip } from '../components/common/SortFilterBar';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const Products = () => {
   const { t } = useTranslation();
@@ -250,7 +251,8 @@ const Products = () => {
       )}
 
       {/* Product Grid & Top Bar */}
-      <div className="flex-1">
+      <div className="flex-1 min-w-0">
+        <PageBanners page="plp" flow="mithilakart" className="mb-4" />
         <StickyTools flow="mithilakart" className="mb-6 rounded-xl" resetKey={sortBy}>
         <div className="bg-white p-3.5 sm:p-4 shadow-xs border border-gray-200 rounded-xl flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-2">

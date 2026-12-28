@@ -18,6 +18,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../shared/utils/translateName';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const Menu = () => {
   const { t } = useTranslation();
@@ -35,6 +36,7 @@ const Menu = () => {
   return (
     <div className="bg-[#eaeded] min-h-screen pb-24">
       <div className="p-4">
+        <PageBanners page="menu" className="mb-3" />
         <div className="grid grid-cols-2 gap-3">
           {menuItems.map((item, idx) => (
             <Link 

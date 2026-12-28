@@ -7,6 +7,7 @@ import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
 import OrderGame from '../components/common/OrderGame';
+import PageBanners from '../components/vendor/landing/PageBanners';
 const dateLocale = () => ((i18n.language || 'en').split('-')[0] === 'en' ? 'en-GB' : 'hi-IN');
 
 const OrderConfirmation = () => {
@@ -91,6 +92,7 @@ const OrderConfirmation = () => {
         />
       )}
 
+      <PageBanners page="order_confirmation" className="max-w-md relative z-10" />
       <div className="bg-white rounded-[32px] p-6 border border-slate-100/50 shadow-xl max-w-md w-full text-center relative z-10 animate-in zoom-in duration-500 space-y-6">
         <div>
           <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mb-4 shadow-lg shadow-green-100 mx-auto">

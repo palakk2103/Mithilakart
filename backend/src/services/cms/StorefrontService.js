@@ -2,6 +2,7 @@ const { BaseService } = require('../../core/BaseService');
 const { CACHE_KEYS, CACHE_TTL, COMMERCE_FLOWS } = require('../../constants/catalog');
 const { resolveTabFromQuery } = require('../../utils/marketplaceTab');
 const { normalizeHeadingMedia } = require('../../constants/headingMedia');
+const { BANNER_PAGE_KEYS, NON_HOME_PLACEMENTS } = require('../../constants/bannerPages');
 
 class StorefrontService extends BaseService {
   constructor({
@@ -33,7 +34,7 @@ class StorefrontService extends BaseService {
     if (cached) return cached;
 
     const [banners, chips, categories, sections] = await Promise.all([
-      this.bannerRepository.findActive({ commerceFlow, categoryId: null, placement: { $nin: ['cart', 'tab_top'] } }, { sort: { sortOrder: 1 } }),
+      this.bannerRepository.findActive({ commerceFlow, categoryId: null, placement: { $nin: NON_HOME_PLACEMENTS } }, { sort: { sortOrder: 1 } }),
       this.categoryChipRepository.findActive({ commerceFlow }, { sort: { sortOrder: 1 } }),
       this.categoryService.listPublicTree(commerceFlow, null, lang),
       this.homeSectionRepository.findByFlow(commerceFlow),
@@ -129,9 +130,15 @@ class StorefrontService extends BaseService {
     return payload;
   }
 
-  async getBanners(commerceFlow = COMMERCE_FLOWS.STANDARD, placement = 'home') {
+  async getBanners(commerceFlow = COMMERCE_FLOWS.STANDARD, placement = 'home', pageKey = null) {
+    let where = { placement: { $nin: NON_HOME_PLACEMENTS } };
+    if (placement === 'cart' || placement === 'tab_top') where = { placement };
+    if (placement === 'page') {
+      if (!BANNER_PAGE_KEYS.includes(pageKey)) return [];
+      where = { placement, pageKey };
+    }
     const banners = await this.bannerRepository.findActive(
-      { commerceFlow, categoryId: null, placement: ['cart', 'tab_top'].includes(placement) ? placement : { $nin: ['cart', 'tab_top'] } },
+      { commerceFlow, categoryId: null, ...where },
       { sort: { sortOrder: 1 } }
     );
 

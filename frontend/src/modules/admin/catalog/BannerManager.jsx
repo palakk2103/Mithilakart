@@ -7,7 +7,7 @@ import ListingBannerManager from './ListingBannerManager';
 // One place for every storefront banner. Each section is its own panel; the
 // banners themselves all live in the same collection, so nothing else changes.
 const SECTIONS = [
-  { id: 'home', label: 'Home & Cart', hint: 'Home page, cart page and top banners for each tab', Panel: HomeBannersPanel },
+  { id: 'home', label: 'Landing Pages', hint: 'Home, cart, wishlist, checkout and every other page of each tab', Panel: HomeBannersPanel },
   { id: 'category', label: 'Category Page', hint: 'Banner slider on a main-category page', Panel: CategoryBannersPanel },
   { id: 'listing', label: 'Sub-category Page', hint: 'Banner on a sub-category / child-category page (all four tabs)', Panel: ListingBannerManager },
 ];

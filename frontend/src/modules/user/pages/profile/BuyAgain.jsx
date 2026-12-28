@@ -7,6 +7,7 @@ import { getAlreadyBought } from '../../services/userApi';
 import { addProductToCart } from '../../utils/cartUtils';
 import { isAuthenticated } from '../../../../shared/api/tokenStorage';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 /** Customer's previously purchased products (existing /users/me/you-buy/already-bought API). */
 const BuyAgain = () => {
@@ -49,6 +50,7 @@ const BuyAgain = () => {
         <h1 className="text-[16px] font-black text-[#3F2A20]">{t('common.buyAgain', { defaultValue: 'Buy Again' })}</h1>
       </div>
       <div className="p-3">
+        <PageBanners page="buy_again" className="mb-3" />
         {!loggedIn ? (
           <p className="text-center text-sm text-[#3F2A20]/70 py-10">
             <Link to="/login" className="font-bold underline">Log in</Link> to see products you have bought before.

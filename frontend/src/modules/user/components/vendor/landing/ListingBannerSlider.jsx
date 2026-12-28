@@ -10,7 +10,7 @@ import PeekBannerCarousel from './PeekBannerCarousel';
  * Shows the selected category's own banners; only when `fallbackCategoryId` is given and the category has none does it show
  * that one's instead. With none at all, renders nothing.
  */
-const ListingBannerSlider = ({ categoryId, fallbackCategoryId = null, onOpen, className = '', accent = null }) => {
+const ListingBannerSlider = ({ categoryId, fallbackCategoryId = null, onOpen, className = '', accent = null, fallback = null }) => {
   const [state, setState] = useState({ key: null, banners: [] });
   const key = categoryId ? `${categoryId}|${fallbackCategoryId || ''}` : null;
 
@@ -27,7 +27,8 @@ const ListingBannerSlider = ({ categoryId, fallbackCategoryId = null, onOpen, cl
   }, [key, categoryId, fallbackCategoryId]);
 
   const banners = state.key === key ? state.banners : [];
-  if (!banners.length) return null;
+  // `fallback`: shown only once it is known that the category has no banners of its own (no flash of one, then the other).
+  if (!banners.length) return !categoryId || state.key === key ? fallback : null;
   const ratio = groupRatio(banners);
 
   if (isPortraitRatio(ratio)) {

@@ -36,6 +36,7 @@ import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
 import {
   Sheet, TipSheet, ActionCards, CouponOffers, AppliedStrip, PolicyBox, TrustBlock, CashbackBanner, BestOffer,
 } from '../components/checkout/CheckoutExtras';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 // Items from these tabs ship by courier whatever tab the page is themed for.
 const TAB_TO_COMMERCE_FLOW = {
@@ -902,6 +903,7 @@ const Checkout = () => {
         ? renderHeader('Payment', backFromPayment, { showHome: false })
         : renderHeader('Order Summary', () => navigate(-1))}
       <CheckoutStepper current={currentStep} accentHex={accentHex} />
+      <PageBanners page={currentStep === 3 ? 'payment' : 'checkout'} className="max-w-xl mx-auto px-3 pt-2" />
 
       <main className="max-w-xl mx-auto pt-1">
         {loading ? (

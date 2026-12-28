@@ -75,7 +75,7 @@ const PurohitPanditDetail = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-12" data-testid="purohit-detail-page">
       <SEO title={`${pandit.name} – ${ritual.name}`} />
-      <PurohitTopBar title={pandit.name} subtitle={ritual.name} />
+      <PurohitTopBar page="pandits" title={pandit.name} subtitle={ritual.name} />
 
       <div className="max-w-[1100px] mx-auto px-3 md:px-6 pt-4">
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] gap-4 md:gap-6 items-start">

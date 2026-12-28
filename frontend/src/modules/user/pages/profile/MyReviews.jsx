@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { getMyReviews } from '../../services/userApi';
 import { extractList, mapReview } from '../../utils/mappers';
 import { useTranslation } from 'react-i18next';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const MyReviews = () => {
   const { t } = useTranslation();
@@ -71,6 +72,7 @@ const MyReviews = () => {
       </div>
 
       <div className="container mx-auto px-4 py-8 w-full space-y-6 relative z-10">
+        <PageBanners page="reviews" className="" />
         {loading && <p className="text-sm text-gray-500">{t('auto.loadingReviews')}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="bg-white border border-[#EADCC9]/65 rounded-2xl p-6 flex items-center justify-between shadow-xs">

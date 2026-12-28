@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { updateNotificationPreferences, getProfile } from '../../services/userApi';
 import { registerPushToken, sendTestPush, detectPlatform } from '../../../../shared/services/pushNotifications';
 import { useTranslation } from 'react-i18next';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const NotificationSettings = () => {
   const { t } = useTranslation();
@@ -134,6 +135,7 @@ const NotificationSettings = () => {
         <h1 className={`text-[17px] font-black uppercase tracking-widest ${headerTextColor}`}>{t('auto.notifications')}</h1>
       </div>
 
+      <PageBanners page="notification_settings" className="px-4 pt-4" />
       {!loggedIn ? (
         <LoginRequiredCard title="Login to manage notifications" subtitle="Log in to choose which alerts you receive." icon={Bell} />
       ) : (

@@ -20,6 +20,7 @@ import useIncremental from '../../../../shared/hooks/useIncremental';
 import { useStatusBarColor } from '../../../../shared/hooks/useStatusBarColor';
 import useProductListTools from '../../utils/productListSearch';
 import { ProductListToolbar, NoProductMatch } from '../../components/common/ProductListTools';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const FLOW_TO_TAB = { mithilakart: 'mithilakart', quickshop: 'quick_shop', mithilak: 'mithilak', freshgrocery: 'groceries_fresh' };
 const TAB_TO_FLOW = { mithilakart: 'mithilakart', quick_shop: 'quickshop', mithilak: 'mithilak', groceries_fresh: 'freshgrocery' };
@@ -174,6 +175,7 @@ const WishlistPage = () => {
           </div>
         )}
 
+        <PageBanners page="wishlist" flow={viewFlow} className="" />
         {status === 'loading' && !items.length && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 animate-pulse" aria-busy>
             {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-64 rounded-xl bg-white" />)}

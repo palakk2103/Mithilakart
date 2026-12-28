@@ -25,6 +25,7 @@ import OrderInvoiceModal from '../../../../shared/components/OrderInvoiceModal';
 import OrderRatingModal from '../../../../shared/components/OrderRatingModal';
 import { soundEffects } from '../../../../shared/utils/soundEffects';
 import { useSupportWhatsapp, whatsappLink } from '../../../../shared/config/publicConfig';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const STATUS_STEPS = [
   { key: 'pending', title: 'Checkout Started', desc: 'Payment pending.' },
@@ -408,6 +409,7 @@ const OrderDetail = () => {
 
       <div className="relative z-10">
         <div className="w-full mx-auto px-4 pt-5 space-y-5 pb-24">
+          <PageBanners page="order_detail" className="" />
           <DispatchDelayBanner order={order} role="user" />
 
           {/* CR-002 — live fulfillment state, entirely backend-driven. */}

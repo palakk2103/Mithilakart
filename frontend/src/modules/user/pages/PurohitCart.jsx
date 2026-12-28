@@ -52,7 +52,7 @@ const PurohitCart = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-28 md:pb-12" data-testid="purohit-cart-page">
       <SEO title="Puja Cart" />
-      <PurohitTopBar title="Puja Cart" subtitle={cart.length ? `${cart.length} service${cart.length === 1 ? '' : 's'}` : undefined} />
+      <PurohitTopBar page="puja_cart" title="Puja Cart" subtitle={cart.length ? `${cart.length} service${cart.length === 1 ? '' : 's'}` : undefined} />
 
       <div className="max-w-[900px] mx-auto px-3 md:px-6 pt-4">
         {cart.length === 0 ? (

@@ -30,6 +30,7 @@ import ImageBanner1 from '../../../assets/TopBanner/ImageBanner1.jpg';
 import ImageBanner2 from '../../../assets/TopBanner/ImageBanner2.jpg';
 import ImageBanner3 from '../../../assets/TopBanner/ImageBanner3.webp';
 import ImageBanner4 from '../../../assets/TopBanner/ImageBanner4.jpg';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 // ── Sub-category config ──────────────────────────────────
 const SUB_CATS = [
@@ -205,6 +206,7 @@ const BeautyLanding = () => {
 
 
 
+      <PageBanners page="beauty" />
       {/* ── Hero banner slider ── */}
       <HeroBanner banners={banners} />
 

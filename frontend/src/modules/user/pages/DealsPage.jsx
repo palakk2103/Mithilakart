@@ -13,6 +13,7 @@ import useTabTheme from '../../../shared/hooks/useTabTheme';
 import useCartCount from '../../../shared/hooks/useCartCount';
 import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
 import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const DealsPage = () => {
   const { t } = useTranslation();
@@ -133,6 +134,7 @@ const DealsPage = () => {
         section={sectionTitle}
       />
 
+      <PageBanners page="deals" className="px-3 pt-3" />
       <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight">{sectionTitle}</h2>

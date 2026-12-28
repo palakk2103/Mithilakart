@@ -21,7 +21,7 @@ const PurohitRitual = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-10" data-testid="purohit-ritual-page">
       <SEO title={ritual ? `${ritual.name} – Book a Purohit` : 'Ritual not found'} />
-      <PurohitTopBar title={ritual ? ritual.name : 'Ritual not found'} />
+      <PurohitTopBar page="puja_services" title={ritual ? ritual.name : 'Ritual not found'} />
 
       <div className="max-w-[1200px] mx-auto px-3 md:px-6 pt-4">
         {!ritual ? (

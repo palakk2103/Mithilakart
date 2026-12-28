@@ -10,6 +10,7 @@ import useAccountStore from '../../../../store/useAccountStore';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../../../i18n';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const mapProfileToForm = (profile) => ({
   name: profile?.name || '',
@@ -259,6 +260,7 @@ const EditProfile = () => {
       </div>
 
       <div className="container mx-auto px-4 py-4 md:py-8 w-full space-y-4 md:space-y-8 relative z-10">
+        <PageBanners page="edit_profile" className="" />
         {/* Profile Picture */}
         <div className="flex flex-col items-center">
           <div className="relative group">

@@ -19,6 +19,8 @@ const headingMediaSchema = Joi.object({
   position: Joi.string().valid(...HEADING_MEDIA_POSITIONS).optional(),
 }).allow(null);
 
+const { BANNER_PAGE_KEYS } = require('../../constants/bannerPages');
+
 const bannerSchema = Joi.object({
   title: Joi.string().trim().min(2).max(120).required(),
   imageUrl: mediaUrlSchema.required(),
@@ -28,7 +30,8 @@ const bannerSchema = Joi.object({
   subtitle: Joi.string().trim().max(160).optional().allow(''),
   ctaText: Joi.string().trim().max(40).optional().allow(''),
   commerceFlow: Joi.string().valid(...COMMERCE_FLOW_VALUES).optional(),
-  placement: Joi.string().valid('home', 'cart', 'listing', 'tab_top').optional(),
+  placement: Joi.string().valid('home', 'cart', 'listing', 'tab_top', 'page').optional(),
+  pageKey: Joi.string().valid(...BANNER_PAGE_KEYS).optional().allow(null, ''),
   aspectRatio: Joi.string().valid(...BANNER_ASPECT_RATIOS).optional().allow(null, ''),
   startDate: Joi.date().iso().optional().allow(null),
   endDate: Joi.date().iso().optional().allow(null),

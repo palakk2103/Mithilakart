@@ -148,7 +148,7 @@ const PurohitBookingDetail = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-12" data-testid="purohit-booking-page">
       <SEO title={`Booking ${b.id}`} />
-      <PurohitTopBar title="Booking details" subtitle={b.id} />
+      <PurohitTopBar page="puja_bookings" title="Booking details" subtitle={b.id} />
 
       <div className="max-w-[820px] mx-auto px-3 md:px-6 pt-4 space-y-3">
         {isNew && (

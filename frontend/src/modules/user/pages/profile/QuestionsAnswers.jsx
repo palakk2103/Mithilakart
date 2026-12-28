@@ -6,6 +6,7 @@ import { getMyQuestions } from '../../services/userApi';
 import { extractList, mapQuestion } from '../../utils/mappers';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../shared/utils/translateName';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const QuestionsAnswers = () => {
   const { t } = useTranslation();
@@ -78,6 +79,7 @@ const QuestionsAnswers = () => {
       </div>
 
       <div className="container mx-auto px-4 py-8 w-full space-y-6 relative z-10">
+        <PageBanners page="questions" className="" />
         <div className="flex gap-2 mb-4 overflow-x-auto no-scrollbar">
            {['All', 'Answered', 'Pending'].map(tab => (
              <button 

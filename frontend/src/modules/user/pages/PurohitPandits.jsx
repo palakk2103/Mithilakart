@@ -44,7 +44,7 @@ const PurohitPandits = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-10" data-testid="purohit-pandits-page">
       <SEO title={title} />
-      <PurohitTopBar title={title} subtitle={`${shown.length} purohit card${shown.length === 1 ? '' : 's'}`} />
+      <PurohitTopBar page="pandits" title={title} subtitle={`${shown.length} purohit card${shown.length === 1 ? '' : 's'}`} />
 
       <div className="max-w-[1200px] mx-auto px-3 md:px-6 pt-3">
         {ritualChips.length > 1 && (

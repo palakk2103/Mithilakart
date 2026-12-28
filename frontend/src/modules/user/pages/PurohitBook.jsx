@@ -164,7 +164,7 @@ const PurohitBook = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-28 md:pb-12" data-testid="purohit-book-page">
       <SEO title={`Book ${ritual.name} – ${pandit.name}`} />
-      <PurohitTopBar title={editing ? 'Edit booking' : 'Book your puja'} subtitle={`${ritual.name} · ${pandit.name}`} />
+      <PurohitTopBar page="puja_book" title={editing ? 'Edit booking' : 'Book your puja'} subtitle={`${ritual.name} · ${pandit.name}`} />
 
       <div className="max-w-[1000px] mx-auto px-3 md:px-6 pt-4">
         {!available && (

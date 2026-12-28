@@ -7,6 +7,7 @@ import SearchInput from '../../../../shared/components/SearchInput';
 import { createSupportTicket } from '../../services/userApi';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../shared/utils/translateName';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const HelpCenter = () => {
   const { t } = useTranslation();
@@ -143,6 +144,7 @@ const HelpCenter = () => {
       </div>
 
       <div className="px-4 py-6 space-y-8 pb-24 relative z-10">
+        <PageBanners page="help_center" className="" />
         {/* Contact Methods */}
         <section>
           <h2 className="text-[16px] font-bold text-slate-900 mb-4">{t('auto.howCanWeHelpYou')}</h2>

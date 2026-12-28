@@ -10,6 +10,7 @@ import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../compon
 import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
 import { getCategorySectionProducts } from '../services/storefrontApi';
 import { mapProductForCard } from '../utils/mappers';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 // The route the shopper came in on decides the tab (and with it the theme and cart).
 const tabForPath = (path) => {
@@ -80,6 +81,7 @@ const CategorySectionProducts = () => {
         section={title}
       />
 
+      <PageBanners page="section" className="px-3 pt-3" />
       {status === 'ready' && (
         <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50">
           <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight inline-flex items-center gap-1.5 flex-wrap">

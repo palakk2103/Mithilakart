@@ -16,7 +16,7 @@ const PurohitServices = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-10" data-testid="purohit-all-page">
       <SEO title={settings.heading} />
-      <PurohitTopBar title={settings.heading} />
+      <PurohitTopBar page="puja_services" title={settings.heading} />
 
       <div className="max-w-[1200px] mx-auto px-3 md:px-6 pt-4">
         {rituals.length === 0 ? (

@@ -18,6 +18,7 @@ import { tName } from '../../../shared/utils/translateName';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import ShopClosedCard from '../components/vendor/ShopClosedCard';
 import { StickyTools, ChipRow, Chip } from '../components/common/SortFilterBar';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const MARKETPLACE_TAB_CONFIG = [
   {
@@ -334,6 +335,7 @@ const Search = () => {
         </div>
       </div>
 
+      <PageBanners page="search" flow={activeTab} className="px-3 pt-3 max-w-5xl mx-auto" />
       <div className="container mx-auto px-3 py-4 md:px-4 md:py-6 max-w-5xl">
         {tabClosedStatus ? (
           <div data-testid="search-closed">

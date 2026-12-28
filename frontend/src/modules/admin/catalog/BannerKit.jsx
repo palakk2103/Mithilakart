@@ -5,11 +5,12 @@ import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import { idOf, useBannerActions } from './useBannerActions';
 import { BANNER_RATIOS, groupRatio, isPortraitRatio, ratioCss } from '../../../shared/utils/bannerRatio';
-import { Plus, Trash2, Eye, EyeOff, Save, Loader2, Upload, ImagePlus, X, ChevronUp, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import SearchableSelect from '../components/ui/SearchableSelect';
+import { Plus, Trash2, Eye, EyeOff, Save, Loader2, Upload, ImagePlus, X, ChevronUp, ChevronDown, SlidersHorizontal, Settings } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 /**
- * Shared pieces of the Banner Manager (Home & Cart, Category page, Sub-category page):
+ * Shared pieces of the Banner Manager (Landing Pages, Category page, Sub-category page):
  *  - <BannerBox>            one box that shows ALL banners of one place together (count + shape). Under every banner: Hide/Live and
  *                           Delete. Clicking a banner opens the Manage dialog on it.
  *  - <ManageBannersDialog>  the ONE "Manage banners" dialog of a page (add AND edit): pick the place in a dropdown, see the banners
@@ -47,7 +48,7 @@ const RowActions = ({ banner, onToggle, onDelete, size = 14 }) => (
 );
 
 /** One box for one place: every banner of it side by side in ONE div, with a count. */
-export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = null, onChanged, onManage, confirmHide = false }) => {
+export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = null, onChanged, onManage, confirmHide = false, manageButton = false }) => {
   const { toggle, askDelete, deleteDialog } = useBannerActions({ onChanged, confirmHide });
   const sorted = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
   const saved = groupRatio(banners);
@@ -71,7 +72,7 @@ export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = nu
       </div>
 
       {sorted.length === 0 ? (
-        <p className="px-4 py-6 text-center text-slate-400 text-sm font-bold">Nothing here yet — use “Manage banners” above.</p>
+        <p className="px-4 py-6 text-center text-slate-400 text-sm font-bold">Nothing here yet — use {manageButton ? '“Manage Banners” below' : '“Manage banners” above'}.</p>
       ) : (
         <div className="p-4 flex gap-3 overflow-x-auto" data-testid={`${testId}-strip`}>
           {sorted.map((b) => (
@@ -83,6 +84,13 @@ export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = nu
               <RowActions banner={b} onToggle={toggle} onDelete={askDelete} size={12} />
             </div>
           ))}
+        </div>
+      )}
+      {manageButton && (
+        <div className="flex justify-center px-4 pb-4">
+          <button type="button" onClick={() => onManage?.()} data-testid={`${testId}-manage`} className="flex items-center gap-2 px-8 py-2.5 rounded-full bg-green-700 text-white text-xs font-black hover:bg-green-800">
+            <Settings size={15} /> Manage Banners
+          </button>
         </div>
       )}
       {deleteDialog}
@@ -218,19 +226,15 @@ const DialogBody = ({
     <Modal isOpen onClose={() => !saving && onClose()} title={title} size="xl">
       <div className="space-y-5" data-testid={`${testId}-dialog`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="space-y-1">
+          {/* Not <label>s: a label would pass a tap anywhere in the list on to the dropdown's button. */}
+          <div className="space-y-1 min-w-0">
             <span className={labelCls}>{targetLabel}</span>
-            <select data-testid={`${testId}-target`} value={targetValue} onChange={(e) => onTargetChange(e.target.value)} className="block w-full border rounded-xl px-3 py-2.5 text-sm font-black bg-white outline-none">
-              {targetOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1">
+            <SearchableSelect testId={`${testId}-target`} ariaLabel={targetLabel} options={targetOptions} value={targetValue} onChange={onTargetChange} emptyLabel="Choose…" hideEmptyOption searchPlaceholder="Search…" />
+          </div>
+          <div className="space-y-1 min-w-0">
             <span className={labelCls}>Shape of the banners here</span>
-            <select data-testid={`${testId}-ratio`} value={ratio} onChange={(e) => setRatio(e.target.value)} className="block w-full border rounded-xl px-3 py-2.5 text-sm font-black bg-white outline-none">
-              <option value="">{defaultRatio ? `Default (${defaultRatio})` : defaultLabel}</option>
-              {BANNER_RATIOS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-            </select>
-          </label>
+            <SearchableSelect testId={`${testId}-ratio`} ariaLabel="Shape of the banners here" options={BANNER_RATIOS.map((r) => ({ value: r.id, label: r.label }))} value={ratio} onChange={setRatio} emptyLabel={defaultRatio ? `Default (${defaultRatio})` : defaultLabel} searchPlaceholder="Search shape…" />
+          </div>
         </div>
         {info && <p className="text-[11px] font-bold text-slate-500 -mt-2">Best image size: {info.size}. Every banner in this place uses this shape.</p>}
 

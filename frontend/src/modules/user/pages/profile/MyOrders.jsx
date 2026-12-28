@@ -31,6 +31,7 @@ import { handleImageError } from '../../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import { tName } from '../../../../shared/utils/translateName';
 import { useFlowHome } from '../../utils/flowHome';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const BannerCarousel = () => {
   const { t } = useTranslation();
@@ -463,7 +464,7 @@ const MyOrdersPage = () => {
 
       <div className="w-full mx-auto relative z-10">
         {/* Working Banner Carousel - Optimized for Performance */}
-        <BannerCarousel />
+        <PageBanners page="orders" className="px-4 pt-3" fallback={<BannerCarousel />} />
 
         {/* Search & Filters */}
         <div className={`px-4 pb-4 sticky top-[68px] z-40 backdrop-blur-md transition-colors ${filterBg}`}>

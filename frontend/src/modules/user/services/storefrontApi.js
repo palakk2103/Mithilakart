@@ -12,6 +12,10 @@ export const getBanners = (commerceFlow) =>
 export const getTabTopBanners = (commerceFlow) =>
   customerApi.get('/storefront/banners', { params: { commerceFlow, placement: 'tab_top' } });
 
+/** Banners the admin put on one customer page (see shared/utils/bannerPages.js) for one tab. */
+export const getPageBanners = (commerceFlow, page) =>
+  customerApi.get('/storefront/banners', { params: { commerceFlow, placement: 'page', page } });
+
 export const getCmsPage = (slug) => customerApi.get(`/cms/${slug}`);
 
 export const getLegalPage = (type) => customerApi.get(`/cms/legal/${type}`);

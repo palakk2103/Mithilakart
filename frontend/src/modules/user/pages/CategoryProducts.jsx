@@ -33,6 +33,7 @@ import BeautyJewel4 from '../../../assets/Beauty/BeautyJewel4.jpg';
 import BeautyJewel5 from '../../../assets/Beauty/BeautyJewel5.jpg';
 import BeautyJewel6 from '../../../assets/Beauty/BeautyJewel6.jpg';
 import { ChipRow, Chip } from '../components/common/SortFilterBar';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 // Grid tile = the shared product card (same size/spacing as every other page; real wishlist + cart).
 const CategoryProductCard = React.memo(({ product }) => {
@@ -180,6 +181,7 @@ const CategoryProducts = () => {
 
       {/* Results take the page's place while something is typed. */}
       <div className={search.term ? 'hidden' : ''}>
+        <PageBanners page="plp" flow="mithilakart" />
       {/* ── Category Hero Info ── */}
       <div className="px-3.5 py-2.5 bg-white border-b border-gray-100 flex items-center justify-between shadow-xs">
         <div>

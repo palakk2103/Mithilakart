@@ -9,6 +9,7 @@ import useTabTheme from '../../../shared/hooks/useTabTheme';
 import useCartCount from '../../../shared/hooks/useCartCount';
 import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
 import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 // Header bar and page tint follow the tab the shopper is in, so they match that tab's admin theme (SECTION_LOOK).
 
@@ -88,6 +89,7 @@ const SectionProducts = () => {
         section={headingTitle}
       />
 
+      <PageBanners page="section" className="px-3 pt-3" />
       <div className="px-5 py-3 bg-white/70 border-b border-slate-100/50">
         <h2 className="text-[15px] font-black text-[#3F2A20] tracking-tight inline-flex items-center gap-1.5 flex-wrap">
           <HeadingWithMedia media={headingMedia} size="sm">

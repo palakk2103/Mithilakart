@@ -9,6 +9,7 @@ import useProductListTools, { SECTION_LOOK } from '../utils/productListSearch';
 import { SectionListHeader, ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
 import PriceTag from '../components/common/PriceTag';
 import OfferBadge from '../components/common/OfferBadge';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const AllOffers = () => {
   const navigate = useNavigate();
@@ -66,6 +67,7 @@ const AllOffers = () => {
         section="All Offers"
       />
 
+      <PageBanners page="all_offers" className="px-3 pt-3" />
       {/* Results Header */}
       <div className="px-5 py-4 bg-white/70 backdrop-blur-md border-b border-slate-100/50 shadow-2xs">
         <h2 className="text-[13px] text-slate-800 font-black uppercase tracking-wider">

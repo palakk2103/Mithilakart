@@ -14,6 +14,7 @@ import { useLocation } from '../../../../shared/context/LocationContext';
 import { extractList } from '../../utils/mappers';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const mapAddressFromApi = (addr) => ({
   id: addr.id || addr._id,
@@ -196,6 +197,7 @@ const SavedAddressesPage = () => {
       </div>
 
       <div className="px-4 py-5 w-full mx-auto space-y-5 relative z-10">
+        <PageBanners page="addresses" className="" />
 
         {/* ── Add Button ── */}
         <button

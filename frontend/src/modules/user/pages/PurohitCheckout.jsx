@@ -111,7 +111,7 @@ const PurohitCheckout = () => {
     return (
       <div className="bg-[#F5F9FA] min-h-screen" data-testid="purohit-checkout-page">
         <SEO title="Checkout" />
-        <PurohitTopBar title="Checkout" />
+        <PurohitTopBar page="puja_checkout" title="Checkout" />
         <div className="max-w-[600px] mx-auto px-3 pt-6">
           <div className="text-center py-16 bg-white rounded-3xl border border-slate-100" data-testid="checkout-empty">
             <p className="text-[15px] font-black text-[#3F2A20]">Nothing to check out</p>
@@ -125,7 +125,7 @@ const PurohitCheckout = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-28 md:pb-12" data-testid="purohit-checkout-page">
       <SEO title="Checkout" />
-      <PurohitTopBar title="Checkout" subtitle="Puja services" />
+      <PurohitTopBar page="puja_checkout" title="Checkout" subtitle="Puja services" />
 
       <div className="max-w-[1000px] mx-auto px-3 md:px-6 pt-4 space-y-3">
         {/* Slot hold status */}

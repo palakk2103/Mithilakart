@@ -50,6 +50,7 @@ import toysGamesImg from '../../../assets/categories/toys_games.png';
 import officeBooksImg from '../../../assets/products/product14.jpg';
 import trendyFashionImg from '../../../assets/products/product10.jpg';
 import electricalsImg from '../../../assets/products/product08.jpg';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const SECTIONS = [
   {
@@ -663,6 +664,7 @@ const Categories = () => {
           ref={rightContentRef}
           onScroll={(e) => { scrollTopRef.current = e.currentTarget.scrollTop; }}
           className="flex-1 bg-white overflow-y-auto overscroll-contain pb-24 p-3 min-[360px]:p-4">
+          {!openChild && !selectedSubCategory && <PageBanners page="categories" className="mb-3" />}
           {openChild ? (
             <CategoryProductsPanel
               key={openChild.id}

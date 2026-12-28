@@ -13,6 +13,7 @@ import InfiniteScrollSentinel from '../../../shared/components/InfiniteScrollSen
 import useIncremental from '../../../shared/hooks/useIncremental';
 import useProductListTools from '../utils/productListSearch';
 import { ProductListToolbar, NoProductMatch } from '../components/common/ProductListTools';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const TABS = ['mithilakart', 'mithilak', 'quick_shop', 'groceries_fresh'];
 const TAB_TO_FLOW = { mithilakart: 'mithilakart', mithilak: 'mithilak', quick_shop: 'quickshop', groceries_fresh: 'freshgrocery' };
@@ -83,6 +84,7 @@ const RailProductsPage = () => {
         section={data?.title}
       />
 
+      <PageBanners page="section" flow={tab} className="px-3 pt-3" />
       {data?.tabs?.length > 1 && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar px-3 pt-3" role="tablist">
           {data.tabs.map((t) => {

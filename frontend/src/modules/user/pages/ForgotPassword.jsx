@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { X, Mail, Phone } from 'lucide-react';
 import { motion } from 'framer-motion';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const ForgotPassword = () => {
   const navigate = useNavigate();
@@ -46,6 +47,7 @@ const ForgotPassword = () => {
         <div className="w-9"></div> {/* Spacer for symmetry */}
       </div>
 
+      <PageBanners page="forgot_password" className="max-w-[420px] z-10 my-2" />
       {/* Main card */}
       <div className="w-full max-w-[420px] bg-[color:var(--qs-light,#FFF5EE)]/95 rounded-[32px] px-6 py-8 shadow-2xl border border-white/40 backdrop-blur-md z-10 my-6">
         <div className="text-center mb-8">

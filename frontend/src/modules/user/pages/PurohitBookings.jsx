@@ -32,7 +32,7 @@ const PurohitBookings = () => {
   return (
     <div className="bg-[#F5F9FA] min-h-screen pb-12" data-testid="purohit-bookings-page">
       <SEO title="My Puja Bookings" />
-      <PurohitTopBar title="My Puja Bookings" />
+      <PurohitTopBar page="puja_bookings" title="My Puja Bookings" />
 
       <div className="max-w-[820px] mx-auto px-3 md:px-6 pt-3">
         {placed > 0 && (

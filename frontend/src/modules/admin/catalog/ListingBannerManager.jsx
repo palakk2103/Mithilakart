@@ -9,7 +9,7 @@ import SearchActions from '../../../shared/components/SearchActions';
 const idOf = (o) => String(o?._id || o?.id || '');
 const inputCls = 'w-full border rounded-xl px-4 py-2.5 text-sm font-bold outline-none';
 const labelCls = 'text-[10px] font-black uppercase tracking-widest text-slate-400';
-// Dropdown in the admin theme (slate/black, rounded) that stays inside its box and scrolls; searchable when long.
+// Dropdown in the admin theme (slate/black, rounded) that stays inside its box and scrolls, with search.
 const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId }) => {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -21,8 +21,7 @@ const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
   const current = options.find((o) => o.value === value);
-  const searchable = options.length > 8;
-  const shown = searchable && q.trim() ? options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) : options;
+  const shown = q.trim() ? options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) : options;
   return (
     <div ref={box} className="relative w-full" data-testid={testId}>
       <button
@@ -35,13 +34,11 @@ const ThemedSelect = ({ value, options, onChange, placeholder = 'Select', testId
       </button>
       {open && (
         <div className="absolute z-30 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
-          {searchable && (
-            <div className="relative p-2 border-b border-slate-100">
-              <Search size={14} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full pl-8 pr-16 py-2 text-sm font-bold rounded-lg bg-slate-50 outline-none" />
-              <SearchActions value={q} onChange={setQ} className="absolute right-1 top-1/2 -translate-y-1/2" />
-            </div>
-          )}
+          <div className="relative p-2 border-b border-slate-100">
+            <Search size={14} className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" data-testid={testId ? `${testId}-search` : undefined} className="w-full pl-8 pr-16 py-2 text-sm font-bold rounded-lg bg-slate-50 outline-none" />
+            <SearchActions value={q} onChange={setQ} className="absolute right-1 top-1/2 -translate-y-1/2" />
+          </div>
           <ul role="listbox" className="max-h-64 overflow-y-auto py-1">
             {shown.map((o) => (
               <li key={o.value || '__none'} role="option" aria-selected={o.value === value}>

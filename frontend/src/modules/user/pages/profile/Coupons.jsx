@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { getMyCoupons } from '../../services/userApi';
 import { extractList, mapCoupon } from '../../utils/mappers';
 import { useTranslation } from 'react-i18next';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const Coupons = () => {
   const { t } = useTranslation();
@@ -79,6 +80,7 @@ const Coupons = () => {
       </div>
 
       <div className="container mx-auto px-4 py-6 w-full space-y-6 relative z-10">
+        <PageBanners page="coupons" className="" />
         {loading && <p className="text-sm text-gray-500">{t('auto.loadingCoupons')}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         {coupons.map((coupon, idx) => (

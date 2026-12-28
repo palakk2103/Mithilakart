@@ -8,6 +8,7 @@ import { extractList, mapProductForCard } from '../utils/mappers';
 import useCartCount from '../../../shared/hooks/useCartCount';
 import { useTranslation } from 'react-i18next';
 import { ChipRow, Chip } from '../components/common/SortFilterBar';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const ContinueShopping = () => {
   const { t } = useTranslation();
@@ -122,6 +123,7 @@ const ContinueShopping = () => {
       </header>
 
       <div className="px-4 py-4 space-y-6">
+        <PageBanners page="continue_shopping" className="" />
         {loading && (
           <div className="text-center py-16 text-slate-400 font-bold text-sm">{t('auto.loading')}</div>
         )}

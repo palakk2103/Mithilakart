@@ -45,6 +45,7 @@ import { useLanguage } from '../../../shared/context/LanguageContext';
 import PriceTag from '../components/common/PriceTag';
 import SearchActions from '../../../shared/components/SearchActions';
 import OfferBadge from '../components/common/OfferBadge';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 const ProductDetail = () => {
   const { t } = useTranslation();
@@ -781,6 +782,7 @@ const ProductDetail = () => {
         </div>
       </div>
 
+      <PageBanners page="pdp" className="px-3 pt-3 max-w-6xl mx-auto" />
       <div className="md:grid md:grid-cols-2 md:gap-10 md:max-w-6xl md:mx-auto md:px-4 md:py-6">
         
         {/* Left Column: Image Galleries */}

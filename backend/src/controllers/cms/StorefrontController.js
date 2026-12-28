@@ -21,7 +21,8 @@ class StorefrontController extends BaseController {
   });
 
   getBanners = asyncHandler(async (req, res) => {
-    const data = await this.service.getBanners(req.query.commerceFlow || 'standard', ['cart', 'tab_top'].includes(req.query.placement) ? req.query.placement : 'home');
+    const placement = ['cart', 'tab_top', 'page'].includes(req.query.placement) ? req.query.placement : 'home';
+    const data = await this.service.getBanners(req.query.commerceFlow || 'standard', placement, String(req.query.page || ''));
     return ApiResponse.success(res, data);
   });
 

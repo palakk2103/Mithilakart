@@ -4,6 +4,7 @@ import { X, ArrowLeft, ShieldCheck } from 'lucide-react';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import SocialIcons from '../../../../shared/components/SocialIcons';
+import PageBanners from '../vendor/landing/PageBanners';
 
 export const FlowerIcon = ({ className = 'w-5 h-5', color = '#F26522' }) => (
   <svg viewBox="0 0 24 24" className={`${className} inline-block`} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -42,7 +43,7 @@ const FLOW_HOME = {
 };
 
 /** Mithila-art screen used by Login, Create Account and Verify (AUTH-1…3): brand header, then a clean card. */
-const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = false, children }) => {
+const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = false, page, children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTabTheme();
@@ -75,6 +76,7 @@ const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = f
           </button>
         </div>
 
+        {page && <PageBanners page={page} className="max-w-[420px] z-10 mt-2" />}
         <div className={`w-full max-w-[420px] rounded-[36px] p-2.5 shadow-2xl border backdrop-blur-md z-10 my-2.5 md:my-6 relative overflow-hidden ${CARD_BG[theme.activeFlow] || CARD_BG.mithilakart}`} style={{ borderColor: `${hex}33` }}>
           <div className="border border-dashed rounded-[28px] px-5 py-5 md:px-6 md:py-8 relative" style={{ borderColor: `${hex}66` }}>
             <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none overflow-hidden" aria-hidden="true">
@@ -155,6 +157,7 @@ const AuthShell = ({ title, subtitle, badge, onBack, social = false, classic = f
         <p className="text-[12.5px] font-semibold text-[#5b4a40] mt-0.5">Fresh Food &amp; Handcrafted Items Delivered</p>
       </div>
 
+      {page && <PageBanners page={page} className="max-w-[420px] z-10 mb-3" />}
       <div className={`w-full max-w-[420px] rounded-[26px] border shadow-xl backdrop-blur-sm z-10 relative ${CARD_BG[theme.activeFlow] || CARD_BG.mithilakart}`} style={{ borderColor: `${hex}40` }}>
         <div className="px-4 py-5 md:px-6">
           <div className="text-center mb-4">

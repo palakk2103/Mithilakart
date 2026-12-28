@@ -119,6 +119,7 @@ const Login = () => {
 
   return (
     <AuthShell
+      page="login"
       classic
       title={t('auto.welcomeBack', 'Welcome back')}
       subtitle={t('auto.freshFoodHandcraftedItemsDelivered', 'Fresh Food & Handcrafted Items Delivered')}

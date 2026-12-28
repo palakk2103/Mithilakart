@@ -28,6 +28,7 @@ import { SIDEBAR_ACTIVE_SHADOW } from '../utils/sidebarActiveShadow';
 import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
 import useHeaderSearch from '../hooks/useHeaderSearch';
 import { ChipRow, Chip } from '../components/common/SortFilterBar';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -800,6 +801,7 @@ const QuickShopSubcategory = () => {
           <ListingBannerSlider
             className="mb-4"
             categoryId={bannerCategoryId}
+            fallback={<PageBanners page="plp" className="mb-4" />}
             onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
           />
           {!isMithilakFlow && <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`} data-testid="promo-label">

@@ -5,6 +5,7 @@ import Footer from '../../../shared/components/Footer';
 import useLegalPage from '../hooks/useLegalPage';
 import LegalContentRenderer from '../components/LegalContentRenderer';
 import { useSupportContact } from '../../../shared/config/publicConfig';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 /** Built-in text, shown until the admin publishes this policy (also the editor's starting point). */
 export function ShippingDefaultContent({ contact }) {
@@ -335,6 +336,7 @@ const ShippingPolicy = () => {
 
         {/* Content */}
         <main className="flex-1 px-6 py-6 space-y-6 max-w-4xl mx-auto w-full">
+          <PageBanners page="shipping" className="" />
           <div className="text-[11px] text-gray-400">
             Last Updated: {updatedDate}
           </div>

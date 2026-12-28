@@ -6,6 +6,7 @@ import { getSavedCards, createCard, deleteCard } from '../../services/userApi';
 import { extractList } from '../../utils/mappers';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import PageBanners from '../../components/vendor/landing/PageBanners';
 
 const cardColorForType = (type) => (
   type === 'MASTERCARD' ? 'from-gray-800 to-gray-900' : 'from-blue-600 to-indigo-700'
@@ -151,6 +152,7 @@ const SavedCards = () => {
       </div>
 
       <div className="container mx-auto px-4 py-8 w-full space-y-8 relative z-10">
+        <PageBanners page="cards" className="" />
         <div className="space-y-6">
           <AnimatePresence>
             {savedCards.map((card) => (

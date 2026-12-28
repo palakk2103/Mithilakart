@@ -16,6 +16,7 @@ import { handleImageError } from '../../../shared/utils/imageUtils';
 import { useTranslation } from 'react-i18next';
 import PriceTag from '../components/common/PriceTag';
 import OfferBadge from '../components/common/OfferBadge';
+import PageBanners from '../components/vendor/landing/PageBanners';
 
 
 
@@ -86,6 +87,7 @@ const ToysLanding = () => {
 
   return (
     <div className="bg-white min-h-screen pb-24 font-sans text-slate-900">
+      <PageBanners page="toys" />
       {/* Banner Carousel */}
       <div className="bg-white pb-2">
         <BannerCarousel banners={banners} />
