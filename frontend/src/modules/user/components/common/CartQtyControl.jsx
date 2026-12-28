@@ -11,6 +11,7 @@ import {
   removeCartItemById,
 } from '../../utils/cartUtils';
 import { useCartItemEntry } from '../../utils/cartSnapshotStore';
+import { isSoldOut } from '../../utils/stock';
 
 const FLOW_TO_TAB = {
   mithilakart: 'mithilakart',
@@ -60,11 +61,12 @@ const CartQtyControl = ({
     }
   }, [busy, item, qty, resolvedTab, isClosed, closedStatus]);
 
-  if (isClosed || disabled) {
+  const soldOut = !qty && isSoldOut(product);
+  if (isClosed || disabled || soldOut) {
     return (
       <AddButton
         disabled
-        label={isClosed ? 'Closed' : disabledLabel}
+        label={isClosed ? 'Closed' : soldOut ? 'Sold Out' : disabledLabel}
         className={className}
       />
     );

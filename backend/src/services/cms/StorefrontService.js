@@ -256,8 +256,11 @@ class StorefrontService extends BaseService {
           images: product.images,
           rating: product.rating,
           brand: product.brand,
+          stock: Math.max(0, (product.stock || 0) - (product.reservedStock || 0)),
         };
-      });
+      })
+      // Sold-out products stay in the section, after the ones that can be ordered.
+      .sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0));
   }
 }
 

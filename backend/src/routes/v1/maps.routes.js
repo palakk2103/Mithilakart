@@ -23,6 +23,7 @@ const nearbyProductsQuerySchema = coordsQuerySchema.keys({
   minRating: Joi.number().min(0).max(5).optional(),
   quickDelivery: Joi.boolean().optional(),
   discountOnly: Joi.boolean().optional(),
+  inStock: Joi.boolean().optional(),
   productType: Joi.string().valid('veg', 'organic', 'fresh').optional(),
 });
 

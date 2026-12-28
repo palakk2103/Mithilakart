@@ -3,7 +3,7 @@ const { AppError } = require('../../utils/AppError');
 const { parsePagination, buildPaginationMeta } = require('../../utils/pagination');
 const { resolveTabFromQuery, isQuickCommerceTab } = require('../../utils/marketplaceTab');
 const { categoryMatchClause } = require('../../utils/productCategories');
-const { parseListingQuery, quickDeliveryCondition, resolveProductIds, runListingQuery, QUICK_DELIVERY_MAX_MINUTES } = require('../../utils/listingQuery');
+const { parseListingQuery, quickDeliveryCondition, resolveProductIds, runStockedListingQuery, QUICK_DELIVERY_MAX_MINUTES } = require('../../utils/listingQuery');
 
 class NearbyService extends BaseService {
   constructor({ sellerRepository, productRepository, marketplaceListingRepository, geocodingService, categoryRepository = null }) {
@@ -254,10 +254,10 @@ class NearbyService extends BaseService {
         return !(Number.isFinite(radius) && radius > 0 && d > radius);
       },
     });
-    if (!scopedProductIds.length) return empty;
+    if (!scopedProductIds.inStock.length && !scopedProductIds.soldOut.length) return empty;
 
     const etaOfSeller = (sellerId) => this._calculateDeliveryEta(distanceBySeller[String(sellerId)]).estimatedDeliveryMinutes;
-    const listingFilter = { marketplaceTab: tab, sellerId: { $in: sellerIds }, productId: { $in: scopedProductIds } };
+    const listingFilter = { marketplaceTab: tab, sellerId: { $in: sellerIds } };
     if (parsed.price) listingFilter.price = parsed.price;
     if (parsed.discountOnly) listingFilter.$expr = { $gt: ['$mrp', '$price'] };
     if (parsed.quickDelivery) {
@@ -265,10 +265,11 @@ class NearbyService extends BaseService {
       Object.assign(listingFilter, quickDeliveryCondition(fastSellerIds));
     }
 
-    const { listings, total } = await runListingQuery({
+    const { listings, total } = await runStockedListingQuery({
       listingRepo: this.marketplaceListingRepository,
       productRepo: this.productRepository,
       filter: listingFilter,
+      productIds: scopedProductIds,
       parsed,
       pagination,
       deliveryMinutesOf: (l) => l.deliveryPromiseMinutes || etaOfSeller(l.sellerId),

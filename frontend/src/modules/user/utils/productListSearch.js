@@ -1,3 +1,4 @@
+import { soldOutLast } from './stock.js';
 import { useMemo, useState } from 'react';
 
 /**
@@ -112,7 +113,7 @@ export const searchAndSort = (items, query, sort) => {
     if (!sort || sort === 'relevance') scored.sort((a, b) => b.score - a.score || a.index - b.index);
     list = scored.map((r) => r.item);
   }
-  return sortItems(list, sort);
+  return soldOutLast(sortItems(list, sort));
 };
 
 export default function useProductListTools(items) {

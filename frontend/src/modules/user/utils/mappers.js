@@ -80,7 +80,7 @@ export const mapProductForCard = (product, fallbackImage = '', lang = '') => {
     // Delivery promise must come from the backend (courier serviceability /
     // fulfillment ETA) — never fabricated here. undefined when not provided.
     delivery: product.deliveryLabel || product.delivery || undefined,
-    stock: product.stock ?? product.availableStock,
+    stock: product.availableStock ?? product.stock,
     categoryId: product.categoryId,
     subcategoryId: product.subcategoryId,
     category: product.category,

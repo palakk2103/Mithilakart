@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import MithilaProductCard from '../components/common/MithilaProductCard';
+import { soldOutLast } from '../utils/stock';
 import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
 import useHeaderSearch from '../hooks/useHeaderSearch';
 import { getCategories, getCategoryProducts } from '../services/catalogApi';
@@ -108,14 +109,14 @@ const CategoryProducts = () => {
   }, [category, categoryIdParam, marketplaceTab]);
 
   // Sorting logic
-  const sortedProducts = [...products].sort((a, b) => {
+  const sortedProducts = soldOutLast([...products].sort((a, b) => {
     const priceA = parseInt(String(a.price).replace(/,/g, ''));
     const priceB = parseInt(String(b.price).replace(/,/g, ''));
     if (activeSort === 'Price: Low to High') return priceA - priceB;
     if (activeSort === 'Price: High to Low') return priceB - priceA;
     if (activeSort === 'Customer Rating') return parseFloat(b.rating) - parseFloat(a.rating);
     return 0;
-  });
+  }));
 
   const trendingItems = useMemo(
     () => sortedProducts.slice(0, 4).map((product) => ({

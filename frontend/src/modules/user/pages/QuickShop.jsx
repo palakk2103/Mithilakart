@@ -46,6 +46,8 @@ import TabTopBanners from '../components/vendor/landing/TabTopBanners';
 import { scrollToExplore } from '../utils/scrollToExplore';
 import { tName } from '../../../shared/utils/translateName';
 import PriceTag from '../components/common/PriceTag';
+import SoldOutBadge from '../components/common/SoldOutBadge';
+import { isSoldOut } from '../utils/stock';
 
 
 // Custom SVG Icons for Grocery Redesign
@@ -318,13 +320,14 @@ const QuickShop = () => {
             price: parseQuickShopPrice(card.price),
             oldPrice: parseQuickShopPrice(card.oldPrice || card.mrp),
             image: card.image,
+            stock: card.stock,
             distanceKm: p.distanceKm,
             deliveryEtaText: p.deliveryEtaText || (p.deliveryPromiseMinutes ? `${p.deliveryPromiseMinutes} mins` : '15-25 mins'),
           };
         });
 
-        // If hyper-local seller has no items in this radius, seamlessly fallback to quick commerce catalog
-        if (items.length === 0) {
+        // If hyper-local seller has nothing to order in this radius, seamlessly fallback to quick commerce catalog
+        if (!items.some((item) => !isSoldOut(item))) {
           const fallbackRes = await getProducts({
             commerceFlow: isFreshGrocery ? 'fresh_grocery' : 'quick_shop',
             limit: 12,
@@ -339,6 +342,7 @@ const QuickShop = () => {
                 price: parseQuickShopPrice(card.price),
                 oldPrice: parseQuickShopPrice(card.oldPrice || card.mrp),
                 image: card.image,
+                stock: card.stock,
                 distanceKm: null,
                 deliveryEtaText: '15-30 mins',
               };
@@ -367,6 +371,7 @@ const QuickShop = () => {
                 price: parseQuickShopPrice(card.price),
                 oldPrice: parseQuickShopPrice(card.oldPrice || card.mrp),
                 image: card.image,
+                stock: card.stock,
                 distanceKm: null,
                 deliveryEtaText: '15-30 mins',
               };
@@ -537,7 +542,8 @@ const QuickShop = () => {
 
                 <WishlistHeart product={prod} />
                 <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
-                <div className="h-20 flex items-center justify-center my-3">
+                <div className="relative h-20 flex items-center justify-center my-3">
+                  <SoldOutBadge item={prod} />
                   <img
                     src={getImageUrl(prod.image)}
                     alt={prod.title || prod.name}
@@ -706,7 +712,8 @@ const QuickShop = () => {
 
                     <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
-                    <div className="h-20 flex items-center justify-center my-3">
+                    <div className="relative h-20 flex items-center justify-center my-3">
+                      <SoldOutBadge item={prod} />
                       <img 
                         src={getImageUrl(prod.image)} 
                         alt={prod.name} 
@@ -794,7 +801,8 @@ const QuickShop = () => {
                     
                     <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
-                    <div className="h-20 flex items-center justify-center my-3">
+                    <div className="relative h-20 flex items-center justify-center my-3">
+                      <SoldOutBadge item={prod} />
                       <img 
                         src={getImageUrl(prod.image)} 
                         alt={prod.name} 
@@ -1048,7 +1056,8 @@ const QuickShop = () => {
 
                   <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
-                    <div className="h-20 flex items-center justify-center my-3">
+                    <div className="relative h-20 flex items-center justify-center my-3">
+                      <SoldOutBadge item={prod} />
                     <img
                       src={getImageUrl(prod.image)}
                       alt={prod.name}
@@ -1169,7 +1178,8 @@ const QuickShop = () => {
 
                   <WishlistHeart product={prod} />
                     <ShareButton product={prod} className="absolute top-10 right-1 z-10" />
-                    <div className="h-20 flex items-center justify-center my-3">
+                    <div className="relative h-20 flex items-center justify-center my-3">
+                      <SoldOutBadge item={prod} />
                     <img
                       src={getImageUrl(prod.image)}
                       alt={prod.name}

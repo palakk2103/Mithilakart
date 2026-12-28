@@ -209,7 +209,7 @@ const StockAlerts = () => {
                     </div>
                   </td>
                   <td className="px-6 py-5 font-bold text-slate-400 font-roboto">{item.threshold} Units</td>
-                  <td className="px-6 py-5">
+                  <td className="px-6 py-5 whitespace-nowrap">
                     <StatusBadge status={item.status} />
                   </td>
                   <td className="px-6 py-5 text-right">
@@ -225,11 +225,12 @@ const StockAlerts = () => {
           </table>
         </div>
         <Pagination
-          total={filteredAlerts.length}
-          page={page}
-          pageSize={pageSize}
+          totalItems={filteredAlerts.length}
+          totalPages={Math.max(1, Math.ceil(filteredAlerts.length / pageSize))}
+          currentPage={page}
+          itemsPerPage={pageSize}
           onPageChange={setPage}
-          onPageSizeChange={(n) => { setPageSize(n); setPage(1); }}
+          onItemsPerPageChange={(n) => { setPageSize(n); setPage(1); }}
         />
       </div>
     </div>

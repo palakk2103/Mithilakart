@@ -3,7 +3,7 @@
  * (tab catalogue, search, nearby QuickShop). Everything here runs in database
  * queries (or, for sorts that depend on joined Product data, on the id-only
  * candidate set) BEFORE pagination, so `total`, page contents and ordering
- * always agree.
+ * always agree. Sold-out products stay in the lists, after everything that can be ordered.
  *
  * Supported query params (all optional, invalid values are ignored):
  *   sort          price | -price | createdAt | -createdAt | rating | -rating |
@@ -11,6 +11,7 @@
  *   minPrice / maxPrice, minRating (0-5)
  *   discountOnly true|1 (mrp > price), productType veg|organic|fresh
  *   quickDelivery true|1  -> listing promises delivery within QUICK_DELIVERY_MAX_MINUTES
+ *   inStock true|1        -> leave the sold-out products out
  */
 const { DELIVERY_TYPE } = require('../constants/marketplace');
 const { categoryMatchClause } = require('./productCategories');
@@ -45,6 +46,7 @@ function parseListingQuery(query = {}) {
     minRating: minRating !== null && minRating > 0 ? Math.min(minRating, 5) : 0,
     quickDelivery: toBool(query.quickDelivery),
     discountOnly: toBool(query.discountOnly),
+    inStockOnly: toBool(query.inStock),
     productType: PRODUCT_TYPES[String(query.productType || '').toLowerCase()] ? String(query.productType).toLowerCase() : null,
   };
 }
@@ -65,13 +67,11 @@ function quickDeliveryCondition(fastSellerIds = []) {
 }
 
 /**
- * Ids of public, in-stock products matching the product-level conditions.
- * Out-of-stock rule (stock - reservedStock > 0) is preserved here so counts match.
+ * Ids of public products matching the product-level conditions, split into the ones that can be
+ * ordered (stock - reservedStock > 0) and the sold-out ones. Resolved here so counts match.
  */
 async function resolveProductIds(productRepo, { categoryIds, minRating, productType, sellerIds, restrictIds, select = '_id', keep = null } = {}) {
-  const filter = {
-    $expr: { $gt: [{ $subtract: [{ $ifNull: ['$stock', 0] }, { $ifNull: ['$reservedStock', 0] }] }, 0] },
-  };
+  const filter = {};
   if (categoryIds) filter.$and = [categoryMatchClause(categoryIds)];
   if (minRating > 0) filter.rating = { $gte: minRating };
   if (productType && PRODUCT_TYPES[productType]) {
@@ -79,8 +79,32 @@ async function resolveProductIds(productRepo, { categoryIds, minRating, productT
   }
   if (sellerIds) filter.sellerId = { $in: sellerIds };
   if (restrictIds) filter._id = { $in: restrictIds };
-  const rows = await productRepo.findPublic(filter, { select, limit: CANDIDATE_CAP });
-  return (keep ? rows.filter(keep) : rows).map((p) => p._id);
+  const rows = await productRepo.findPublic(filter, { select: `${select} stock reservedStock`, limit: CANDIDATE_CAP });
+  const inStock = [];
+  const soldOut = [];
+  (keep ? rows.filter(keep) : rows).forEach((p) => {
+    ((p.stock || 0) - (p.reservedStock || 0) > 0 ? inStock : soldOut).push(p._id);
+  });
+  return { inStock, soldOut };
+}
+
+/**
+ * One list out of two: every orderable listing first, then the sold-out ones, both in the chosen
+ * order. Pages and totals run across the two as if they were a single list.
+ */
+async function runStockedListingQuery({ filter, productIds, pagination, ...rest }) {
+  const part = (ids, page) => runListingQuery({ ...rest, filter: { ...filter, productId: { $in: ids } }, pagination: page });
+  const soldOut = rest.parsed.inStockOnly ? [] : productIds.soldOut;
+  const first = productIds.inStock.length ? await part(productIds.inStock, pagination) : { listings: [], total: 0 };
+  if (!soldOut.length) return first;
+
+  const room = pagination.limit - first.listings.length;
+  if (room <= 0) {
+    const more = await rest.listingRepo.countPublic({ ...filter, productId: { $in: soldOut } });
+    return { listings: first.listings, total: first.total + more };
+  }
+  const after = await part(soldOut, { ...pagination, skip: Math.max(0, pagination.skip - first.total), limit: room });
+  return { listings: [...first.listings, ...after.listings], total: first.total + after.total };
 }
 
 /**
@@ -165,4 +189,5 @@ module.exports = {
   quickDeliveryCondition,
   resolveProductIds,
   runListingQuery,
+  runStockedListingQuery,
 };

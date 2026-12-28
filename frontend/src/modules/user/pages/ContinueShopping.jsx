@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Search, ShoppingCart } from 'lucide-react';
 import MithilaProductCard from '../components/common/MithilaProductCard';
+import { soldOutLast } from '../utils/stock';
 import { RAIL_CARD_WIDTH } from '../components/checkout/RailCard';
 import { getProductById, getCategoryProducts } from '../services/catalogApi';
 import { extractList, mapProductForCard } from '../utils/mappers';
@@ -67,10 +68,10 @@ const ContinueShopping = () => {
     const products = [...similarProducts];
 
     if (activeFilter === 'High rated') {
-      return products.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      return soldOutLast(products.sort((a, b) => (b.rating || 0) - (a.rating || 0)));
     }
     if (activeFilter === 'Brand name') {
-      return products.sort((a, b) => (a.brand || '').localeCompare(b.brand || ''));
+      return soldOutLast(products.sort((a, b) => (a.brand || '').localeCompare(b.brand || '')));
     }
 
     return products;

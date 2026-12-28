@@ -211,7 +211,7 @@ function createAdminHandlers(services) {
     reportSellers: asyncHandler(async (req, res) => ApiResponse.success(res, await services.reports.sellersReport())),
     reportUsers: asyncHandler(async (req, res) => ApiResponse.success(res, await services.reports.usersReport())),
     reportOrders: asyncHandler(async (req, res) => ApiResponse.success(res, await services.reports.ordersReport(req.query))),
-    reportInventory: asyncHandler(async (req, res) => ApiResponse.success(res, await services.reports.inventoryReport())),
+    reportInventory: asyncHandler(async (req, res) => ApiResponse.success(res, await services.reports.inventoryReport(req.query))),
     reportRefunds: asyncHandler(async (req, res) => ApiResponse.success(res, await services.reports.refundsReport())),
     exportReport: asyncHandler(async (req, res) => {
       const exported = await services.reports.exportReport(req.params.type, req.query);

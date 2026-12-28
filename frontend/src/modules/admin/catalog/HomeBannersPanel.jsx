@@ -137,8 +137,9 @@ const HomeBannersPanel = () => {
         testId="home-manage"
         isOpen={manageOpen}
         onClose={() => setManageOpen(false)}
-        title={`${creating ? 'Create banner' : 'Manage banners'} — ${flowLabel}`}
+        title={creating ? `Create banner — ${flowLabel}` : `Manage banners — ${current?.title || flowLabel}`}
         createOnly={creating}
+        manageOnly={!creating}
         focusId={focusId}
         targetLabel="Where should these banners show?"
         targetOptions={places.map((g) => ({ value: g.id, label: inGroup(g.id).length ? `${g.title} (${inGroup(g.id).length})` : g.title }))}

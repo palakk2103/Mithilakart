@@ -9,6 +9,8 @@ import CartQtyControl from './CartQtyControl';
 import ShareButton from './ShareButton';
 import OfferBadge from './OfferBadge';
 import PriceTag from './PriceTag';
+import SoldOutBadge from './SoldOutBadge';
+import { isSoldOut } from '../../utils/stock';
 
 /**
  * THE product card. Home's "Today's Special Deals" card, extracted so every
@@ -170,6 +172,7 @@ const MithilaProductCard = React.memo(({
   const v = VARIANTS[variant || (activeFlow === 'mithilak' ? 'mithilak' : 'default')] || VARIANTS.default;
 
   const target = product || {};
+  const soldOut = outOfStock || isSoldOut(target);
   const d = cardFieldsFromProduct(target);
   const cardTitle = title ?? d.title;
   const cardImage = image ?? d.image;
@@ -205,7 +208,7 @@ const MithilaProductCard = React.memo(({
         <img
           src={cardImage}
           alt={cardTitle}
-          className={`w-full h-full object-cover rounded-[11px] md:rounded-[15px] group-hover:scale-[1.04] transition-transform duration-500 ${outOfStock ? 'opacity-50 grayscale' : ''}`}
+          className={`w-full h-full object-cover rounded-[11px] md:rounded-[15px] group-hover:scale-[1.04] transition-transform duration-500 ${soldOut ? 'opacity-50 grayscale' : ''}`}
           loading="lazy"
           decoding="async"
           onError={handleImageError}
@@ -240,6 +243,7 @@ const MithilaProductCard = React.memo(({
           </div>
         )}
 
+        <SoldOutBadge show={soldOut} />
         {imageOverlay}
       </div>
 
@@ -258,7 +262,7 @@ const MithilaProductCard = React.memo(({
 
         {/* Add to cart */}
         <div className={`mt-2.5 flex items-center justify-center pt-1 ${frameUrl ? '' : `w-full border-t ${v.divider}`}`} style={frameUrl ? FRAME_ACTION_STYLE : undefined}>
-          {outOfStock ? (
+          {soldOut ? (
             <span className="block w-full text-center text-[12px] font-bold text-rose-600 bg-rose-50 rounded-lg h-8 leading-8">Out of stock</span>
           ) : action || (
             <CartQtyControl

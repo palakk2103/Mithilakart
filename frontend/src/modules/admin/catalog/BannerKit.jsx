@@ -72,7 +72,7 @@ export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = nu
       </div>
 
       {sorted.length === 0 ? (
-        <p className="px-4 py-6 text-center text-slate-400 text-sm font-bold">Nothing here yet — use {manageButton ? '“Manage Banners” below' : '“Manage banners” above'}.</p>
+        <p className="px-4 py-6 text-center text-slate-400 text-sm font-bold">Nothing here yet — use {manageButton ? '“Create Banner” above' : '“Manage banners” above'}.</p>
       ) : (
         <div className="p-4 flex gap-3 overflow-x-auto" data-testid={`${testId}-strip`}>
           {sorted.map((b) => (
@@ -86,7 +86,7 @@ export const BannerBox = ({ testId, title, hint, banners = [], defaultRatio = nu
           ))}
         </div>
       )}
-      {manageButton && (
+      {manageButton && sorted.length > 0 && (
         <div className="flex justify-center px-4 pb-4">
           <button type="button" onClick={() => onManage?.()} data-testid={`${testId}-manage`} className="flex items-center gap-2 px-8 py-2.5 rounded-full bg-green-700 text-white text-xs font-black hover:bg-green-800">
             <Settings size={15} /> Manage Banners
@@ -112,6 +112,7 @@ export const ManageBannersDialog = ({
   makePayload, onChanged, confirmHide = false, loading = false,
   linkPlaceholder = 'Link when tapped (optional) e.g. /vendor/home',
   createOnly = false, // only add new banners: the ones already in the chosen place are not listed
+  manageOnly = false, // only the banners already in this place: no adding, no choosing another place
 }) => (
   isOpen && loading ? (
     <Modal isOpen onClose={onClose} title={title} size="xl">
@@ -120,14 +121,14 @@ export const ManageBannersDialog = ({
   ) : isOpen ? (
     <DialogBody
       key={createOnly ? 'create' : String(targetValue)} // creating: images already picked stay when the place is changed
-      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly }}
+      {...{ testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange, banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly, manageOnly }}
     />
   ) : null
 );
 
 const DialogBody = ({
   testId, onClose, title, focusId, fields, targetLabel, targetOptions, targetValue, onTargetChange,
-  banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly,
+  banners, defaultRatio, defaultLabel, makePayload, onChanged, confirmHide, linkPlaceholder, createOnly, manageOnly,
 }) => {
   const initial = [...banners].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
   const [order, setOrder] = useState(() => initial.map(idOf));
@@ -197,7 +198,7 @@ const DialogBody = ({
       return patch;
     };
     const patches = existing.map((b, i) => [b, diffOf(b, i)]).filter(([, p]) => Object.keys(p).length);
-    if (!ready.length && !patches.length) return toast.error('Upload at least one new banner image, or change something');
+    if (!ready.length && !patches.length) return toast.error(manageOnly ? 'Nothing has changed yet' : 'Upload at least one new banner image, or change something');
     setSaving(true);
     const failures = [];
     const base = reordered ? existing.length : existing.reduce((m, x) => Math.max(m, (x.sortOrder || 0) + 1), 0);
@@ -231,10 +232,10 @@ const DialogBody = ({
       <div className="space-y-5" data-testid={`${testId}-dialog`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Not <label>s: a label would pass a tap anywhere in the list on to the dropdown's button. */}
-          <div className="space-y-1 min-w-0">
+          {!manageOnly && <div className="space-y-1 min-w-0">
             <span className={labelCls}>{targetLabel}</span>
             <SearchableSelect testId={`${testId}-target`} ariaLabel={targetLabel} options={targetOptions} value={targetValue} onChange={onTargetChange} emptyLabel="Choose…" hideEmptyOption searchPlaceholder="Search…" />
-          </div>
+          </div>}
           <div className="space-y-1 min-w-0">
             <span className={labelCls}>Shape of the banners here</span>
             <SearchableSelect testId={`${testId}-ratio`} ariaLabel="Shape of the banners here" options={BANNER_RATIOS.map((r) => ({ value: r.id, label: r.label }))} value={ratio} onChange={setRatio} emptyLabel={defaultRatio ? `Default (${defaultRatio})` : defaultLabel} searchPlaceholder="Search shape…" />
@@ -305,7 +306,7 @@ const DialogBody = ({
           })}
         </div>}
 
-        <div className="space-y-2">
+        {!manageOnly && <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className={labelCls}>New banners</h3>
             <label className="flex items-center gap-2 px-4 py-2 bg-slate-100 rounded-xl cursor-pointer text-[10px] font-black uppercase tracking-widest">
@@ -328,12 +329,12 @@ const DialogBody = ({
               </div>
             ))}
           </div>
-        </div>
+        </div>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => setRows((rs) => [...rs, newRow()])} data-testid={`${testId}-another`} className="flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-slate-500">
+        <div className={`flex flex-wrap items-center gap-3 ${manageOnly ? 'justify-end' : 'justify-between'}`}>
+          {!manageOnly && <button type="button" onClick={() => setRows((rs) => [...rs, newRow()])} data-testid={`${testId}-another`} className="flex items-center gap-2 px-4 py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-[10px] font-black uppercase tracking-widest text-slate-600 hover:border-slate-500">
             <Plus size={14} /> Add another
-          </button>
+          </button>}
           <button type="button" onClick={save} disabled={saving} data-testid={`${testId}-save`} className="px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase flex items-center gap-2 disabled:opacity-60">
             {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
             {saving ? 'Saving...' : newCount ? `Save ${newCount} new banner${newCount > 1 ? 's' : ''}` : 'Save'}

@@ -14,7 +14,7 @@ const {
 const { parsePagination, buildPaginationMeta } = require('../../utils/pagination');
 const { eventBus } = require('../../events/EventBus');
 const { findRankedMatches } = require('../../utils/searchMatch');
-const { parseListingQuery, quickDeliveryCondition, resolveProductIds, runListingQuery } = require('../../utils/listingQuery');
+const { parseListingQuery, quickDeliveryCondition, resolveProductIds, runStockedListingQuery } = require('../../utils/listingQuery');
 
 class MarketplaceListingService extends BaseService {
   constructor({
@@ -294,7 +294,7 @@ class MarketplaceListingService extends BaseService {
     const parsed = parseListingQuery(query);
     const empty = () => ({ items: [], meta: buildPaginationMeta(pagination.page, pagination.limit, 0) });
 
-    // Product-level scope (category subtree, text search, rating, in-stock) is
+    // Product-level scope (category subtree, text search, rating, stock) is
     // resolved to ids first so the listing query can sort/paginate/count in the DB.
     let restrictIds = null;
     let relevance = null;
@@ -316,17 +316,18 @@ class MarketplaceListingService extends BaseService {
       productType: parsed.productType,
       restrictIds,
     });
-    if (!productIds.length) return empty();
+    if (!productIds.inStock.length && !productIds.soldOut.length) return empty();
 
-    const filter = { marketplaceTab: tab, productId: { $in: productIds } };
+    const filter = { marketplaceTab: tab };
     if (parsed.price) filter.price = parsed.price;
     if (parsed.discountOnly) filter.$expr = { $gt: ['$mrp', '$price'] };
     if (parsed.quickDelivery) Object.assign(filter, quickDeliveryCondition());
 
-    const { listings, total } = await runListingQuery({
+    const { listings, total } = await runStockedListingQuery({
       listingRepo: this.marketplaceListingRepository,
       productRepo: this.productRepository,
       filter,
+      productIds,
       parsed,
       pagination,
       relevanceOf: relevance ? (l) => relevance.get(String(l.productId)) || 0 : null,
@@ -371,8 +372,8 @@ class MarketplaceListingService extends BaseService {
   /**
    * Public, tab-scoped listing cards for an explicit list of product ids
    * (admin-curated sections). Applies the same visibility rules as
-   * listPublicForTab: approved + visible listing, approved/non-deleted product,
-   * and available stock. Result keeps the order of `productIds`.
+   * listPublicForTab: approved + visible listing, approved/non-deleted product.
+   * Result keeps the order of `productIds`, with the sold-out ones moved to the end.
    */
   async listPublicByProductIds(tabInput, productIds = []) {
     const tab = resolveTabFromQuery({ marketplaceTab: tabInput });
@@ -395,7 +396,6 @@ class MarketplaceListingService extends BaseService {
         const listing = listingByProduct.get(String(id));
         if (!product || !listing) return null;
         const availableStock = this.productRepository.getAvailableStock(product);
-        if (availableStock <= 0) return null;
         return {
           ...this._serializeListing(listing, product),
           name: product.title,
@@ -413,7 +413,8 @@ class MarketplaceListingService extends BaseService {
           marketplaceTab: tab,
         };
       })
-      .filter(Boolean);
+      .filter(Boolean)
+      .sort((a, b) => Number(a.availableStock <= 0) - Number(b.availableStock <= 0));
   }
 
   async getPublicListing(listingId) {

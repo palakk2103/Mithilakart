@@ -28,6 +28,8 @@ import { SIDEBAR_ACTIVE_SHADOW } from '../utils/sidebarActiveShadow';
 import { HeaderSearchBar, HeaderSearchResults } from '../components/common/HeaderSearch';
 import useHeaderSearch from '../hooks/useHeaderSearch';
 import { ChipRow, Chip } from '../components/common/SortFilterBar';
+import SoldOutBadge from '../components/common/SoldOutBadge';
+import { isSoldOut } from '../utils/stock';
 import PageBanners from '../components/vendor/landing/PageBanners';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
@@ -394,8 +396,13 @@ const QuickShopSubcategory = () => {
             items = [];
           }
         }
-        if (!items.length) {
-          items = extractList(await getCategoryProducts(String(root.id), { marketplaceTab, limit: 100 }));
+        // Nothing to order nearby (none, or only sold-out ones): show the whole catalog.
+        if (!items.some((item) => !isSoldOut(item))) {
+          const catalog = extractList(await getCategoryProducts(String(root.id), { marketplaceTab, limit: 100 }));
+          if (catalog.length) {
+            items = catalog;
+            fromNearby = false;
+          }
         }
 
         if (!cancelled) {
@@ -523,6 +530,7 @@ const QuickShopSubcategory = () => {
     if (filterPriceMin !== '' && Number.isFinite(Number(filterPriceMin))) params.minPrice = Number(filterPriceMin);
     if (filterPriceMax !== '' && Number.isFinite(Number(filterPriceMax))) params.maxPrice = Number(filterPriceMax);
     if (filterFastDelivery) params.quickDelivery = true;
+    if (filterInStock) params.inStock = true;
     if (filterDiscountOnly || filterType === 'deals') params.discountOnly = true;
     if (['veg', 'organic', 'fresh'].includes(filterType)) params.productType = filterType;
 
@@ -533,7 +541,7 @@ const QuickShopSubcategory = () => {
       if (matchSub) categoryId = String(matchSub.id);
     }
     return { params, categoryId };
-  }, [sortBy, filterPriceMin, filterPriceMax, filterFastDelivery, filterDiscountOnly, filterType, activeSub, activeNode, subCategories, rootId]);
+  }, [sortBy, filterPriceMin, filterPriceMax, filterFastDelivery, filterInStock, filterDiscountOnly, filterType, activeSub, activeNode, subCategories, rootId]);
   // Mithilak listing banners: only the chosen sidebar category's own banners ("All" = the parent category itself).
   // Purohits of the rituals linked to this category or any category below it ("All" = the whole parent).
   const purohitCategoryIds = React.useMemo(() => {
@@ -574,7 +582,7 @@ const QuickShopSubcategory = () => {
     // "Nearby" only knows sellers with a pinned location inside the delivery radius. A product
     // added to this category without one (e.g. just added by admin) would show "No products here
     // yet" even though the catalog has it, so an empty nearby result falls back to the catalog.
-    if (fromNearby && page === 1 && list.length === 0) {
+    if (fromNearby && page === 1 && !list.some((item) => !isSoldOut(item))) {
       res = await getCategoryProducts(categoryId, { marketplaceTab, page, limit, ...params });
       list = extractList(res?.data ?? res);
       fromNearby = false;
@@ -1023,6 +1031,7 @@ const QuickShopSubcategory = () => {
                                 />
                                 
                                 <OfferBadge price={product.price} mrp={product.oldPrice} className="absolute top-0 left-0 z-10 text-[8.5px] px-1 py-[2px]" />
+                                <SoldOutBadge item={product} />
                                 {/* Carousel Dots */}
                                 <div className="absolute bottom-0 left-0 flex gap-0.5">
                                   <div className="w-1 h-1 rounded-full bg-gray-600" />
@@ -1081,7 +1090,7 @@ const QuickShopSubcategory = () => {
                                 <span className={`flex items-center gap-0.5 ${primaryText}`}>
                                   ⏱ {tName(product.eta)}
                                 </span>
-                                {product.stock && (
+                                {product.stock > 0 && (
                                   <span className="text-rose-500 font-bold bg-rose-50/50 px-1 rounded-sm">
                                     {product.stock}
                                   </span>
