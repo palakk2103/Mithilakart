@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Heart, ShoppingCart, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import LoginGate from '../../../../shared/components/LoginGate';
@@ -18,6 +18,8 @@ import SafePayments from '../../components/checkout/SafePayments';
 import InfiniteScrollSentinel from '../../../../shared/components/InfiniteScrollSentinel';
 import useIncremental from '../../../../shared/hooks/useIncremental';
 import { useStatusBarColor } from '../../../../shared/hooks/useStatusBarColor';
+import useProductListTools from '../../utils/productListSearch';
+import { ProductListToolbar, NoProductMatch } from '../../components/common/ProductListTools';
 
 const FLOW_TO_TAB = { mithilakart: 'mithilakart', quickshop: 'quick_shop', mithilak: 'mithilak', freshgrocery: 'groceries_fresh' };
 const TAB_TO_FLOW = { mithilakart: 'mithilakart', quick_shop: 'quickshop', mithilak: 'mithilak', groceries_fresh: 'freshgrocery' };
@@ -92,13 +94,12 @@ const WishlistPage = () => {
     strip.scrollTo({ left: strip.scrollLeft + (c.left - s.left) - (s.width - c.width) / 2, behavior: 'smooth' });
   }, [filter, status]);
   useEffect(() => {
-    if (filter === 'all') return undefined;
     let alive = true;
     const update = async () => { const n = await fetchCartCount(viewTab); if (alive) setCartCounts((p) => ({ ...p, [viewTab]: n })); };
     update();
     window.addEventListener('cartUpdated', update);
     return () => { alive = false; window.removeEventListener('cartUpdated', update); };
-  }, [filter, viewTab]);
+  }, [viewTab]);
 
   const items = useMemo(() => mergeWishlistLive(wishlist, live, status), [wishlist, live, status]);
 
@@ -119,8 +120,10 @@ const WishlistPage = () => {
     setFilter(tab);
   }, [status, tab]);
 
-  const shown = filter === 'all' ? entries : entries.filter((e) => e.marketplaceTab === filter);
-  const { visible, hasMore, more } = useIncremental(shown, 20, filter);
+  const inChip = useMemo(() => (filter === 'all' ? entries : entries.filter((e) => e.marketplaceTab === filter)), [entries, filter]);
+  // Search and Sort work on the chip being viewed, exactly like the "View All" pages.
+  const tools = useProductListTools(inChip);
+  const { visible, hasMore, more } = useIncremental(tools.filtered, 20, `${filter}|${tools.query}|${tools.sort}`);
 
   const remove = async (item) => {
     const before = useAccountStore.getState().wishlist;
@@ -136,29 +139,23 @@ const WishlistPage = () => {
 
   const open = (item) => navigate('/product-detail', { state: { productId: item.productId, listingId: item.listingId, product: item } });
 
-  const share = async () => {
-    const text = shown.map((i) => `${i.name} — ₹${i.price}`).join('\n');
-    try {
-      if (navigator.share) await navigator.share({ title: 'My Mithilakart wishlist', text });
-      else { await navigator.clipboard.writeText(text); toast.success('Wishlist copied'); }
-    } catch { /* share sheet closed */ }
-  };
-
   return (
     <div className={`min-h-screen pb-10 ${colours ? '' : theme.primaryLightBg}`} style={colours ? { backgroundColor: colours.light } : undefined} data-testid="wishlist-page">
-      <header data-testid="wishlist-header" className={`sticky top-0 z-50 px-3 h-14 flex items-center gap-3 text-white shadow-sm ${colours ? '' : theme.headerBg}`} style={headerStyle}>
+      <header data-sticky-stack data-testid="wishlist-header" className={`sticky top-0 z-50 px-3 h-14 flex items-center gap-3 text-white shadow-sm ${colours ? '' : theme.headerBg}`} style={headerStyle}>
         <button type="button" aria-label="Back" onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-slate-800 active:scale-95">
           <ArrowLeft size={19} strokeWidth={2.5} />
         </button>
         <h1 className="flex-1 text-[17px] font-bold">My Wishlist{entries.length ? ` (${entries.length})` : ''}</h1>
-        {items.length > 0 && <button type="button" aria-label="Share wishlist" onClick={share} className="w-10 h-10 rounded-full flex items-center justify-center"><Share2 size={20} /></button>}
-        {filter !== 'all' && (
-          <button type="button" aria-label="Cart" data-testid="wishlist-cart-btn" onClick={() => { useVendorStore.getState().setActiveFlow(viewFlow); navigate('/cart'); }} className="relative w-10 h-10 rounded-full flex items-center justify-center">
-            <ShoppingCart size={21} />
-            {cartCount > 0 && <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[10.5px] font-bold flex items-center justify-center" style={{ color: viewHex }}>{cartCount}</span>}
-          </button>
-        )}
+        {/* "All" belongs to no single cart, so it shows the cart of the section the shopper came from. */}
+        <button type="button" aria-label="Cart" data-testid="wishlist-cart-btn" onClick={() => { useVendorStore.getState().setActiveFlow(viewFlow); navigate('/cart'); }} className="relative w-10 h-10 rounded-full flex items-center justify-center">
+          <ShoppingCart size={21} />
+          {cartCount > 0 && <span className="absolute top-0 right-0 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[10.5px] font-bold flex items-center justify-center" style={{ color: viewHex }}>{cartCount}</span>}
+        </button>
       </header>
+
+      {items.length > 0 && (
+        <ProductListToolbar query={tools.query} onQuery={tools.setQuery} sort={tools.sort} onSort={tools.setSort} accent={viewHex} section="My Wishlist" flow={viewFlow} />
+      )}
 
       <main className="max-w-6xl mx-auto px-3 pt-3 flex flex-col gap-4">
         {items.length > 0 && (
@@ -167,7 +164,7 @@ const WishlistPage = () => {
             {FILTERS.map((f) => {
               const on = filter === f.key;
               return (
-                <button key={f.key} type="button" role="tab" aria-selected={on} onClick={() => setFilter(f.key)}
+                <button key={f.key} type="button" role="tab" aria-selected={on} onClick={() => { setFilter(f.key); tools.setQuery(''); }}
                   className="flex-shrink-0 h-10 px-4 rounded-full border text-[13px] font-bold bg-white"
                   style={on ? { background: viewHex, borderColor: viewHex, color: '#fff' } : { color: '#475569', borderColor: '#e2e8f0' }}>
                   {f.label} ({counts[f.key] || 0})
@@ -201,7 +198,9 @@ const WishlistPage = () => {
         )}
         {hasMore && <InfiniteScrollSentinel onVisible={more} watch={visible.length} />}
 
-        {status === 'ready' && items.length > 0 && !shown.length && (
+        {status === 'ready' && inChip.length > 0 && !tools.filtered.length && <NoProductMatch query={tools.query} onClear={() => tools.setQuery('')} />}
+
+        {status === 'ready' && items.length > 0 && !inChip.length && (
           <section data-testid="wishlist-tab-empty" className="rounded-2xl bg-white border border-slate-200/70 flex flex-col items-center text-center px-6 py-10">
             <span className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: `${viewHex}1a`, color: viewHex }}><Heart size={30} /></span>
             <h2 className="mt-3 text-[16px] font-bold text-slate-900">Nothing saved in {FILTERS.find((f) => f.key === filter)?.label} yet</h2>

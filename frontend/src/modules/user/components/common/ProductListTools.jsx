@@ -30,7 +30,7 @@ export const SectionListHeader = ({ title, media = null, onBack, cartCount = 0, 
  * White strip under the header: search box (with a clear "x") and, on its right, the Sort button.
  * Pure UI - the page owns `query` / `sort` (see useProductListTools).
  */
-export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E5A44', section }) => {
+export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E5A44', section, flow }) => {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
   // The box is named after the section it searches: "Search Top Deals", "Search Trending Products"…
@@ -47,7 +47,7 @@ export const ProductListToolbar = ({ query, onQuery, sort, onSort, accent = '#3E
   }, [menuOpen]);
 
   return (
-    <StickyTools className="bg-white px-3 py-3" resetKey={sort}>
+    <StickyTools className="bg-white px-3 py-3" resetKey={sort} flow={flow}>
     <div data-testid="list-toolbar">
       <div className="flex items-center gap-2">
         <div className="relative flex-1 min-w-0">
