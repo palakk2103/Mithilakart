@@ -5,6 +5,7 @@ import { settingsApi, categoriesApi } from '../services/api';
 import { extractList } from '../utils/mappers';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import { normalizeBox, normalizeOverrides } from '../../../shared/theme/categoryBox';
+import SearchableSelect from '../components/ui/SearchableSelect';
 
 // `collections`: only MithilaKart shows a second row under a sub-category; the other tabs open a sidebar page.
 const SECTIONS = [
@@ -115,16 +116,17 @@ const CategoryOverrides = ({ section, categories, overrides, defaults, onChange 
           </div>
         );
       })}
-      <select
-        value=""
-        onChange={(e) => { if (e.target.value) setOpened((o) => [...o, e.target.value]); }}
+      <SearchableSelect
+        options={addable.map((c) => ({ value: idOf(c), label: c.name }))}
+        onChange={(id) => setOpened((o) => [...o, id])}
         disabled={!addable.length}
-        data-testid={`override-${section.key}-add`}
-        className="w-full h-10 rounded-xl border-2 border-dashed border-slate-300 bg-white px-3 text-sm font-bold text-slate-600 disabled:opacity-50"
-      >
-        <option value="">{categories ? '+ Choose a main category…' : 'Loading categories…'}</option>
-        {addable.map((c) => <option key={idOf(c)} value={idOf(c)}>{c.name}</option>)}
-      </select>
+        emptyLabel={categories ? '+ Choose a main category…' : 'Loading categories…'}
+        hideEmptyOption
+        searchPlaceholder="Search main category…"
+        ariaLabel={`${section.label} main category`}
+        testId={`override-${section.key}-add`}
+        buttonClassName="border-2 border-dashed border-slate-300 text-slate-600"
+      />
     </div>
   );
 };

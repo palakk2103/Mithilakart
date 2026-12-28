@@ -7,6 +7,7 @@ import SearchActions from '../../../../shared/components/SearchActions';
  * layer), so it also works inside a modal on a phone.
  * `options`: [{ value, label }]. `value` '' = nothing chosen (shows `emptyLabel`, which is also the
  * first row so the choice can be cleared). `onChange(value)` gets the chosen value.
+ * `hideEmptyOption` drops that first row, for an "add one" picker where there is nothing to clear.
  */
 const SearchableSelect = ({
   options = [],
@@ -17,6 +18,9 @@ const SearchableSelect = ({
   ariaLabel,
   testId,
   className = '',
+  buttonClassName = '',
+  disabled = false,
+  hideEmptyOption = false,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -33,6 +37,7 @@ const SearchableSelect = ({
   useEffect(() => {
     if (!open) return undefined;
     input.current?.focus();
+    root.current?.scrollIntoView({ block: 'nearest' }); // near the foot of a page the list opens off screen
     const away = (e) => { if (root.current && !root.current.contains(e.target)) setOpen(false); };
     document.addEventListener('mousedown', away);
     document.addEventListener('touchstart', away);
@@ -50,7 +55,8 @@ const SearchableSelect = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className="w-full flex items-center justify-between gap-2 border rounded-xl px-4 py-3 text-sm font-bold text-left outline-none bg-white cursor-pointer"
+        disabled={disabled}
+        className={`w-full flex items-center justify-between gap-2 border rounded-xl px-4 py-3 text-sm font-bold text-left outline-none bg-white cursor-pointer disabled:opacity-50 disabled:cursor-default ${buttonClassName}`}
       >
         <span className={`truncate ${selected ? '' : 'text-slate-500'}`}>{selected ? selected.label : emptyLabel}</span>
         <ChevronDown size={16} className={`flex-shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -72,7 +78,7 @@ const SearchableSelect = ({
             <SearchActions value={query} onChange={setQuery} onClear={() => { setQuery(''); input.current?.focus(); }} />
           </div>
           <ul role="listbox" aria-label={ariaLabel} className="max-h-60 overflow-y-auto py-1">
-            {!query.trim() && (
+            {!hideEmptyOption && !query.trim() && (
               <li role="option" aria-selected={!value}>
                 <button type="button" onClick={() => pick('')} className="w-full flex items-center justify-between gap-2 px-4 py-2 text-sm text-left text-slate-500 hover:bg-slate-50 cursor-pointer">
                   <span>{emptyLabel}</span>{!value && <Check size={14} />}
