@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import toast from 'react-hot-toast';
+import { addCartItem } from '../../services/cartApi';
+import { dispatchCartUpdated, ensureLoggedIn, getMarketplaceTab, TAB_TO_COMMERCE_FLOW } from '../../utils/cartUtils';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { getImageUrl, handleImageError } from '../../../../shared/utils/imageUtils';
 import { tName } from '../../../../shared/utils/translateName';
@@ -25,6 +28,38 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
   const pausedRef = useRef(false);
   const activeRef = useRef(0);
   const select = useCallback((i) => { activeRef.current = i; setActive(i); }, []);
+  const [added, setAdded] = useState(() => new Set()); // packages put in the cart from here
+  const [addingId, setAddingId] = useState(null);
+  const addedRef = useRef(new Set()); // same ids, readable from the auto-advance timer
+
+  // Adds the package as it is (every item), like "Add to Cart" on the package page without changing anything.
+  const addToCart = async (pkg) => {
+    if (addingId) return;
+    try {
+      ensureLoggedIn('Please log in to add this package to your cart');
+    } catch {
+      return; // the login prompt is already on its way
+    }
+    setAddingId(pkg.id);
+    const tab = getMarketplaceTab();
+    try {
+      await addCartItem({
+        packageId: pkg.id,
+        selectedItemIds: (pkg.items || []).map((it) => it.id),
+        quantity: 1,
+        marketplaceTab: tab,
+        commerceFlow: TAB_TO_COMMERCE_FLOW[tab] || 'mithilak',
+      });
+      dispatchCartUpdated();
+      addedRef.current.add(pkg.id);
+      setAdded(new Set(addedRef.current));
+      toast.success('Package added to your cart');
+    } catch (err) {
+      toast.error(err?.message || 'Could not add the package to your cart');
+    } finally {
+      setAddingId(null);
+    }
+  };
 
   const count = packages.length;
   const current = Math.min(active, Math.max(count - 1, 0));
@@ -49,7 +84,8 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
     if (count < 2) return undefined;
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     const timer = setInterval(() => {
-      if (pausedRef.current) return;
+      // Stay on a package that was just added, so its "Go to Cart" stays in view.
+      if (pausedRef.current || addedRef.current.has(trackRef.current?.children?.[activeRef.current]?.dataset.id)) return;
       const next = (activeRef.current + 1) % count;
       select(next);
       goTo(next);
@@ -86,30 +122,48 @@ const PackageSlider = ({ packages = [], className = '', testId = 'package-intro'
         data-testid={`${testId}-track`}
       >
         {packages.map((pkg, i) => (
-          <button
+          // The card opens the package; the buttons are the keyboard way in.
+          <div
             key={pkg.id}
-            type="button"
+            role="group"
+            data-id={pkg.id}
             data-testid={`${testId}-slide`}
             aria-label={`${pkg.name} — slide ${i + 1} of ${count}`}
             onClick={() => navigate(`/package/${pkg.slug}`)}
-            className="snap-start flex-shrink-0 w-full md:w-[calc(50%-6px)] text-left rounded-2xl overflow-hidden flex items-stretch border border-[#EADCC9]/70 bg-gradient-to-br from-[#FFF8EE] to-[#EAF4F6] shadow-sm active:scale-[0.99] transition-transform"
+            className="snap-start flex-shrink-0 w-full md:w-[calc(50%-6px)] cursor-pointer rounded-2xl overflow-hidden flex flex-col border border-[#EADCC9]/70 bg-gradient-to-br from-[#FFF8EE] to-[#EAF4F6] shadow-sm"
           >
-            <span className="w-[112px] sm:w-[140px] flex-shrink-0 relative bg-slate-100">
-              <img src={getImageUrl(pkg.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" onError={handleImageError} />
-            </span>
-            <span className="flex-1 min-w-0 p-3.5 flex flex-col">
-              <span className="block text-[15.5px] md:text-[17px] font-extrabold text-slate-900 leading-snug line-clamp-2">{pkg.name}</span>
-              <span className="block text-[12px] text-slate-600 mt-0.5">{pkg.items?.length || 0} items · tick only what you need</span>
-              <span className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[14.5px] font-extrabold text-slate-900">
+            <span className="flex-1 flex items-stretch">
+              <span className="w-[112px] sm:w-[140px] min-h-[104px] flex-shrink-0 relative bg-slate-100">
+                <img src={getImageUrl(pkg.imageUrl)} alt="" className="absolute inset-0 w-full h-full object-cover" loading={i === 0 ? 'eager' : 'lazy'} decoding="async" onError={handleImageError} />
+              </span>
+              <span className="flex-1 min-w-0 p-3.5 flex flex-col">
+                <span className="block text-[15.5px] md:text-[17px] font-extrabold text-slate-900 leading-snug line-clamp-2">{pkg.name}</span>
+                <span className="block text-[12px] text-slate-600 mt-0.5">{pkg.items?.length || 0} items · tick only what you need</span>
+                <span className="mt-auto pt-2 text-[14.5px] font-extrabold text-slate-900">
                   {formatPrice(pkg.minPrice)} <span className="text-[11.5px] font-semibold text-slate-500">– {formatPrice(pkg.fullPrice)}</span>
-                </span>
-                <span data-testid="package-button" className="ml-auto max-w-full flex items-center gap-0.5 text-[12px] font-black text-white bg-[color:var(--ml-primary,#207C8A)] rounded-full pl-3 pr-2 py-1.5">
-                  <span className="min-w-0 text-center leading-tight">{(pkg.buttonText || '').trim() || 'Customise'}</span> <ChevronRight size={14} strokeWidth={3} className="flex-shrink-0" />
                 </span>
               </span>
             </span>
-          </button>
+            <span className="grid grid-cols-2 gap-2 p-2.5 border-t border-[#EADCC9]/60">
+              <button
+                type="button"
+                data-testid="package-cart-button"
+                disabled={addingId === pkg.id}
+                onClick={(e) => { e.stopPropagation(); if (added.has(pkg.id)) navigate('/cart'); else addToCart(pkg); }}
+                className="min-w-0 min-h-[36px] px-1.5 py-1.5 rounded-full border border-[color:var(--ml-primary,#207C8A)] bg-white text-[color:var(--ml-primary,#207C8A)] text-[12px] font-black leading-tight text-center break-words active:scale-95 transition-transform disabled:opacity-60"
+              >
+                {addingId === pkg.id ? 'Adding…' : added.has(pkg.id) ? t('auto.goToCart', 'Go to Cart') : (pkg.cartButtonText || '').trim() || t('common.addToCart', 'Add to Cart')}
+              </button>
+              <button
+                type="button"
+                data-testid="package-button"
+                onClick={(e) => { e.stopPropagation(); navigate(`/package/${pkg.slug}`); }}
+                className="min-w-0 min-h-[36px] flex items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-full bg-[color:var(--ml-primary,#207C8A)] text-white text-[12px] font-black active:scale-95 transition-transform"
+              >
+                <span className="min-w-0 text-center leading-tight break-words">{(pkg.buttonText || '').trim() || 'Customise'}</span> <ChevronRight size={14} strokeWidth={3} className="flex-shrink-0" />
+              </button>
+            </span>
+          </div>
         ))}
       </div>
 

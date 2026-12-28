@@ -19,6 +19,7 @@ const emptyForm = () => ({
   name: '',
   slug: '',
   buttonText: '',
+  cartButtonText: '',
   applyButtonTextToAll: false,
   description: '',
   imageUrl: '',
@@ -101,6 +102,7 @@ const PackageManager = () => {
     name: pkg.name,
     slug: pkg.slug,
     buttonText: pkg.buttonText || '',
+    cartButtonText: pkg.cartButtonText || '',
     description: pkg.description || '',
     imageUrl: pkg.imageUrl || '',
     productId: pkg.productId,
@@ -140,6 +142,7 @@ const PackageManager = () => {
       name: form.name.trim(),
       ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
       buttonText: form.buttonText.trim(),
+      cartButtonText: form.cartButtonText.trim(),
       applyButtonTextToAll: form.applyButtonTextToAll,
       description: form.description.trim(),
       imageUrl: form.imageUrl.trim(),
@@ -242,11 +245,20 @@ const PackageManager = () => {
             <div><label className={labelCls}>Package name</label><input className={inputCls} value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Mithila Dwirangman" /></div>
             <div><label className={labelCls}>URL slug (optional)</label><input className={inputCls} value={form.slug} onChange={(e) => set({ slug: e.target.value })} placeholder="mithila-dwirangman" /></div>
             <div className="md:col-span-2">
-              <label className={labelCls}>Button text on the card (optional)</label>
-              <input className={inputCls} maxLength={24} value={form.buttonText} onChange={(e) => set({ buttonText: e.target.value })} placeholder="empty = Customise" data-testid="package-button-text" />
+              <span className={labelCls}>Buttons on the package card (optional)</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="block text-xs font-semibold text-slate-600 mb-1">Left button — adds to cart</span>
+                  <input className={inputCls} maxLength={24} value={form.cartButtonText} onChange={(e) => set({ cartButtonText: e.target.value })} placeholder="empty = Add to Cart" data-testid="package-cart-button-text" />
+                </label>
+                <label className="block">
+                  <span className="block text-xs font-semibold text-slate-600 mb-1">Right button — opens the package</span>
+                  <input className={inputCls} maxLength={24} value={form.buttonText} onChange={(e) => set({ buttonText: e.target.value })} placeholder="empty = Customise" data-testid="package-button-text" />
+                </label>
+              </div>
               <label className="mt-2 flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer">
                 <input type="checkbox" checked={form.applyButtonTextToAll} onChange={(e) => set({ applyButtonTextToAll: e.target.checked })} data-testid="package-button-all" />
-                Use this button text on all packages
+                Use these button texts on all packages
               </label>
             </div>
             <div className="md:col-span-2"><label className={labelCls}>Description</label><textarea className={inputCls} rows={2} value={form.description} onChange={(e) => set({ description: e.target.value })} /></div>

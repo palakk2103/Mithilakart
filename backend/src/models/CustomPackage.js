@@ -36,6 +36,8 @@ const customPackageSchema = new mongoose.Schema(
     sectionTitleMedia: { type: headingMediaSchema, default: null },
     // Label of the button on this package's storefront card. Empty = "Customise".
     buttonText: { type: String, default: '', trim: true, maxlength: 24 },
+    // The "Add to Cart" button beside it on the card; empty = "Add to Cart".
+    cartButtonText: { type: String, default: '', trim: true, maxlength: 24 },
     imageUrl: { type: String, default: '' },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
     marketplaceTab: { type: String, default: 'mithilak' },

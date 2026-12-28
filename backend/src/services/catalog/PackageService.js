@@ -90,6 +90,7 @@ class PackageService extends BaseService {
       description: obj.description,
       sectionTitle: obj.sectionTitle || '',
       buttonText: obj.buttonText || '',
+      cartButtonText: obj.cartButtonText || '',
       sectionTitleMedia: normalizeHeadingMedia(obj.sectionTitleMedia),
       imageUrl: obj.imageUrl,
       productId: String(obj.productId),
@@ -245,7 +246,7 @@ class PackageService extends BaseService {
 
   async _shareButtonText(data, pkg) {
     if (!data.applyButtonTextToAll) return;
-    await CustomPackage.updateMany({ deletedAt: null }, { buttonText: pkg.buttonText || '' });
+    await CustomPackage.updateMany({ deletedAt: null }, { buttonText: pkg.buttonText || '', cartButtonText: pkg.cartButtonText || '' });
   }
 
   async create(data) {

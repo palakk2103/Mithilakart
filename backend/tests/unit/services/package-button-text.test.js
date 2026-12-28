@@ -17,12 +17,19 @@ describe('package card button text', () => {
     expect(new CustomPackage({ ...base, items: [{ name: 'x' }], buttonText: 'x'.repeat(25) }).validateSync().errors.buttonText).toBeDefined();
   });
 
+  it('has a second text for the Add to Cart button, with the same rules', () => {
+    expect(svc._serializePublic({ ...base, cartButtonText: 'Buy now' }, 1500).cartButtonText).toBe('Buy now');
+    expect(svc._serializePublic({ ...base }, 1500).cartButtonText).toBe('');
+    expect(new CustomPackage({ ...base, items: [{ name: 'x' }], cartButtonText: '  Buy now  ' }).cartButtonText).toBe('Buy now');
+    expect(new CustomPackage({ ...base, items: [{ name: 'x' }], cartButtonText: 'x'.repeat(25) }).validateSync().errors.cartButtonText).toBeDefined();
+  });
+
   it('is copied to every package only when asked', async () => {
     const updateMany = jest.spyOn(CustomPackage, 'updateMany').mockResolvedValue({});
     await svc._shareButtonText({ buttonText: 'Build kit' }, { buttonText: 'Build kit' });
     expect(updateMany).not.toHaveBeenCalled();
-    await svc._shareButtonText({ applyButtonTextToAll: true }, { buttonText: 'Build kit' });
-    expect(updateMany).toHaveBeenCalledWith({ deletedAt: null }, { buttonText: 'Build kit' });
+    await svc._shareButtonText({ applyButtonTextToAll: true }, { buttonText: 'Build kit', cartButtonText: 'Buy now' });
+    expect(updateMany).toHaveBeenCalledWith({ deletedAt: null }, { buttonText: 'Build kit', cartButtonText: 'Buy now' });
     expect(svc._clean({ buttonText: 'Build kit', applyButtonTextToAll: true })).toEqual({ buttonText: 'Build kit' });
   });
 });
