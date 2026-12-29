@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUp, ArrowDown, Save, RotateCcw, Eye, EyeOff } from 'lucide-react';
+import { ArrowUp, ArrowDown, Save, RotateCcw, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { getAdminYouPopup, saveAdminYouPopup } from '../../../config/youPopup';
 
 const LABEL_MAX = 24;
@@ -11,6 +11,8 @@ const snapshot = (items) => JSON.stringify(normalize(items));
 
 const YouPopupManager = () => {
   const [items, setItems] = useState([]);
+  // Pages that can be added, the buttons that cannot be removed, and how many fit.
+  const [menu, setMenu] = useState({ addable: [], fixed: DEFAULT_ORDER, max: 8 });
   const [saved, setSaved] = useState('[]');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -20,7 +22,9 @@ const YouPopupManager = () => {
     setLoading(true);
     setMessage(null);
     try {
-      const data = normalize(await getAdminYouPopup());
+      const res = await getAdminYouPopup();
+      const data = normalize(res.items || []);
+      setMenu({ addable: res.addable || [], fixed: res.fixed || DEFAULT_ORDER, max: res.max || 8 });
       setItems(data);
       setSaved(snapshot(data));
     } catch (err) {
@@ -49,6 +53,14 @@ const YouPopupManager = () => {
     setMessage(null);
     setItems((prev) => { const n = [...prev]; [n[index], n[j]] = [n[j], n[index]]; return normalize(n); });
   };
+  const add = (id) => {
+    const option = menu.addable.find((o) => o.id === id);
+    if (!option || items.length >= menu.max) return;
+    setMessage(null);
+    setItems((prev) => normalize([...prev, { id: option.id, label: option.label, enabled: true }]));
+  };
+  const remove = (id) => { setMessage(null); setItems((prev) => normalize(prev.filter((it) => it.id !== id))); };
+  const unused = menu.addable.filter((o) => !items.some((it) => it.id === o.id));
   const resetDefaults = () => {
     setMessage(null);
     setItems(normalize(DEFAULT_ORDER.map((id) => ({ id, label: DEFAULT_LABELS[id], enabled: true }))));
@@ -77,7 +89,7 @@ const YouPopupManager = () => {
       <h1 className="text-xl font-black text-slate-900">You Popup Menu</h1>
       <p className="text-sm text-slate-500 mt-1 mb-5">
         Controls the popup customers see when they tap “You” in the mobile bottom navigation.
-        You can show/hide items, rename them and change their order. Destinations are fixed.
+        Add up to {menu.max} buttons, show or hide them, rename them and change their order. Each button opens a page of the app.
       </p>
 
       {loading ? (
@@ -114,9 +126,31 @@ const YouPopupManager = () => {
                   {it.enabled ? <Eye size={14} /> : <EyeOff size={14} />}
                   {it.enabled ? 'Enabled' : 'Disabled'}
                 </button>
+                {!menu.fixed.includes(it.id) && (
+                  <button type="button" aria-label={`Remove ${it.id}`} data-testid={`you-remove-${it.id}`} disabled={saving} onClick={() => remove(it.id)} className="p-2 rounded-lg text-red-500 hover:bg-red-50">
+                    <Trash2 size={16} />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <select
+              aria-label="Add a button"
+              data-testid="you-popup-add"
+              value=""
+              disabled={saving || items.length >= menu.max || !unused.length}
+              onChange={(e) => add(e.target.value)}
+              className="min-w-0 flex-1 border border-blue-200 bg-blue-50 text-blue-700 rounded-lg px-3 py-2.5 text-sm font-bold disabled:opacity-50 cursor-pointer"
+            >
+              <option value="">+ Add a button</option>
+              {unused.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+            <span data-testid="you-popup-count" className="text-xs font-semibold text-slate-500">
+              {items.length} of {menu.max} buttons{items.length >= menu.max ? ' (full)' : ''}
+            </span>
+          </div>
 
           {invalid && <p className="text-xs text-red-600 mt-3">Each display name must be 1–{LABEL_MAX} characters.</p>}
           {message && (
@@ -125,7 +159,7 @@ const YouPopupManager = () => {
             </p>
           )}
 
-          <div className="flex items-center gap-3 mt-5">
+          <div className="flex flex-wrap items-center gap-3 mt-5">
             <button
               type="button"
               data-testid="you-popup-save"

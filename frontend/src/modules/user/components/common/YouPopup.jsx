@@ -60,7 +60,8 @@ const YouPopup = ({ items, onClose, anchorRef, bottom = 56, loggedIn = true }) =
       ) : items.length === 0 ? (
         <p className="text-center text-[12px] font-semibold text-[#3F2A20]/60 py-2">Nothing to show right now</p>
       ) : (
-        <div className="flex gap-2">
+        // Up to four sit in one row. More become rows of three, or of four where the phone is wide enough.
+        <div className={items.length <= 4 ? 'flex gap-2' : `grid gap-2 grid-cols-3 ${items.length > 6 ? 'min-[380px]:grid-cols-4' : ''}`}>
           {items.map((item) => (
             <button
               key={item.id}
@@ -68,9 +69,9 @@ const YouPopup = ({ items, onClose, anchorRef, bottom = 56, loggedIn = true }) =
               role="menuitem"
               data-testid={`you-popup-item-${item.id}`}
               onClick={() => { navigate(item.route); onClose(); }}
-              className="flex-1 min-w-0 min-h-[44px] px-2 py-2.5 rounded-xl border border-[#EADCC9] bg-white text-[12.5px] font-bold text-[#3F2A20] truncate active:scale-95 transition-transform"
+              className={`flex-1 min-w-0 min-h-[44px] rounded-xl border border-[#EADCC9] bg-white font-bold text-[#3F2A20] flex items-center justify-center text-center active:scale-95 transition-transform ${items.length <= 4 ? 'px-2 py-2 text-[12.5px]' : 'px-1 py-1.5 text-[11.5px]'}`}
             >
-              {item.label}
+              <span className="line-clamp-2 leading-tight">{item.label}</span>
             </button>
           ))}
         </div>

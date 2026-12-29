@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, Plus, Trash2 } from 'lucide-react';
 import { Group } from './SettingsUi';
+import TrustPhotos from './TrustPhotos';
 
 const SOURCE_LABELS = {
   recently_viewed: 'Recently viewed (this device)',
@@ -142,6 +143,13 @@ const CheckoutContentSettings = ({ rails, content, onRails, onContent }) => {
           <div><span className={label}>Average rating (0–5)</span><input type="number" min="0" max="5" step="0.1" value={content.trust.rating ?? ''} onChange={(e) => setContent('trust', { rating: e.target.value })} className={input} /></div>
           <div><span className={label}>Reviews label, e.g. 1L+ Reviews</span><input value={content.trust.reviewsLabel} onChange={(e) => setContent('trust', { reviewsLabel: e.target.value })} className={input} /></div>
         </div>
+        <TrustPhotos
+          photos={content.trust.photos || []}
+          show={content.trust.showPhotos !== false}
+          onShow={(showPhotos) => setContent('trust', { showPhotos })}
+          // Given as a change to the latest text: an upload finishes after the admin may have typed elsewhere.
+          onChange={(change) => onContent((latest) => ({ ...latest, trust: { ...latest.trust, photos: change(latest.trust.photos || []) } }))}
+        />
       </Group>
 
       <Group title="Payment page — bank / app offers" description={"Text only, for offers run by a bank or app. Your own cashback is set in the Cashback tab."}>

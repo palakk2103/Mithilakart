@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { ShoppingCart, ArrowLeft, Heart, Bookmark, CheckCircle2, Trash2, X, MapPin, Clock, Plus, ChevronDown, ReceiptText, MoreVertical, RefreshCw, Share2 } from 'lucide-react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +30,9 @@ import { notifySavedChanged } from '../utils/savedForLater';
 import SafePayments from '../components/checkout/SafePayments';
 import CartBannerCarousel from '../components/checkout/CartBannerCarousel';
 import LoginRequiredCard from '../../../shared/components/LoginRequiredCard';
-import { usePublicConfig, refreshPublicConfig } from '../../../shared/config/publicConfig';
+import { usePublicConfig, refreshPublicConfig, useStockAlertText } from '../../../shared/config/publicConfig';
+import StockAlertPopup from '../components/common/StockAlertPopup';
+import { popupSpot } from '../utils/stock';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import OpensInTimer from '../components/vendor/OpensInTimer';
 import {
@@ -120,6 +122,9 @@ const Cart = () => {
       .catch(() => {});
   }, []);
   const stockRequests = useStockRequests();
+  const stockText = useStockAlertText();
+  const [alertSpot, setAlertSpot] = useState(null);
+  const closeAlert = useCallback(() => setAlertSpot(null), []);
   const [shareState, setShareState] = useState({ loading: false, url: '', token: '', fallback: false });
   const [loaded, setLoaded] = useState(false);
   const [busyLine, setBusyLine] = useState(null);
@@ -1190,6 +1195,8 @@ const Cart = () => {
         onRemove={removeCoupon}
       />
 
+      <StockAlertPopup spot={alertSpot} message={stockText.message} colour={accentHex} onClose={closeAlert} />
+
       <AlertsModal
         open={activeModal === 'price_drop' || activeModal === 'back_in_stock'}
         mode={activeModal}
@@ -1197,12 +1204,12 @@ const Cart = () => {
         items={effectiveItems}
         subscribedIds={activeModal === 'price_drop' ? priceDropIds : stockRequests.requestedIds}
         accentHex={accentHex}
-        onToggleSubscribe={async (item) => {
+        onToggleSubscribe={async (item, button) => {
           const pid = String(item.productId || item.id);
           if (activeModal !== 'price_drop') {
             try {
               await stockRequests.request(pid);
-              toast.success('We will notify you when it is back in stock');
+              setAlertSpot(popupSpot(button));
             } catch (err) {
               toast.error(err?.message || 'Could not save your request');
             }

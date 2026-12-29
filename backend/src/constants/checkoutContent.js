@@ -61,6 +61,9 @@ const DEFAULT_CHECKOUT_CONTENT = {
     title: 'Trusted & Happy Customers With Us',
     rating: null, // e.g. 4.8 — shown only when set
     reviewsLabel: '', // e.g. '1L+ Reviews'
+    // Round customer pictures, up to four. None uploaded = the app's sample faces.
+    showPhotos: true,
+    photos: [],
   },
   deliveryHero: {
     enabled: true,

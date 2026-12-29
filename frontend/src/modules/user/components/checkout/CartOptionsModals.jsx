@@ -7,6 +7,7 @@ import { formatPrice } from '../../../../shared/utils/priceFormatter';
 import { CouponOffers, AppliedStrip } from './CheckoutExtras';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import { cartMenuIcon } from '../../../../shared/utils/cartMenuIcons';
+import { useStockAlertText } from '../../../../shared/config/publicConfig';
 
 export const CART_TAB_LABELS = {
   mithilakart: 'Mithilakart',
@@ -559,6 +560,7 @@ export const AlertsModal = ({
   onToggleSubscribe,
   accentHex,
 }) => {
+  const stockText = useStockAlertText();
   if (!open) return null;
   const isPrice = mode === 'price_drop';
   const relevant = isPrice ? items : items.filter((i) => i.stock != null && Number(i.stock) <= 0);
@@ -593,12 +595,12 @@ export const AlertsModal = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onToggleSubscribe(item)}
+                    onClick={(e) => onToggleSubscribe(item, e.currentTarget)}
                     disabled={sub && !isPrice}
-                    className={`px-3 h-9 rounded-lg text-[11.5px] font-bold ${sub ? (isPrice ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default') : 'text-white'}`}
-                    style={!sub ? { background: accentHex } : undefined}
+                    className={`px-3 h-9 rounded-lg text-[11.5px] font-bold ${sub ? (isPrice ? 'bg-slate-100 text-slate-700' : 'border bg-white cursor-default') : 'text-white'}`}
+                    style={!sub ? { background: accentHex } : isPrice ? undefined : { color: accentHex, borderColor: accentHex }}
                   >
-                    {sub ? (isPrice ? 'Subscribed ✓' : 'Notify Sent ✓') : isPrice ? 'Notify Drop' : 'Notify Me'}
+                    {sub ? (isPrice ? 'Subscribed ✓' : stockText.alertOnText) : isPrice ? 'Notify Drop' : stockText.buttonText}
                   </button>
                 </div>
               );

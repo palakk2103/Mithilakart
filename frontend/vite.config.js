@@ -34,7 +34,7 @@ export default defineConfig({
         short_name: "Mithilakart",
         description: "Mithilakart - The Artisan Marketplace",
         theme_color: "#121212",
-        background_color: "#121212",
+        background_color: "#F7F7F7",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",

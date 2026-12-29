@@ -26,12 +26,15 @@ import ProductNotFound from '../components/common/ProductNotFound';
 import useWishlistToggle from '../hooks/useWishlistToggle';
 import useStockRequests from '../hooks/useStockRequests';
 import useBottomBarRef from '../../../shared/hooks/useBottomBarRef';
+import StockAlertPopup from '../components/common/StockAlertPopup';
+import { popupSpot } from '../utils/stock';
+import { resolvedTabColours, useActiveTabThemes } from '../../../shared/theme/tabThemes';
 import { customerApi } from '../../../shared/api/client';
 import { toast } from 'react-hot-toast';
 import { addProductToCart } from '../utils/cartUtils';
 import useCartCount from '../../../shared/hooks/useCartCount';
 import useTabTheme from '../../../shared/hooks/useTabTheme';
-import { usePublicConfig } from '../../../shared/config/publicConfig';
+import { usePublicConfig, useStockAlertText } from '../../../shared/config/publicConfig';
 import LazySection from '../components/vendor/home/LazySection';
 import SEO from '../../../shared/components/SEO';
 import JsonLd from '../../../shared/components/JsonLd';
@@ -84,6 +87,10 @@ const ProductDetail = () => {
   const { wishlist, addToWishlist: addToWishlistStore, removeFromWishlist } = useAccountStore();
   useWishlistToggle(); // loads the server wishlist into the store so the heart persists on refresh
   const stockRequests = useStockRequests();
+  const stockText = useStockAlertText();
+  const themeColours = resolvedTabColours(theme.activeFlow, useActiveTabThemes());
+  const [alertSpot, setAlertSpot] = useState(null);
+  const closeAlert = useCallback(() => setAlertSpot(null), []);
   const [product, setProduct] = useState(null);
   // Sold out = nothing left to order; unknown stock is treated as available.
   const unitsLeft = product?.availableStock ?? product?.stock;
@@ -504,14 +511,15 @@ const ProductDetail = () => {
     }
   }, [product, quantity, navigate, theme.activeFlow, shopStatus, isFreshGroceryFlow, isQuickShopFlow, isMithilakFlow]);
 
-  const handleNotifyMe = async () => {
+  const handleNotifyMe = async (event) => {
+    const button = event.currentTarget;
     if (!isAuthenticated('customer')) {
       navigate('/login', { state: { message: 'Please log in to get notified', from: `${location.pathname}${location.search}`, flow: theme.activeFlow, product } });
       return;
     }
     try {
       await stockRequests.request(product.id);
-      toast.success('We will notify you when it is back in stock');
+      setAlertSpot(popupSpot(button));
     } catch (err) {
       toast.error(err?.message || 'Could not save your request');
     }
@@ -524,11 +532,11 @@ const ProductDetail = () => {
       disabled={isStockRequested || stockRequests.busyId === String(product?.id)}
       data-testid="notify-me"
       className={`${className} flex items-center justify-center gap-2 font-black rounded-full active:scale-[0.98] transition-all ${
-        isStockRequested ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : `${primaryBg} ${primaryBgHover} text-white shadow-sm cursor-pointer disabled:opacity-60`
+        isStockRequested ? `${primaryLightBg} ${primaryText} border ${primaryBorder} cursor-default` : `${primaryBg} ${primaryBgHover} text-white shadow-sm cursor-pointer disabled:opacity-60`
       }`}
     >
-      {isStockRequested ? <Check size={16} /> : <Bell size={16} />}
-      {isStockRequested ? 'Notify Sent' : 'Notify Me'}
+      <Bell size={16} className={isStockRequested ? 'fill-current' : ''} />
+      {isStockRequested ? stockText.alertOnText : stockText.buttonText}
     </button>
   );
 
@@ -818,7 +826,9 @@ const ProductDetail = () => {
               )}
 
               {isSoldOut ? (
-                <span data-testid="sold-out-badge" className="absolute top-4 left-4 z-10 rounded-lg bg-slate-900/85 text-white text-[12px] font-black uppercase tracking-wider px-2.5 py-1.5">Sold Out</span>
+                <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-white/55">
+                  <span data-testid="sold-out-badge" className="rounded-full bg-white px-5 py-2 text-[14px] font-black text-slate-900 shadow-lg border border-slate-100">{stockText.soldOutText}</span>
+                </span>
               ) : (
                 <OfferBadge price={unitPrice} mrp={effectiveOldPrice} className="absolute top-4 left-4 z-10 text-[12px] px-2.5 py-1.5" />
               )}
@@ -1049,7 +1059,7 @@ const ProductDetail = () => {
 
           {isSoldOut && (
             <div className="hidden md:block px-4 py-3 mt-2">
-              <p className="text-[12px] font-black uppercase tracking-wider text-red-600 mb-2.5">Sold out</p>
+              <p className="text-[12px] font-black uppercase tracking-wider text-red-600 mb-2.5">{stockText.soldOutText}</p>
               {notifyButton('w-full py-3 text-[13px]')}
             </div>
           )}
@@ -1958,6 +1968,8 @@ const ProductDetail = () => {
           </div>
         </div>
       )}
+
+      <StockAlertPopup spot={alertSpot} message={stockText.message} colour={themeColours.dark} onClose={closeAlert} />
 
       {/* Sticky Bottom Action Bar (Mobile Only) */}
       <div ref={bottomBarRef} className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-4 pt-3 pb-[calc(12px+var(--safe-bottom))] flex flex-wrap justify-between items-center gap-2 z-50 shadow-[0_-2px_15px_rgba(0,0,0,0.08)] md:hidden">

@@ -67,6 +67,26 @@ describe('You popup configuration', () => {
     expect(r.items[1].label).toBe('My Orders');
   });
 
+  it('adds buttons for other pages, up to eight, with their routes from the registry', async () => {
+    const extra = (id, order) => ({ id, label: id, enabled: true, order });
+    const full = [...valid(), extra('coupons', 5), extra('wallet', 6), extra('help', 7), extra('notifications', 8)];
+    const r = await admin.updateYouPopup(full, 'a1');
+    expect(r.items).toHaveLength(8);
+    expect(r.max).toBe(8);
+    expect(r.fixed).toEqual(['orders', 'buy_again', 'account', 'wishlist']);
+    expect(r.addable.map((o) => o.id)).toContain('saved_later');
+    await expect(admin.updateYouPopup([...full, extra('cart', 9)], 'a1')).rejects.toThrow(/at most 8/);
+    await expect(admin.updateYouPopup([...valid().slice(1), extra('coupons', 9)], 'a1')).rejects.toThrow(/missing: orders/);
+
+    const svc = new PlatformConfigService({
+      platformSettingRepository: { find: jest.fn().mockResolvedValue([{ key: 'youPopupConfig', value: [...valid(), extra('coupons', 5)] }]) },
+      deliveryChargeRuleRepository: { findActive: jest.fn().mockResolvedValue([]) },
+      cacheService: { get: jest.fn().mockResolvedValue(null), set: jest.fn() },
+    });
+    const pub = await svc.getYouPopup();
+    expect(pub.items[pub.items.length - 1]).toEqual({ id: 'coupons', label: 'coupons', order: 5, route: '/profile/coupons' });
+  });
+
   it('merge tolerates corrupt stored data', () => {
     expect(mergeYouPopupItems('junk')).toHaveLength(4);
     expect(mergeYouPopupItems([{ id: 'nope' }, null])).toHaveLength(4);

@@ -2,11 +2,12 @@ import React from 'react';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import PriceTag from '../common/PriceTag';
+import { useStockAlertText } from '../../../../shared/config/publicConfig';
 
-const stockBadge = (item) => {
+const stockBadge = (item, soldOutText) => {
   const stock = Number(item.stock);
   if (!Number.isFinite(stock) || item.stock === null) return null;
-  if (stock <= 0) return { text: 'Out of stock', cls: 'bg-rose-50 text-rose-700' };
+  if (stock <= 0) return { text: soldOutText, cls: 'bg-rose-50 text-rose-700' };
   if (stock <= 20) return { text: `In Stock • ${stock} left`, cls: 'bg-emerald-50 text-emerald-700' };
   return { text: 'In Stock', cls: 'bg-emerald-50 text-emerald-700' };
 };
@@ -23,7 +24,8 @@ const CartLine = ({ item, editable = true, busy = false, limitMessage, onIncreas
   const qty = Number(item.qty || item.quantity) || 1;
   const max = Number(item.maxQuantity) || 0;
   const atMax = max > 0 && qty >= max;
-  const badge = stockBadge(item);
+  const { soldOutText } = useStockAlertText();
+  const badge = stockBadge(item, soldOutText);
   const hasMrp = Number(item.oldPrice) > Number(item.price);
 
   return (

@@ -69,7 +69,8 @@ export const fetchYouPopupItems = async ({ force = false } = {}) => {
 export const invalidateYouPopupCache = () => { memory = { items: null, at: 0 }; };
 
 // ── Admin ────────────────────────────────────────────────────────────────────
-export const getAdminYouPopup = async () => (await adminApiClient.get('/settings/you-popup'))?.items || [];
+/** { items, addable: [{ id, label }], fixed: [ids], max } */
+export const getAdminYouPopup = async () => (await adminApiClient.get('/settings/you-popup')) || {};
 
 export const saveAdminYouPopup = async (items) => {
   const res = await adminApiClient.put('/settings/you-popup', {

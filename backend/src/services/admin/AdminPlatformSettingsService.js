@@ -1,11 +1,12 @@
 const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
-const { YOU_POPUP_SETTING_KEY, YOU_POPUP_LABEL_MAX, YOU_POPUP_ITEMS } = require('../../constants/youPopup');
+const { YOU_POPUP_SETTING_KEY, YOU_POPUP_LABEL_MAX, YOU_POPUP_MAX_ITEMS, YOU_POPUP_ITEMS, YOU_POPUP_EXTRA_ITEMS } = require('../../constants/youPopup');
 const { mergeYouPopupItems } = require('../platform/youPopupMerge');
 const { HELP_CENTER_SETTING_KEY } = require('../../constants/helpCenter');
 const { validateHelpCenter, resolveHelpCenter } = require('../platform/helpCenterContent');
 const { normalizeWhatsappNumber } = require('../../utils/whatsappNumber');
-const { DEFAULT_SOCIAL_LINKS, normalizeSocialLink } = require('../../constants/socialLinks');
+const { DEFAULT_SOCIAL_LINKS, socialLinksError, cleanSocialLinks, readSocialLinks } = require('../../constants/socialLinks');
+const { DEFAULT_STOCK_ALERT, STOCK_ALERT_LIMITS } = require('../../constants/stockAlert');
 
 class AdminPlatformSettingsService extends BaseService {
   constructor({ platformSettingRepository, commissionRuleRepository, platformConfigService = null }) {
@@ -19,6 +20,8 @@ class AdminPlatformSettingsService extends BaseService {
     const settings = await this.platformSettingRepository.find({ deletedAt: null });
     const map = {};
     for (const s of settings) map[s.key] = s.value;
+    // An older save was one address per platform; the settings page edits a list.
+    if (map.socialLinks !== undefined) map.socialLinks = readSocialLinks(map.socialLinks);
 
     const defaultCommission = await this.commissionRuleRepository.findDefault();
     const { DEFAULT_CART_RAILS, DEFAULT_CHECKOUT_CONTENT } = require('../../constants/checkoutContent');
@@ -32,7 +35,7 @@ class AdminPlatformSettingsService extends BaseService {
     return {
       settings: map,
       // What the storefront uses until an admin saves their own (single source of truth).
-      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX, orderGame: DEFAULT_ORDER_GAME, socialLinks: DEFAULT_SOCIAL_LINKS },
+      defaults: { cartRails: DEFAULT_CART_RAILS, checkoutContent: DEFAULT_CHECKOUT_CONTENT, cartDesign: DEFAULT_CART_DESIGN, shoppingListPdf: DEFAULT_SHOPPING_LIST_PDF, cartMenu: DEFAULT_CART_MENU, purohitCard: DEFAULT_PUROHIT_CARD, productCardFrames: DEFAULT_PRODUCT_CARD_FRAMES, categoryBox: DEFAULT_CATEGORY_BOX, orderGame: DEFAULT_ORDER_GAME, socialLinks: DEFAULT_SOCIAL_LINKS, stockAlert: DEFAULT_STOCK_ALERT },
       commission: defaultCommission ? { rate: defaultCommission.rate, name: defaultCommission.name } : null,
     };
   }
@@ -69,11 +72,17 @@ class AdminPlatformSettingsService extends BaseService {
       throw AppError.validation('Support WhatsApp Number must be a phone number with the country code, for example 919876500000');
     }
     if (updates.socialLinks !== undefined) {
-      const links = updates.socialLinks;
-      if (!links || typeof links !== 'object' || Array.isArray(links)) throw AppError.validation('socialLinks must be an object');
-      Object.entries(links).forEach(([name, link]) => {
-        if (!(name in DEFAULT_SOCIAL_LINKS)) throw AppError.validation(`Unknown social link: ${name}`);
-        if (normalizeSocialLink(link) === null) throw AppError.validation(`The ${name} link must be a web address, for example https://www.${name}.com/yourpage`);
+      const problem = socialLinksError(updates.socialLinks);
+      if (problem) throw AppError.validation(problem);
+    }
+    if (updates.stockAlert !== undefined) {
+      const words = updates.stockAlert;
+      if (!words || typeof words !== 'object' || Array.isArray(words)) throw AppError.validation('stockAlert must be an object');
+      Object.entries(words).forEach(([name, text]) => {
+        if (!(name in STOCK_ALERT_LIMITS)) throw AppError.validation(`Unknown sold-out text: ${name}`);
+        if (typeof text !== 'string' || text.trim().length > STOCK_ALERT_LIMITS[name] || /[<>]/.test(text)) {
+          throw AppError.validation(`Sold Out & Notify: ${name} must be up to ${STOCK_ALERT_LIMITS[name]} characters without < or >`);
+        }
       });
     }
     if (updates.surgeConfig !== undefined) this._validateSurgeConfig(updates.surgeConfig);
@@ -436,6 +445,11 @@ class AdminPlatformSettingsService extends BaseService {
     if (rating !== undefined && rating !== null && (typeof rating !== 'number' || rating < 0 || rating > 5)) {
       throw AppError.validation('checkoutContent.trust.rating must be between 0 and 5');
     }
+    const { showPhotos, photos } = c.trust || {};
+    if (showPhotos !== undefined && typeof showPhotos !== 'boolean') throw AppError.validation('checkoutContent.trust.showPhotos must be true or false');
+    if (photos !== undefined && (!Array.isArray(photos) || photos.length > 4 || !photos.every((p) => typeof p === 'string' && /^(https?:\/\/|\/uploads\/)/.test(p)))) {
+      throw AppError.validation('checkoutContent.trust.photos must be a list of at most 4 uploaded pictures');
+    }
   }
 
   /** FEE-3 surge settings: amounts, tabs, IST time windows and customer texts. */
@@ -533,7 +547,7 @@ class AdminPlatformSettingsService extends BaseService {
     // Stored as plain digits so the storefront can drop it straight into a wa.me link.
     if (updates.supportWhatsapp !== undefined) updates = { ...updates, supportWhatsapp: normalizeWhatsappNumber(updates.supportWhatsapp) };
     // Saved as full addresses ("facebook.com/x" becomes "https://facebook.com/x").
-    if (updates.socialLinks !== undefined) updates = { ...updates, socialLinks: Object.fromEntries(Object.entries(updates.socialLinks).map(([name, link]) => [name, normalizeSocialLink(link)])) };
+    if (updates.socialLinks !== undefined) updates = { ...updates, socialLinks: cleanSocialLinks(updates.socialLinks) };
     for (const [key, value] of Object.entries(updates)) {
       const existing = await this.platformSettingRepository.findByKey(key);
       if (existing) {
@@ -625,19 +639,30 @@ class AdminPlatformSettingsService extends BaseService {
 
   async getYouPopup() {
     const setting = await this.platformSettingRepository.findByKey(YOU_POPUP_SETTING_KEY);
-    return { key: 'customer_you_popup', items: mergeYouPopupItems(setting?.value) };
+    return this._youPopupForAdmin(setting?.value);
+  }
+
+  /** The menu plus the pages that can still be added to it (never their routes' editing). */
+  _youPopupForAdmin(stored) {
+    return {
+      key: 'customer_you_popup',
+      items: mergeYouPopupItems(stored),
+      addable: YOU_POPUP_EXTRA_ITEMS.map(({ id, label }) => ({ id, label })),
+      fixed: YOU_POPUP_ITEMS.map((i) => i.id),
+      max: YOU_POPUP_MAX_ITEMS,
+    };
   }
 
   /**
-   * Strictly validates the payload: every registry ID exactly once, no unknown
-   * IDs, trimmed bounded labels, boolean enabled and unique integer orders.
+   * Strictly validates the payload: every fixed ID exactly once, added IDs from the
+   * registry up to the maximum, no unknown IDs, trimmed bounded labels, boolean enabled and unique integer orders.
    * Routes are never accepted from the client.
    */
   async updateYouPopup(items, adminId) {
     if (!Array.isArray(items)) throw AppError.validation('items must be an array');
-    const allowed = new Map(YOU_POPUP_ITEMS.map((i) => [i.id, i]));
-    if (items.length !== allowed.size) {
-      throw AppError.validation(`items must contain exactly ${allowed.size} entries`);
+    const allowed = new Set([...YOU_POPUP_ITEMS, ...YOU_POPUP_EXTRA_ITEMS].map((i) => i.id));
+    if (items.length > YOU_POPUP_MAX_ITEMS) {
+      throw AppError.validation(`The menu can hold at most ${YOU_POPUP_MAX_ITEMS} buttons`);
     }
     const seen = new Set();
     const orders = new Set();
@@ -663,6 +688,8 @@ class AdminPlatformSettingsService extends BaseService {
       orders.add(order);
       return { id, label, enabled: raw.enabled, order };
     });
+    const missing = YOU_POPUP_ITEMS.find((i) => !seen.has(i.id));
+    if (missing) throw AppError.validation(`Menu item missing: ${missing.id}`);
 
     const existing = await this.platformSettingRepository.findByKey(YOU_POPUP_SETTING_KEY);
     if (existing) {
@@ -671,7 +698,7 @@ class AdminPlatformSettingsService extends BaseService {
       await this.platformSettingRepository.create({ key: YOU_POPUP_SETTING_KEY, value: clean, updatedBy: adminId });
     }
     if (this.platformConfigService) await this.platformConfigService.invalidateCache();
-    return { key: 'customer_you_popup', items: mergeYouPopupItems(clean) };
+    return this._youPopupForAdmin(clean);
   }
 }
 

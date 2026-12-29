@@ -8,6 +8,7 @@ import { usePublicConfig } from '../../../../shared/config/publicConfig';
 import { addProductToCart, updateCartItemQuantity, removeCartItemById } from '../../utils/cartUtils';
 import { useCartItemEntry } from '../../utils/cartSnapshotStore';
 import { isSoldOut } from '../../utils/stock';
+import { useStockAlertText } from '../../../../shared/config/publicConfig';
 
 /**
  * Shared "ADD" button for product cards that only link to the product page.
@@ -72,6 +73,7 @@ const FLOW_TO_TAB = {
 const AddToCartButton = ({ product, variant = 'outline', className = '', commerceFlow, label, stepper = true }) => {
   const { t } = useTranslation();
   const { activeFlow, primaryBg, primaryText, primaryBorder, primaryHex } = useTabTheme();
+  const { soldOutText } = useStockAlertText();
   const { shopStatus } = usePublicConfig();
   const [busy, setBusy] = useState(false);
 
@@ -132,7 +134,7 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
   }, [product, busy, isClosed, closedStatus, commerceFlow, t]);
 
   const soldOut = !qty && isSoldOut(product);
-  const text = isClosed ? 'Closed' : soldOut ? 'Sold Out' : (label || t('auto.add', { defaultValue: 'ADD' }));
+  const text = isClosed ? 'Closed' : soldOut ? soldOutText : (label || t('auto.add', { defaultValue: 'ADD' }));
 
   if (stepper && qty > 0 && !isClosed && variant !== 'icon') {
     return (
@@ -179,7 +181,7 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
     );
   }
 
-  return <AddButton onClick={handleAdd} disabled={isClosed || soldOut} loading={busy} label={isClosed ? 'Closed' : soldOut ? 'Sold Out' : label} className={className} />;
+  return <AddButton onClick={handleAdd} disabled={isClosed || soldOut} loading={busy} label={isClosed ? 'Closed' : soldOut ? soldOutText : label} className={className} />;
 };
 
 export default React.memo(AddToCartButton);

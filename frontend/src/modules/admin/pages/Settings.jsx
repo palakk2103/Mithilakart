@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { settingsApi } from '../services/api';
 import {
   Globe, Save, CheckCircle2, ChevronRight, AlertCircle, CreditCard, Receipt, Plus, Trash2,
-  Zap, Gift, Clock, ShoppingCart, ClipboardList, UserCog, Share2
+  Zap, Gift, Clock, ShoppingCart, ClipboardList, UserCog, Share2, Bell
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -12,11 +12,13 @@ import SurgeSettings, { DEFAULT_SURGE, surgeForSave } from '../components/SurgeS
 import CheckoutContentSettings, { railsForSave, contentForSave } from '../components/CheckoutContentSettings';
 import { Group, TextField, NumberField, Toggle } from '../components/SettingsUi';
 import AccountSettings from '../components/AccountSettings';
+import SocialLinksSettings from '../components/SocialLinksSettings';
 
 // One tab per kind of setting, so each thing has a single obvious place.
 const SECTIONS = [
   { id: 'General', icon: Globe, label: 'Platform Info', about: 'Business name and the contacts shown to customers.' },
   { id: 'Social', icon: Share2, label: 'Social Links', about: 'The social icons at the bottom of the app and on the login page.' },
+  { id: 'StockAlert', icon: Bell, label: 'Sold Out & Notify', about: 'The words customers see on a sold-out product and its Notify Me button.' },
   { id: 'Fees', icon: Receipt, label: 'Fees & Charges', about: 'Every charge on a customer bill, the minimum order and the seller commission.' },
   { id: 'Surge', icon: Zap, label: 'Surge Charge', about: 'Extra charge during high demand.' },
   { id: 'Cashback', icon: Gift, label: 'Cashback', about: 'The cashback offer customers get.' },
@@ -55,7 +57,8 @@ const Settings = () => {
     supportEmail: 'support@mithilakart.com',
     helpline: '+91 1800 123 4567',
     supportWhatsapp: '',
-    socialLinks: null, // filled from the server's defaults + saved links once settings load
+    socialLinks: null, // the saved list (or the server's default one) once settings load
+    stockAlert: null, // same: defaults + saved words
     commission: 10,
     gst: '',
     platformFee: 0,
@@ -108,7 +111,8 @@ const Settings = () => {
           supportEmail: s.supportEmail ?? prev.supportEmail,
           helpline: s.helpline ?? prev.helpline,
           supportWhatsapp: s.supportWhatsapp ?? prev.supportWhatsapp,
-          socialLinks: data.defaults?.socialLinks ? { ...data.defaults.socialLinks, ...s.socialLinks } : prev.socialLinks,
+          socialLinks: s.socialLinks || data.defaults?.socialLinks || prev.socialLinks,
+          stockAlert: data.defaults?.stockAlert ? { ...data.defaults.stockAlert, ...s.stockAlert } : prev.stockAlert,
           gst: s.gst ?? prev.gst,
           platformFee: s.platformFee ?? prev.platformFee,
           packagingFee: s.packagingFee ?? prev.packagingFee,
@@ -153,6 +157,7 @@ const Settings = () => {
       helpline: formValues.helpline,
       supportWhatsapp: String(formValues.supportWhatsapp || '').trim(),
       ...(formValues.socialLinks ? { socialLinks: formValues.socialLinks } : {}),
+      ...(formValues.stockAlert ? { stockAlert: formValues.stockAlert } : {}),
       gst: formValues.gst,
       platformFee: Number(formValues.platformFee) || 0,
       packagingFee: Number(formValues.packagingFee) || 0,
@@ -305,33 +310,38 @@ const Settings = () => {
                 </Group>
               )}
 
-              {activeSection === 'Social' && (
-                <Group title="Social links" description="Paste the full address of each page. Leave a box empty to hide that icon.">
+              {activeSection === 'StockAlert' && (
+                <Group title="Sold out & notify" description="Used in every section, in that section's colour. Leave a box empty to use the original words.">
                   <div className={two}>
-                    {[['facebook', 'Facebook'], ['youtube', 'YouTube'], ['instagram', 'Instagram'], ['x', 'X (Twitter)']].map(([key, label]) => (
+                    {[
+                      ['soldOutText', 'Sold out text', 20, 'Sold Out', 'On the picture of a product with no stock.'],
+                      ['buttonText', 'Button text', 20, 'Notify Me', 'The button that asks for a back-in-stock alert.'],
+                      ['alertOnText', 'Button text after tapping', 20, 'Alert On!', 'Shown once the customer has asked.'],
+                      ['message', 'Alert message', 90, 'We will notify once stock is available', 'The short message that appears above the button.'],
+                    ].map(([key, label, limit, placeholder, hint]) => (
                       <TextField
                         key={key}
                         label={label}
-                        type="url"
-                        inputMode="url"
-                        placeholder="https://"
-                        data-testid={`social-${key}-input`}
-                        disabled={!formValues.socialLinks}
-                        value={formValues.socialLinks?.[key] ?? ''}
-                        onChange={(v) => updateField('socialLinks', { ...formValues.socialLinks, [key]: v })}
+                        hint={hint}
+                        maxLength={limit}
+                        placeholder={placeholder}
+                        data-testid={`stock-alert-${key}`}
+                        disabled={!formValues.stockAlert}
+                        value={formValues.stockAlert?.[key] ?? ''}
+                        onChange={(v) => updateField('stockAlert', { ...formValues.stockAlert, [key]: v })}
                       />
                     ))}
-                    <TextField
-                      label="WhatsApp number"
-                      type="tel"
-                      inputMode="tel"
-                      placeholder="e.g. 919876500000"
-                      data-testid="social-whatsapp-input"
-                      hint="With the country code (91 for India). This is the same Support WhatsApp Number as in Platform Info."
-                      {...bind('supportWhatsapp')}
-                    />
                   </div>
                 </Group>
+              )}
+
+              {activeSection === 'Social' && (
+                <SocialLinksSettings
+                  links={formValues.socialLinks}
+                  onChange={(links) => updateField('socialLinks', links)}
+                  whatsapp={formValues.supportWhatsapp}
+                  onWhatsapp={(v) => updateField('supportWhatsapp', v)}
+                />
               )}
 
               {activeSection === 'Fees' && (
@@ -444,7 +454,7 @@ const Settings = () => {
                     rails={formValues.cartRails}
                     content={formValues.checkoutContent}
                     onRails={(v) => updateField('cartRails', v)}
-                    onContent={(v) => updateField('checkoutContent', v)}
+                    onContent={(v) => setFormValues((prev) => ({ ...prev, checkoutContent: typeof v === 'function' ? v(prev.checkoutContent) : v }))}
                   />
                 ) : (
                   <Group><p className="text-sm text-slate-500">{loading ? 'Loading…' : 'These settings could not be loaded. Refresh the page to try again.'}</p></Group>

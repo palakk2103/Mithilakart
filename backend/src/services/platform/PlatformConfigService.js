@@ -5,11 +5,12 @@ const {
   PLATFORM_CONFIG_CACHE_TTL,
 } = require('../../constants/platformSettings');
 
-const { YOU_POPUP_SETTING_KEY, YOU_POPUP_ITEMS } = require('../../constants/youPopup');
+const { YOU_POPUP_SETTING_KEY, YOU_POPUP_ITEMS, YOU_POPUP_EXTRA_ITEMS } = require('../../constants/youPopup');
 const { mergeYouPopupItems } = require('./youPopupMerge');
 const { HELP_CENTER_SETTING_KEY } = require('../../constants/helpCenter');
 const { toPublicHelpCenter } = require('./helpCenterContent');
-const { normalizeSocialLinks } = require('../../constants/socialLinks');
+const { publicSocialLinks } = require('../../constants/socialLinks');
+const { normalizeStockAlert } = require('../../constants/stockAlert');
 const { computeSurge, publicSurgeInfo, resolveSurgeConfig } = require('../pricing/surge');
 const { publicCashback } = require('../pricing/cashback');
 const { publicShopStatus, assertShopOpen } = require('./shopHours');
@@ -116,7 +117,8 @@ class PlatformConfigService extends BaseService {
       supportEmail: config.supportEmail || null,
       helpline: config.helpline || null,
       supportWhatsapp: config.supportWhatsapp || '',
-      socialLinks: normalizeSocialLinks(config.socialLinks),
+      socialLinks: publicSocialLinks(config.socialLinks),
+      stockAlert: normalizeStockAlert(config.stockAlert),
       tabThemes: config.tabThemes || null,
       // FEE-3: surge banner on the quick-commerce tab landings.
       surge: publicSurgeInfo(config),
@@ -139,7 +141,7 @@ class PlatformConfigService extends BaseService {
   /** Customer-safe "You" popup items: enabled only, ordered, with fixed routes. */
   async getYouPopup() {
     const config = await this.getConfig();
-    const routes = new Map(YOU_POPUP_ITEMS.map((i) => [i.id, i.route]));
+    const routes = new Map([...YOU_POPUP_ITEMS, ...YOU_POPUP_EXTRA_ITEMS].map((i) => [i.id, i.route]));
     return {
       items: mergeYouPopupItems(config[YOU_POPUP_SETTING_KEY])
         .filter((i) => i.enabled)

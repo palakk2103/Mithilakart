@@ -109,18 +109,33 @@ export function useSupportContact() {
   };
 }
 
-// The app's original links: shown until the server's answer (the admin's links, Settings > Social Links) arrives.
-const SOCIAL_LINKS = {
-  facebook: 'https://www.facebook.com/mithilakart',
-  youtube: 'https://www.youtube.com/@mithilakart',
-  instagram: 'https://www.instagram.com/mithilakart',
-  x: 'https://x.com',
-};
+// The app's original icons: shown until the server's answer (the admin's list, Settings > Social Links) arrives.
+const SOCIAL_LINKS = [
+  { platform: 'facebook', url: 'https://www.facebook.com/mithilakart' },
+  { platform: 'youtube', url: 'https://www.youtube.com/@mithilakart' },
+  { platform: 'instagram', url: 'https://www.instagram.com/mithilakart' },
+  { platform: 'x', url: 'https://x.com' },
+  { platform: 'whatsapp', url: '' },
+];
 
-/** Address behind each social icon; '' = the admin hid that icon. */
+/** The social icons to show, in order. A list saved by an older app version is skipped until the next fetch. */
 export function useSocialLinks() {
   const cfg = usePublicConfig();
-  return { ...SOCIAL_LINKS, ...cfg.socialLinks };
+  return Array.isArray(cfg.socialLinks) ? cfg.socialLinks : SOCIAL_LINKS;
+}
+
+// Shown until the server's answer (the admin's words, Settings > Sold Out & Notify) arrives.
+const STOCK_ALERT = {
+  soldOutText: 'Sold Out',
+  buttonText: 'Notify Me',
+  alertOnText: 'Alert On!',
+  message: 'We will notify once stock is available',
+};
+
+/** Wording of a sold-out product and its "Notify Me" button. */
+export function useStockAlertText() {
+  const cfg = usePublicConfig();
+  return { ...STOCK_ALERT, ...cfg.stockAlert };
 }
 
 /**

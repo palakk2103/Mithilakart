@@ -11,15 +11,17 @@ import { resolvedTabColours, useActiveTabThemes } from '../../../../shared/theme
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import PriceTag from '../common/PriceTag';
 import OfferBadge from '../common/OfferBadge';
+import { useStockAlertText } from '../../../../shared/config/publicConfig';
 
-const stockOf = (item) => {
+const stockOf = (item, soldOutText) => {
   if (item.unavailable) return { text: 'Unavailable', ok: false };
-  if (Number(item.stock) <= 0) return { text: 'Out of stock', ok: false };
+  if (Number(item.stock) <= 0) return { text: soldOutText, ok: false };
   return { text: 'In Stock', ok: true };
 };
 
 export const StockBadge = ({ item, big = false }) => {
-  const s = stockOf(item);
+  const { soldOutText } = useStockAlertText();
+  const s = stockOf(item, soldOutText);
   return (
     <span data-testid="saved-stock" className={`inline-flex items-center gap-1 rounded-full font-bold ${big ? 'px-3 py-1.5 text-[14px]' : 'px-1.5 py-0.5 text-[9.5px] md:text-[10.5px]'} ${s.ok ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
       {s.ok && <CheckCircle2 size={big ? 17 : 10} className="fill-emerald-600 text-white" />}

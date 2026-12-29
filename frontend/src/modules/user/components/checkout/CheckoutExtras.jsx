@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trophy, Gift, ChevronRight, X, Lock, CheckCircle2, RefreshCw, ShieldCheck, Star, BadgePercent } from 'lucide-react';
 import { formatPrice } from '../../../../shared/utils/priceFormatter';
+import { getImageUrl } from '../../../../shared/utils/imageUtils';
+import { SAMPLE_CUSTOMER_PHOTOS } from '../../../../shared/config/sampleCustomers';
 import { getCouponOffers } from '../../services/cartApi';
 
 /** Bottom sheet used for the tip and the offers list. */
@@ -203,21 +205,42 @@ export const PolicyBox = ({ content, to }) => {
   );
 };
 
-/** Trust line; the star rating is added only when the admin has entered the real figure. */
+/**
+ * Trust card: heading on top, round customer pictures under it and, beside them, the star rating (only when the
+ * admin has entered the real figure). Long texts wrap inside the card.
+ */
 export const TrustBlock = ({ content }) => {
   const trust = content?.trust;
   const rating = Number(trust?.rating);
   if (!trust || trust.enabled === false) return null;
+  const photos = trust.showPhotos === false ? []
+    : trust.photos?.length ? trust.photos.slice(0, 4).map((url) => getImageUrl(url)) : SAMPLE_CUSTOMER_PHOTOS;
   return (
-    <section className="cd-card flex items-center gap-2.5" data-testid="trust-block">
-      <ShieldCheck size={26} className="text-emerald-600 flex-shrink-0" />
-      <p className="flex-1 text-[14px] font-bold cd-heading leading-tight">{trust.title}</p>
-      {rating > 0 && <div className="text-right flex-shrink-0">
-        <div className="flex justify-end gap-px" aria-hidden>
-          {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={13} className={n <= Math.round(rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-300'} />)}
+    <section className="cd-card" data-testid="trust-block">
+      <div className="flex items-center gap-2">
+        <ShieldCheck size={24} className="text-white fill-emerald-600 flex-shrink-0" />
+        <p className="min-w-0 flex-1 text-[13px] min-[380px]:text-[14px] font-bold cd-heading leading-tight break-words">{trust.title}</p>
+      </div>
+      {(photos.length > 0 || rating > 0) && (
+        <div className="mt-2.5 flex items-center justify-center gap-2.5 min-[380px]:gap-3.5">
+          {photos.length > 0 && (
+            <div className="flex flex-shrink-0 gap-1 min-[380px]:gap-1.5" data-testid="trust-photos">
+              {photos.map((src, i) => (
+                <img key={`${src}-${i}`} src={src} alt="" loading="lazy" decoding="async" className="w-8 h-8 min-[380px]:w-10 min-[380px]:h-10 rounded-full object-cover bg-slate-100 border-2 border-amber-300" />
+              ))}
+            </div>
+          )}
+          {photos.length > 0 && rating > 0 && <span aria-hidden className="w-px self-stretch bg-slate-200" />}
+          {rating > 0 && (
+            <div className="min-w-0 flex-1 text-center" data-testid="trust-rating">
+              <div className="flex justify-center gap-0.5" aria-hidden>
+                {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={`w-[15px] h-[15px] min-[380px]:w-[18px] min-[380px]:h-[18px] flex-shrink-0 ${n <= Math.round(rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`} />)}
+              </div>
+              <p className="mt-0.5 text-[11.5px] min-[380px]:text-[12.5px] font-bold text-slate-800 leading-tight break-words">{rating}/5{trust.reviewsLabel ? <> <span className="inline-block max-w-full">({trust.reviewsLabel})</span></> : ''}</p>
+            </div>
+          )}
         </div>
-        <p className="text-[12px] font-bold text-slate-800">{rating}/5{trust.reviewsLabel ? ` (${trust.reviewsLabel})` : ''}</p>
-      </div>}
+      )}
     </section>
   );
 };

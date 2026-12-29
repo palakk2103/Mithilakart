@@ -3,7 +3,7 @@ import { Heart, Star } from 'lucide-react';
 import { handleImageError, getImageUrl } from '../../../../shared/utils/imageUtils';
 import { parsePrice } from '../../../../shared/utils/priceFormatter';
 import useTabTheme from '../../../../shared/hooks/useTabTheme';
-import { usePublicConfig } from '../../../../shared/config/publicConfig';
+import { usePublicConfig, useStockAlertText } from '../../../../shared/config/publicConfig';
 import useWishlistToggle from '../../hooks/useWishlistToggle';
 import CartQtyControl from './CartQtyControl';
 import ShareButton from './ShareButton';
@@ -164,6 +164,7 @@ const MithilaProductCard = React.memo(({
 }) => {
   const { isWishlisted: checkWishlisted, toggle: toggleWishlist } = useWishlistToggle();
   const { activeFlow } = useTabTheme();
+  const { soldOutText } = useStockAlertText();
   const frameCfg = usePublicConfig().productCardFrames?.[activeFlow];
   const frameSet = frame !== undefined ? frame : (frameCfg?.enabled ? frameCfg : null);
   const frameUrl = frameSet?.imageUrl ? getImageUrl(frameSet.imageUrl) : '';
@@ -263,7 +264,7 @@ const MithilaProductCard = React.memo(({
         {/* Add to cart */}
         <div className={`mt-2.5 flex items-center justify-center pt-1 ${frameUrl ? '' : `w-full border-t ${v.divider}`}`} style={frameUrl ? FRAME_ACTION_STYLE : undefined}>
           {soldOut ? (
-            <span className="block w-full text-center text-[12px] font-bold text-rose-600 bg-rose-50 rounded-lg h-8 leading-8">Out of stock</span>
+            <span className="block w-full text-center text-[12px] font-bold text-rose-600 bg-rose-50 rounded-lg h-8 leading-8">{soldOutText}</span>
           ) : action || (
             <CartQtyControl
               product={target}

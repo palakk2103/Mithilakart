@@ -8,10 +8,12 @@ import { addProductToCart } from '../../utils/cartUtils';
 import { isAuthenticated } from '../../../../shared/api/tokenStorage';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import PageBanners from '../../components/vendor/landing/PageBanners';
+import { useStockAlertText } from '../../../../shared/config/publicConfig';
 
 /** Customer's previously purchased products (existing /users/me/you-buy/already-bought API). */
 const BuyAgain = () => {
   const { t } = useTranslation();
+  const { soldOutText } = useStockAlertText();
   const navigate = useNavigate();
   const loggedIn = isAuthenticated('customer');
   const [items, setItems] = useState([]);
@@ -76,7 +78,7 @@ const BuyAgain = () => {
                   onClick={() => buyAgain(it)}
                   className="mt-2 min-h-[40px] rounded-lg bg-[color:var(--mk-primary,#65B842)] text-white text-[12.5px] font-black disabled:opacity-50"
                 >
-                  {it.inStock ? t('common.buyAgain', { defaultValue: 'Buy Again' }) : t('common.outOfStock', { defaultValue: 'Out of stock' })}
+                  {it.inStock ? t('common.buyAgain', { defaultValue: 'Buy Again' }) : soldOutText}
                 </button>
               </div>
             ))}

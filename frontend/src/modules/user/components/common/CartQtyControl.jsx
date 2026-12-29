@@ -12,6 +12,7 @@ import {
 } from '../../utils/cartUtils';
 import { useCartItemEntry } from '../../utils/cartSnapshotStore';
 import { isSoldOut } from '../../utils/stock';
+import { useStockAlertText } from '../../../../shared/config/publicConfig';
 
 const FLOW_TO_TAB = {
   mithilakart: 'mithilakart',
@@ -35,6 +36,7 @@ const CartQtyControl = ({
   commerceFlow = undefined,
 }) => {
   const { primaryHex, activeFlow } = useTabTheme();
+  const { soldOutText } = useStockAlertText();
   const { shopStatus } = usePublicConfig();
   const resolvedTab = product?.marketplaceTab || product?.product?.marketplaceTab || FLOW_TO_TAB[commerceFlow || product?.commerceFlow || activeFlow] || getMarketplaceTab();
   const closedStatus = shopStatus?.[resolvedTab];
@@ -66,7 +68,7 @@ const CartQtyControl = ({
     return (
       <AddButton
         disabled
-        label={isClosed ? 'Closed' : soldOut ? 'Sold Out' : disabledLabel}
+        label={isClosed ? 'Closed' : soldOut ? soldOutText : disabledLabel}
         className={className}
       />
     );
