@@ -594,10 +594,11 @@ export const AlertsModal = ({
                   <button
                     type="button"
                     onClick={() => onToggleSubscribe(item)}
-                    className={`px-3 h-9 rounded-lg text-[11.5px] font-bold ${sub ? 'bg-slate-100 text-slate-700' : 'text-white'}`}
+                    disabled={sub && !isPrice}
+                    className={`px-3 h-9 rounded-lg text-[11.5px] font-bold ${sub ? (isPrice ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default') : 'text-white'}`}
                     style={!sub ? { background: accentHex } : undefined}
                   >
-                    {sub ? 'Subscribed ✓' : isPrice ? 'Notify Drop' : 'Notify Me'}
+                    {sub ? (isPrice ? 'Subscribed ✓' : 'Notify Sent ✓') : isPrice ? 'Notify Drop' : 'Notify Me'}
                   </button>
                 </div>
               );

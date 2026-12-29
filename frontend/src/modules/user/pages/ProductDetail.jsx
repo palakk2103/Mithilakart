@@ -510,8 +510,8 @@ const ProductDetail = () => {
       return;
     }
     try {
-      const asked = await stockRequests.toggle(product.id);
-      toast.success(asked ? 'We will notify you when it is back in stock' : 'Notification request removed');
+      await stockRequests.request(product.id);
+      toast.success('We will notify you when it is back in stock');
     } catch (err) {
       toast.error(err?.message || 'Could not save your request');
     }
@@ -521,15 +521,14 @@ const ProductDetail = () => {
     <button
       type="button"
       onClick={handleNotifyMe}
-      disabled={stockRequests.busyId === String(product?.id)}
-      aria-pressed={isStockRequested}
+      disabled={isStockRequested || stockRequests.busyId === String(product?.id)}
       data-testid="notify-me"
-      className={`${className} flex items-center justify-center gap-2 font-black rounded-full active:scale-[0.98] transition-all cursor-pointer disabled:opacity-60 ${
-        isStockRequested ? 'bg-slate-100 text-slate-700 border border-slate-200' : `${primaryBg} ${primaryBgHover} text-white shadow-sm`
+      className={`${className} flex items-center justify-center gap-2 font-black rounded-full active:scale-[0.98] transition-all ${
+        isStockRequested ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : `${primaryBg} ${primaryBgHover} text-white shadow-sm cursor-pointer disabled:opacity-60`
       }`}
     >
       {isStockRequested ? <Check size={16} /> : <Bell size={16} />}
-      {isStockRequested ? 'We will notify you' : 'Notify Me'}
+      {isStockRequested ? 'Notify Sent' : 'Notify Me'}
     </button>
   );
 
