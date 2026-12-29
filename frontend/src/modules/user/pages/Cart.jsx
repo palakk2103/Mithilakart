@@ -1201,8 +1201,8 @@ const Cart = () => {
           const pid = String(item.productId || item.id);
           if (activeModal !== 'price_drop') {
             try {
-              const asked = await stockRequests.toggle(pid);
-              toast.success(asked ? 'We will notify you when it is back in stock' : 'Alert unsubscribed');
+              await stockRequests.request(pid);
+              toast.success('We will notify you when it is back in stock');
             } catch (err) {
               toast.error(err?.message || 'Could not save your request');
             }

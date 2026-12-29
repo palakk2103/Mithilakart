@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isAuthenticated } from '../../../shared/api/tokenStorage';
-import { addStockRequest, getStockRequests, removeStockRequest } from '../services/userApi';
+import { addStockRequest, getStockRequests } from '../services/userApi';
 
 /** The sold-out products this customer asked to be notified about. */
 export default function useStockRequests() {
@@ -16,20 +16,17 @@ export default function useStockRequests() {
     return () => { cancelled = true; };
   }, []);
 
-  /** Asks or withdraws. Resolves to the new state; rejects with the server's reason. */
-  const toggle = useCallback(async (productId) => {
+  /** Tells the seller. Once sent it stays sent; rejects with the server's reason. */
+  const request = useCallback(async (productId) => {
     const id = String(productId);
-    const asking = !requestedIds.includes(id);
     setBusyId(id);
     try {
-      if (asking) await addStockRequest(id);
-      else await removeStockRequest(id);
-      setRequestedIds((ids) => (asking ? [...ids, id] : ids.filter((x) => x !== id)));
-      return asking;
+      await addStockRequest(id);
+      setRequestedIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
     } finally {
       setBusyId(null);
     }
-  }, [requestedIds]);
+  }, []);
 
-  return { requestedIds, busyId, toggle };
+  return { requestedIds, busyId, request };
 }

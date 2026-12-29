@@ -235,7 +235,7 @@ class CartService extends BaseService {
               maxQuantity: this._effectiveMax(limits, listing.maxOrderQuantity, availableStock),
             };
           } catch {
-            return { ...item, name: 'Product', title: 'Product' };
+            return this._unavailableLine(item);
           }
         }
 
@@ -262,6 +262,24 @@ class CartService extends BaseService {
         };
       })
     );
+  }
+
+  /** A listing that can no longer be sold: the line keeps its product's name and picture, and says when it is sold out. */
+  async _unavailableLine(item) {
+    const product = await this.productRepository.findPublicById(item.productId);
+    if (!product) return { ...item, name: 'Product', title: 'Product' };
+    const imageUrl = product.images?.[0]?.url || null;
+    return {
+      ...item,
+      name: product.title,
+      title: product.title,
+      brand: product.brand || '',
+      // The floating cart total reads `price`; it stays the price the line was added at.
+      price: item.unitPrice,
+      image: imageUrl,
+      imageUrl,
+      ...(this.productRepository.getAvailableStock(product) <= 0 ? { availableStock: 0, maxQuantity: item.quantity } : {}),
+    };
   }
 
   /** What the +/- stepper may reach: purchase limit and stock, whichever is lower. */
