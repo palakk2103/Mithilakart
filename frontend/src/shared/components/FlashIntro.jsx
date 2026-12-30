@@ -11,6 +11,7 @@ import { Play, Volume2, VolumeX, X } from 'lucide-react';
 import { refreshPublicConfig, useFlashScreens } from '../config/publicConfig';
 import { useFlashIntroStore } from '../config/flashIntroStore';
 import { getImageUrl } from '../utils/imageUtils';
+import { flashRatio } from '../utils/flashShape';
 
 const SEEN_KEY = 'mk_flash_intro_seen';
 const CONFIG_WAIT_MS = 2500;
@@ -108,7 +109,7 @@ const FlashIntro = ({ holding = false }) => {
   const failedRef = useRef(false); // the video file could not be played
   const [ratio, setRatio] = useState(null);
   const [imageReady, setImageReady] = useState(false);
-  const imageRatio = plan?.banner?.width && plan?.banner?.height ? plan.banner.width / plan.banner.height : ratio || 2.5;
+  const imageRatio = flashRatio(plan?.banner) || ratio || 2.5;
 
   useEffect(() => {
     if (phase !== 'banner') return undefined;

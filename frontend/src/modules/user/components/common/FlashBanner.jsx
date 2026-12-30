@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useFlashScreens } from '../../../../shared/config/publicConfig';
 import { useFlashIntroStore } from '../../../../shared/config/flashIntroStore';
 import { getImageUrl } from '../../../../shared/utils/imageUtils';
+import { flashMaxHeight, flashRatio } from '../../../../shared/utils/flashShape';
 
 // Each section's home page, and the colour its heading is written in.
 const SECTIONS = {
@@ -12,7 +13,6 @@ const SECTIONS = {
   '/quick-shop': { tab: 'quick_shop', colour: 'var(--qs-dark,#d45014)' },
   '/fresh-grocery': { tab: 'groceries_fresh', colour: 'var(--fg-dark,#a96f0b)' },
 };
-const MAX_HEIGHT = 220;
 
 /**
  * The section's flash banner (Admin > Banner Manager > Flash Screens), between the header and the main
@@ -31,7 +31,7 @@ const FlashBanner = () => {
   const imageUrl = banner.imageUrl !== brokenUrl ? banner.imageUrl : '';
   if (!imageUrl && !banner.heading) return null;
 
-  const ratio = banner.width && banner.height ? banner.width / banner.height : null;
+  const ratio = flashRatio(banner);
   const open = () => {
     if (/^https?:\/\//i.test(banner.linkUrl)) window.location.assign(banner.linkUrl);
     else navigate(banner.linkUrl);
@@ -49,8 +49,8 @@ const FlashBanner = () => {
         <Frame
           {...(banner.linkUrl ? { type: 'button', onClick: open } : {})}
           className="block mx-auto overflow-hidden rounded-2xl"
-          // The picture keeps its shape: full width, but never taller than MAX_HEIGHT.
-          style={ratio ? { width: `min(100%, ${Math.round(MAX_HEIGHT * ratio)}px)`, aspectRatio: String(ratio) } : { width: 'fit-content', maxWidth: '100%' }}
+          // Full width, unless that would make it taller than its limit.
+          style={ratio ? { width: `min(100%, calc(${flashMaxHeight(ratio)} * ${ratio}))`, aspectRatio: String(ratio) } : { width: 'fit-content', maxWidth: '100%' }}
         >
           <img
             src={getImageUrl(imageUrl)}
@@ -58,7 +58,7 @@ const FlashBanner = () => {
             data-flash-image={section.tab}
             onError={() => setBrokenUrl(banner.imageUrl)}
             className={ratio ? 'block w-full h-full object-cover rounded-2xl' : 'block max-w-full h-auto rounded-2xl'}
-            style={{ maxHeight: MAX_HEIGHT, visibility: covering && section.tab === 'mithilakart' ? 'hidden' : 'visible' }}
+            style={{ maxHeight: ratio ? undefined : '240px', visibility: covering && section.tab === 'mithilakart' ? 'hidden' : 'visible' }}
           />
         </Frame>
       )}
