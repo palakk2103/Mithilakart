@@ -23,6 +23,17 @@ describe('flash screens', () => {
     expect(out.tabs.quick_shop.enabled).toBe(false);
   });
 
+  it('keeps the shape the admin picked and ignores one that is not on the list', async () => {
+    expect(normalizeFlashScreens(undefined).tabs.mithilak.shape).toBe('');
+    expect(normalizeFlashScreens(changed((v) => { v.tabs.mithilak.shape = '5:7'; })).tabs.mithilak.shape).toBe('');
+    const { svc } = makeSvc();
+    for (const shape of ['3:4', '16:9', '4:3', '1:1', '2:1', '4:1']) {
+      const out = await svc.updateFlashScreens(changed((v) => { v.tabs.mithilak.shape = shape; }), 'admin1');
+      expect(out.tabs.mithilak.shape).toBe(shape);
+    }
+    await expect(svc.updateFlashScreens(changed((v) => { v.tabs.mithilak.shape = '5:7'; }), 'admin1')).rejects.toThrow(/listed shapes/);
+  });
+
   it('replaces broken saved values with the defaults', () => {
     const out = normalizeFlashScreens({
       intro: { bannerSeconds: 99, skipAfterSeconds: '35', videoUrl: 'javascript:alert(1)', repeat: 'hourly' },
@@ -48,7 +59,7 @@ describe('flash screens', () => {
     const { svc } = makeSvc();
     const input = changed((v) => {
       v.intro = { enabled: true, bannerSeconds: 5, videoUrl: '/uploads/flash-video-1.mp4', skipAfterSeconds: 20, repeat: 'daily' };
-      v.tabs.mithilak = { enabled: true, imageUrl: '/uploads/cms/a.png', width: 1200, height: 400, heading: ' Coming Soon ', linkUrl: '/deals' };
+      v.tabs.mithilak = { enabled: true, imageUrl: '/uploads/cms/a.png', width: 1200, height: 400, shape: '3:4', heading: ' Coming Soon ', linkUrl: '/deals' };
     });
     const out = await svc.updateFlashScreens(input, 'admin1');
     expect(out.intro).toEqual(input.intro);

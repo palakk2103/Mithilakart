@@ -2,9 +2,12 @@
  * Flash screens (Admin > Banner Manager > Flash Screens).
  *
  * `tabs`  – one banner per storefront section, shown between the header and the main categories of that section.
+ *           `shape` is one of the shapes the other banners offer; '' keeps the picture's own shape.
  * `intro` – what plays when the app is opened: the Mithilakart banner full screen for a few seconds, then a
  *           promo video that cannot be closed until `skipAfterSeconds`, after which the banner settles into its place.
  */
+const { BANNER_ASPECT_RATIOS } = require('./catalog');
+
 const FLASH_TABS = ['mithilakart', 'mithilak', 'quick_shop', 'groceries_fresh'];
 
 const FLASH_REPEAT = ['launch', 'daily'];
@@ -22,6 +25,7 @@ const DEFAULT_BANNER = Object.freeze({
   imageUrl: '/flash/coming-soon.jpg',
   width: 1875,
   height: 701,
+  shape: '',
   heading: '',
   linkUrl: '',
 });
@@ -59,6 +63,7 @@ function normalizeBanner(saved) {
     imageUrl,
     width: sized ? saved.width : fallbackSize.width,
     height: sized ? saved.height : fallbackSize.height,
+    shape: BANNER_ASPECT_RATIOS.includes(saved.shape) ? saved.shape : '',
     heading: isHeading(saved.heading) ? saved.heading.trim() : '',
     linkUrl: saved.linkUrl && isSafeUrl(saved.linkUrl) ? saved.linkUrl : '',
   };
@@ -97,6 +102,7 @@ function flashScreensError(input) {
     if (banner === undefined) continue;
     if (!isObject(banner) || typeof banner.enabled !== 'boolean') return `${tab}: on/off is missing`;
     if (banner.imageUrl !== '' && !isSafeUrl(banner.imageUrl)) return `${tab}: banner image address is not valid`;
+    if (banner.shape && !BANNER_ASPECT_RATIOS.includes(banner.shape)) return `${tab}: choose one of the listed shapes`;
     if (!isHeading(banner.heading ?? '')) return `${tab}: heading can be up to ${FLASH_LIMITS.heading} characters without < or >`;
     if (banner.linkUrl && !isSafeUrl(banner.linkUrl)) return `${tab}: link must start with / or https://`;
   }

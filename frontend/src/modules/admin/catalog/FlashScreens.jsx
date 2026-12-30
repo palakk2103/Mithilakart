@@ -5,6 +5,8 @@ import { flashScreensApi } from '../services/api';
 import { uploadCmsImage } from '../../../shared/services/uploadService';
 import { clearPublicCache } from '../../../shared/api/publicCache';
 import { getImageUrl } from '../../../shared/utils/imageUtils';
+import { BANNER_RATIOS, ratioValue } from '../../../shared/utils/bannerRatio';
+import { flashRatio } from '../../../shared/utils/flashShape';
 import { Group, NumberField, TextField, Toggle } from '../components/SettingsUi';
 
 const SECTIONS = [
@@ -13,7 +15,7 @@ const SECTIONS = [
   { id: 'quick_shop', name: 'Quick Shop', note: 'Shown on the Quick Shop page, above its main categories.' },
   { id: 'groceries_fresh', name: 'Fresh & Groceries', note: 'Shown on the Fresh & Groceries page, above its main categories.' },
 ];
-const DEFAULT_IMAGE = { imageUrl: '/flash/coming-soon.jpg', width: 1875, height: 701 };
+const DEFAULT_IMAGE = { imageUrl: '/flash/coming-soon.jpg', width: 1875, height: 701, shape: '' };
 const MAX_VIDEO_MB = 45;
 
 const imageSize = (file) => new Promise((resolve) => {
@@ -149,12 +151,32 @@ const FlashScreens = () => {
       <div className="grid gap-6 xl:grid-cols-2">
         {SECTIONS.map((section) => {
           const banner = form.tabs[section.id];
+          const shape = BANNER_RATIOS.find((r) => r.id === banner.shape);
+          const ratio = flashRatio(banner);
+          const own = banner.width && banner.height ? banner.width / banner.height : null;
+          const cut = Boolean(banner.imageUrl && shape && own && Math.abs(own / ratioValue(shape.id) - 1) > 0.1);
           return (
             <Group key={section.id} title={`${section.name} banner`} description={section.note}>
               <div className="space-y-4" data-testid={`flash-tab-${section.id}`}>
                 <Toggle label={`Show on ${section.name}`} checked={banner.enabled} onChange={(v) => setTab(section.id, { enabled: v })} />
+                <div className="space-y-2">
+                  <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block" htmlFor={`flash-shape-${section.id}`}>{section.name} banner shape</label>
+                  <select id={`flash-shape-${section.id}`} data-testid={`flash-shape-${section.id}`} value={banner.shape || ''} onChange={(e) => setTab(section.id, { shape: e.target.value })} className="w-full bg-slate-50 border border-slate-100 rounded-xl py-4 px-4 text-sm font-bold outline-none">
+                    <option value="">Picture’s own shape</option>
+                    {BANNER_RATIOS.map((r) => <option key={r.id} value={r.id}>{r.label} ({r.size})</option>)}
+                  </select>
+                </div>
                 {banner.imageUrl
-                  ? <img src={getImageUrl(banner.imageUrl)} alt={`${section.name} banner`} className="w-full max-h-[220px] object-contain rounded-xl bg-slate-50 border border-slate-100" />
+                  ? (
+                    <div className="rounded-xl bg-slate-50 border border-slate-100 p-2">
+                      <img
+                        src={getImageUrl(banner.imageUrl)}
+                        alt={`${section.name} banner`}
+                        className={`block mx-auto rounded-lg ${ratio ? 'object-cover' : 'max-w-full max-h-[260px] object-contain'}`}
+                        style={ratio ? { width: `min(100%, ${Math.round(260 * ratio)}px)`, aspectRatio: String(ratio) } : undefined}
+                      />
+                    </div>
+                  )
                   : <p className="text-center text-sm font-bold text-slate-400 py-8 rounded-xl bg-slate-50 border border-dashed border-slate-200">No picture</p>}
                 <div className="flex flex-wrap gap-2">
                   <label className={`${buttonCls} bg-slate-900 text-white ${busy === section.id ? 'opacity-60 pointer-events-none' : ''}`}>
@@ -171,7 +193,11 @@ const FlashScreens = () => {
                     <button type="button" onClick={() => setTab(section.id, DEFAULT_IMAGE)} className={`${buttonCls} bg-slate-100 text-slate-600`}>Use “Coming Soon” picture</button>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 font-semibold">Wide pictures work best, around 1875 × 700. The whole picture is shown.</p>
+                <p className={`text-[11px] font-semibold ${cut ? 'text-amber-600' : 'text-slate-400'}`} data-testid={`flash-shape-hint-${section.id}`}>
+                  {cut
+                    ? `This picture is a different shape, so its edges are cut as shown. Upload a ${shape.size} picture to fit it fully.`
+                    : shape ? `Upload a ${shape.size} picture for this shape.` : 'The whole picture is shown, in its own shape.'}
+                </p>
                 <TextField label={`${section.name} heading (optional)`} value={banner.heading} maxLength={40} placeholder="e.g. Coming Soon" onChange={(v) => setTab(section.id, { heading: v })} hint="Written above the banner." />
                 <TextField label={`${section.name} link when tapped (optional)`} value={banner.linkUrl} placeholder="/deals or https://..." onChange={(v) => setTab(section.id, { linkUrl: v.trim() })} />
               </div>
