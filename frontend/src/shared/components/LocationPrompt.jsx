@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import useAccountStore from '../../store/useAccountStore';
 import { findSelectedAddress } from '../hooks/useDeliverToAddress';
 import { isAuthenticated } from '../api/tokenStorage';
+import { useFlashIntroStore } from '../config/flashIntroStore';
 
 // Delivery location only matters to shoppers; on the admin, seller and
 // delivery portals the prompt just blocked the screen.
@@ -22,6 +23,8 @@ const formatSavedAddress = (addr) =>
  * addresses, use live GPS, or add a new address.
  */
 const LocationPrompt = () => {
+  // Waits for the opening screen to finish, so the banner moves into place over a clear page.
+  const introUp = useFlashIntroStore((s) => s.covering);
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useRouterLocation();
@@ -77,7 +80,7 @@ const LocationPrompt = () => {
 
   return (
     <AnimatePresence>
-      {promptOpen && onShopperPage && (
+      {promptOpen && onShopperPage && !introUp && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}

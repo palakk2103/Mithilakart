@@ -136,6 +136,15 @@ function createAdminHandlers(services) {
     updateSettings: asyncHandler(async (req, res) => {
       return ApiResponse.success(res, await services.settings.updateSettings(req.body, req.user.id));
     }),
+    getFlashScreens: asyncHandler(async (req, res) => {
+      return ApiResponse.success(res, await services.settings.getFlashScreens());
+    }),
+    updateFlashScreens: asyncHandler(async (req, res) => {
+      return ApiResponse.success(res, await services.settings.updateFlashScreens(req.body?.flashScreens, req.user.id));
+    }),
+    uploadFlashVideo: asyncHandler(async (req, res) => {
+      return ApiResponse.success(res, { url: req.videoUrl });
+    }),
     updateCommission: asyncHandler(async (req, res) => {
       return ApiResponse.success(res, await services.settings.updateCommission(req.body.rate, req.user.id));
     }),

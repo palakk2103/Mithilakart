@@ -67,6 +67,7 @@ const AdminLayout = () => {
   const quickLinks = [
     { name: 'Header Tabs Manager', path: '/admin/storefront/tabs' },
     { name: 'Banner Manager', path: '/admin/storefront/banners' },
+    { name: 'Flash Screens', path: '/admin/storefront/flash-screens' },
     { name: 'Policies & Information', path: '/admin/content/legal' },
     { name: 'Customer Database', path: '/admin/users' },
     { name: 'Inventory Stock', path: '/admin/inventory/all' },
@@ -102,6 +103,7 @@ const AdminLayout = () => {
         { name: 'Category Landing', path: '/admin/storefront/category-landing', icon: <Layout size={18} /> },
         { name: 'Sub-category Layout', path: '/admin/storefront/category-layout', icon: <LayoutGrid size={18} /> },
         { name: 'Banner Manager', path: '/admin/storefront/banners', icon: <Image size={18} /> },
+        { name: 'Flash Screens', path: '/admin/storefront/flash-screens', icon: <Zap size={18} /> },
       ]
     },
     {

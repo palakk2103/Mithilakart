@@ -194,6 +194,21 @@ export const settingsApi = {
   updateTabThemes: (themes) => asyncHandler(() => api.put('/settings/tab-themes', { themes })),
 };
 
+export const flashScreensApi = {
+  get: () => asyncHandler(() => api.get('/settings/flash-screens')),
+  update: (flashScreens) => asyncHandler(() => api.put('/settings/flash-screens', { flashScreens })),
+  // A video can take minutes on a slow line, unlike an ordinary request.
+  uploadVideo: (file, onProgress) => asyncHandler(() => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post('/settings/flash-screens/video', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 10 * 60 * 1000,
+      onUploadProgress: (e) => { if (e.total) onProgress?.(Math.min(99, Math.round((e.loaded / e.total) * 100))); },
+    });
+  }),
+};
+
 export const financeApi = {
   getEarnings: (params) => asyncHandler(() => api.get('/finance/earnings', { params })),
   getTaxConfigs: () => asyncHandler(() => api.get('/finance/tax')),

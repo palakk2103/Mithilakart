@@ -3,6 +3,7 @@ const Joi = require('joi');
 const { validateBody, validateParams } = require('../../middleware/validate');
 const { objectIdSchema } = require('../../validators/common.validator');
 const { requirePermission } = require('../../middleware/authMiddleware');
+const { flashVideoUpload } = require('../../middleware/flashVideoUpload');
 const { createAdminHandlers } = require('../../controllers/admin/adminHandlers');
 const { ApiResponse } = require('../../utils/ApiResponse');
 const { asyncHandler } = require('../../utils/asyncHandler');
@@ -166,6 +167,10 @@ router.put('/users/:id', authAdmin, requirePermission('users.view'), validatePar
   router.put('/settings/help-center', authAdmin, requirePermission('settings.edit'), h.updateHelpCenter);
   router.get('/settings/you-popup', authAdmin, requirePermission('settings.view'), h.getYouPopup);
   router.put('/settings/you-popup', authAdmin, requirePermission('settings.edit'), h.updateYouPopup);
+  // Flash screens sit under the Banner Manager, so they follow its permissions.
+  router.get('/settings/flash-screens', authAdmin, requirePermission('banners.view'), h.getFlashScreens);
+  router.put('/settings/flash-screens', authAdmin, requirePermission('banners.edit'), h.updateFlashScreens);
+  router.post('/settings/flash-screens/video', authAdmin, requirePermission('banners.edit'), flashVideoUpload, h.uploadFlashVideo);
   router.put('/settings/commission', authAdmin, requirePermission('finance.edit'), validateBody(Joi.object({ rate: Joi.number().min(0).max(1).required() })), h.updateCommission);
 
   router.get('/finance/earnings', authAdmin, requirePermission('finance.view'), h.financeEarnings);

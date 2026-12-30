@@ -11,6 +11,7 @@ import InventoryList from '../../vendor/inventory/InventoryList';
 import CategoryManager from '../catalog/CategoryManager';
 import CategoryBulkImport from '../catalog/CategoryBulkImport';
 import BannerManager from '../catalog/BannerManager';
+import FlashScreens from '../catalog/FlashScreens';
 import CategoryLandingManager from '../catalog/CategoryLandingManager';
 import CategoryChipsManager from '../catalog/CategoryChipsManager';
 import HomeSectionsManager from '../catalog/HomeSectionsManager';
@@ -109,6 +110,7 @@ const AdminRoutes = () => {
         <Route path="categories" element={<CategoryManager />} />
         <Route path="categories/bulk-import" element={<CategoryBulkImport />} />
         <Route path="storefront/banners" element={<BannerManager />} />
+        <Route path="storefront/flash-screens" element={<FlashScreens />} />
         <Route path="storefront/category-landing" element={<CategoryLandingManager />} />
         <Route path="storefront/category-layout" element={<CategoryLayout />} />
         <Route path="storefront/listing-banners" element={<Navigate to="/admin/storefront/banners?section=listing" replace />} />

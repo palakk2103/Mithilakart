@@ -7,6 +7,7 @@ const SellerRoutes = lazyWithRetry(() => import('./modules/seller/routes/SellerR
 const AdminRoutes = lazyWithRetry(() => import('./modules/admin/routes/AdminRoutes'));
 const DeliveryRoutes = lazyWithRetry(() => import('./modules/delivery/routes/DeliveryRoutes'));
 import SplashScreen from './shared/components/SplashScreen';
+import FlashIntro from './shared/components/FlashIntro';
 import ErrorBoundary from './shared/components/ErrorBoundary';
 import { isAuthenticated } from './shared/api/tokenStorage';
 import { LocationProvider } from './shared/context/LocationContext';
@@ -81,6 +82,7 @@ function App() {
               }}
             />
           )}
+          <FlashIntro holding={showSplash} />
           <LocationPrompt />
           <PublicConfigLoader />
           <InstallAppPrompt />

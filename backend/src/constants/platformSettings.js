@@ -6,6 +6,7 @@ const { DEFAULT_PUROHIT_CARD } = require('./purohitCard');
 const { DEFAULT_PRODUCT_CARD_FRAMES } = require('./productCardFrames');
 const { DEFAULT_SOCIAL_LINKS } = require('./socialLinks');
 const { DEFAULT_STOCK_ALERT } = require('./stockAlert');
+const { DEFAULT_FLASH_SCREENS } = require('./flashScreens');
 
 const PLATFORM_SETTING_KEYS = {
   PLATFORM_NAME: 'platformName',
@@ -14,6 +15,8 @@ const PLATFORM_SETTING_KEYS = {
   SUPPORT_WHATSAPP: 'supportWhatsapp',
   SOCIAL_LINKS: 'socialLinks',
   STOCK_ALERT: 'stockAlert',
+  // Banner of each section under the header, and the banner + promo video shown when the app opens.
+  FLASH_SCREENS: 'flashScreens',
   GST: 'gst',
   PLATFORM_FEE: 'platformFee',
   PACKAGING_FEE: 'packagingFee',
@@ -204,6 +207,7 @@ const DEFAULT_PLATFORM_SETTINGS = {
   [PLATFORM_SETTING_KEYS.SUPPORT_WHATSAPP]: '',
   [PLATFORM_SETTING_KEYS.SOCIAL_LINKS]: DEFAULT_SOCIAL_LINKS,
   [PLATFORM_SETTING_KEYS.STOCK_ALERT]: DEFAULT_STOCK_ALERT,
+  [PLATFORM_SETTING_KEYS.FLASH_SCREENS]: DEFAULT_FLASH_SCREENS,
   [PLATFORM_SETTING_KEYS.GST]: '',
   [PLATFORM_SETTING_KEYS.PLATFORM_FEE]: 0,
   [PLATFORM_SETTING_KEYS.PACKAGING_FEE]: 0,

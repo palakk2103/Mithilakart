@@ -138,6 +138,11 @@ export function useStockAlertText() {
   return { ...STOCK_ALERT, ...cfg.stockAlert };
 }
 
+/** The flash screens (Admin > Banner Manager > Flash Screens), or null until the server's answer arrives. */
+export function useFlashScreens() {
+  return usePublicConfig().flashScreens || null;
+}
+
 /**
  * Support WhatsApp number the admin set in Settings, as digits with country code ("919876500000"),
  * or '' when none is set. Pass `fallback` for places that must keep working before the admin sets one.

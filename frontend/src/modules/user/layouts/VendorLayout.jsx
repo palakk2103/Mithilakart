@@ -18,6 +18,7 @@ const Footer = lazyWithRetry(() => import('../../../shared/components/Footer'));
 import HeaderTop from '../components/common/HeaderTop';
 import DesktopHeader from '../components/common/DesktopHeader';
 import HeaderTabs from '../components/common/HeaderTabs';
+import FlashBanner from '../components/common/FlashBanner';
 import ShopClosedGate from '../components/vendor/ShopClosedGate';
 import { closedBrowseTab } from '../utils/shopGate';
 import SearchBar from '../components/common/SearchBar';
@@ -416,6 +417,7 @@ const VendorLayout = () => {
         <div className={`flex-1 flex min-h-0 ${isDualScrollPage ? 'overflow-hidden h-full' : ''}`}>
           <div className={`w-full max-w-[1600px] mx-auto px-0 md:px-8 xl:px-12 flex h-full min-h-0 ${isDualScrollPage ? 'overflow-hidden' : ''}`}>
             <main className={`flex-1 min-w-0 min-h-0 flex flex-col pb-0 ${isDualScrollPage ? 'overflow-hidden h-full' : ''}`}>
+              <FlashBanner />
               <Suspense fallback={<PageLoader />}>
                 {closedGateStatus ? <ShopClosedGate status={closedGateStatus} /> : <Outlet />}
               </Suspense>

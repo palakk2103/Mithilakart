@@ -7,6 +7,7 @@ const { validateHelpCenter, resolveHelpCenter } = require('../platform/helpCente
 const { normalizeWhatsappNumber } = require('../../utils/whatsappNumber');
 const { DEFAULT_SOCIAL_LINKS, socialLinksError, cleanSocialLinks, readSocialLinks } = require('../../constants/socialLinks');
 const { DEFAULT_STOCK_ALERT, STOCK_ALERT_LIMITS } = require('../../constants/stockAlert');
+const { normalizeFlashScreens, flashScreensError } = require('../../constants/flashScreens');
 
 class AdminPlatformSettingsService extends BaseService {
   constructor({ platformSettingRepository, commissionRuleRepository, platformConfigService = null }) {
@@ -73,6 +74,10 @@ class AdminPlatformSettingsService extends BaseService {
     }
     if (updates.socialLinks !== undefined) {
       const problem = socialLinksError(updates.socialLinks);
+      if (problem) throw AppError.validation(problem);
+    }
+    if (updates.flashScreens !== undefined) {
+      const problem = flashScreensError(updates.flashScreens);
       if (problem) throw AppError.validation(problem);
     }
     if (updates.stockAlert !== undefined) {
@@ -544,6 +549,8 @@ class AdminPlatformSettingsService extends BaseService {
   async updateSettings(updates, adminId) {
     this._validateCheckoutSettings(updates || {});
     const results = [];
+    // Saved complete and clean, so a section left out keeps a known value.
+    if (updates.flashScreens !== undefined) updates = { ...updates, flashScreens: normalizeFlashScreens(updates.flashScreens) };
     // Stored as plain digits so the storefront can drop it straight into a wa.me link.
     if (updates.supportWhatsapp !== undefined) updates = { ...updates, supportWhatsapp: normalizeWhatsappNumber(updates.supportWhatsapp) };
     // Saved as full addresses ("facebook.com/x" becomes "https://facebook.com/x").
@@ -560,6 +567,19 @@ class AdminPlatformSettingsService extends BaseService {
       await this.platformConfigService.invalidateCache();
     }
     return results;
+  }
+
+  async getFlashScreens() {
+    const setting = await this.platformSettingRepository.findByKey('flashScreens');
+    return normalizeFlashScreens(setting?.value);
+  }
+
+  async updateFlashScreens(flashScreens, adminId) {
+    // A request without the screens at all must not count as a save.
+    const problem = flashScreensError(flashScreens);
+    if (problem) throw AppError.validation(problem);
+    await this.updateSettings({ flashScreens }, adminId);
+    return this.getFlashScreens();
   }
 
   async updateCommission(rate, adminId) {

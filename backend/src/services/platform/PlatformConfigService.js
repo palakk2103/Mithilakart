@@ -11,6 +11,7 @@ const { HELP_CENTER_SETTING_KEY } = require('../../constants/helpCenter');
 const { toPublicHelpCenter } = require('./helpCenterContent');
 const { publicSocialLinks } = require('../../constants/socialLinks');
 const { normalizeStockAlert } = require('../../constants/stockAlert');
+const { normalizeFlashScreens } = require('../../constants/flashScreens');
 const { computeSurge, publicSurgeInfo, resolveSurgeConfig } = require('../pricing/surge');
 const { publicCashback } = require('../pricing/cashback');
 const { publicShopStatus, assertShopOpen } = require('./shopHours');
@@ -119,6 +120,7 @@ class PlatformConfigService extends BaseService {
       supportWhatsapp: config.supportWhatsapp || '',
       socialLinks: publicSocialLinks(config.socialLinks),
       stockAlert: normalizeStockAlert(config.stockAlert),
+      flashScreens: normalizeFlashScreens(config.flashScreens),
       tabThemes: config.tabThemes || null,
       // FEE-3: surge banner on the quick-commerce tab landings.
       surge: publicSurgeInfo(config),
