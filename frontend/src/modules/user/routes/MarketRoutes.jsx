@@ -6,7 +6,7 @@ import PageLoader from '../../../shared/components/PageLoader';
 // Eager: shell + landing/auth entry points that every first visit needs.
 import VendorLayout from '../layouts/VendorLayout';
 import SafeAreaOutlet from '../../../shared/components/SafeAreaOutlet';
-import Home from '../pages/Home';
+import HomeRoute from './HomeRoute';
 import Login from '../pages/Login';
 import Signup from '../pages/Signup';
 import NotFound from '../pages/NotFound';
@@ -115,7 +115,7 @@ const MarketRoutes = () => {
 
       {/* Pages with layout */}
       <Route element={<VendorLayout />}>
-        <Route path="/home" element={<Home />} />
+        <Route path="/home" element={<HomeRoute />} />
         <Route path="/products" element={<Products />} />
         <Route path="/product-detail" element={<ProductDetail />} />
         <Route path="/product-detail/:id" element={<ProductDetail />} />

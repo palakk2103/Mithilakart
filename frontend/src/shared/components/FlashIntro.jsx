@@ -271,7 +271,7 @@ const FlashIntro = ({ holding = false }) => {
                   onClick={() => { const video = videoRef.current; if (!video) return; video.muted = !video.muted; setMuted(video.muted); }}
                   data-testid="flash-intro-sound"
                   aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-                  className="absolute right-3 bottom-[calc(env(safe-area-inset-bottom,0px)+22px)] h-10 px-3.5 rounded-full bg-black/55 ring-1 ring-white/30 text-white text-[12px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform"
+                  className="absolute right-3 bottom-[calc(var(--safe-bottom)+22px)] h-10 px-3.5 rounded-full bg-black/55 ring-1 ring-white/30 text-white text-[12px] font-bold flex items-center gap-1.5 active:scale-95 transition-transform"
                 >
                   {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
                   {muted && <span>Tap for sound</span>}

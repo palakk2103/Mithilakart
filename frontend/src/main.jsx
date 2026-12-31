@@ -60,6 +60,9 @@ import './index.css'
 import './i18n';
 import App from './App.jsx'
 import OfflineOverlay from './shared/components/OfflineOverlay.jsx'
+import watchAndroidNavBar from './shared/utils/androidNavBar'
+
+watchAndroidNavBar();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

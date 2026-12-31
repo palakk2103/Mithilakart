@@ -19,6 +19,7 @@ import { categorySectionPath } from '../utils/sectionLinks';
 import { MithilaHeaderChips } from '../components/common/FolderTabChips';
 import { useTabChips } from '../utils/useTabChips';
 import { openCategoryExplorer, openQuickCategory, resolveChipCategory } from '../utils/categoryLandingNav';
+import useOpenBannerLink from '../hooks/useOpenBannerLink';
 
 /**
  * Category landing of the quick-commerce tabs:
@@ -82,11 +83,7 @@ const QuickCategoryLanding = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId, tab, attempt]);
 
-  const openLink = (link) => {
-    if (!link) return;
-    if (/^https?:\/\//i.test(link)) window.location.assign(link);
-    else navigate(link);
-  };
+  const openLink = useOpenBannerLink();
   const openProduct = (item) => navigate('/product-detail', { state: { productId: item.productId, listingId: item.listingId, product: item } });
 
   const isChipActive = (chip) => String(resolveChipCategory(chip, tabCats)?.id) === String(categoryId);

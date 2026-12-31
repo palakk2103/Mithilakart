@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { getCartBanners } from '../../services/cartApi';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import { groupRatio } from '../../../../shared/utils/bannerRatio';
 import PeekBannerCarousel from '../vendor/landing/PeekBannerCarousel';
+import useOpenBannerLink from '../../hooks/useOpenBannerLink';
 
 const FLOW_TO_API = { quickshop: 'quick_shop', freshgrocery: 'fresh_grocery', mithilak: 'mithilak', mithilakart: 'standard' };
 
@@ -13,7 +13,7 @@ const FLOW_TO_API = { quickshop: 'quick_shop', freshgrocery: 'fresh_grocery', mi
  * "Cart page carousel" banners for this tab; with none, nothing is shown.
  */
 const CartBannerCarousel = ({ flow }) => {
-  const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const [banners, setBanners] = useState([]);
   const [index, setIndex] = useState(0);
   const paused = useRef(false);
@@ -34,13 +34,13 @@ const CartBannerCarousel = ({ flow }) => {
 
   if (!banners.length) return null;
   const go = (d) => setIndex((i) => (i + d + banners.length) % banners.length);
-  const open = (b) => { if (b.linkUrl) navigate(b.linkUrl); };
+  const open = (b) => openBanner(b.linkUrl);
 
   // The admin chose a shape for the cart banners: show them in that shape (no ratio = the original slim carousel below).
   if (groupRatio(banners)) {
     return (
       <div data-testid="cart-ratio-banners">
-        <PeekBannerCarousel banners={banners} accent="#3E5A44" onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }} />
+        <PeekBannerCarousel banners={banners} accent="#3E5A44" onOpen={openBanner} />
       </div>
     );
   }

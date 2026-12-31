@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useFlashScreens } from '../../../../shared/config/publicConfig';
 import { useFlashIntroStore } from '../../../../shared/config/flashIntroStore';
 import { getImageUrl } from '../../../../shared/utils/imageUtils';
 import { flashMaxHeight, flashRatio } from '../../../../shared/utils/flashShape';
+import useOpenBannerLink from '../../hooks/useOpenBannerLink';
 
 // Each section's home page, and the colour its heading is written in.
 const SECTIONS = {
@@ -20,7 +21,7 @@ const SECTIONS = {
  */
 const FlashBanner = () => {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const screens = useFlashScreens();
   const covering = useFlashIntroStore((s) => s.covering);
   const [brokenUrl, setBrokenUrl] = useState('');
@@ -32,10 +33,7 @@ const FlashBanner = () => {
   if (!imageUrl && !banner.heading) return null;
 
   const ratio = flashRatio(banner);
-  const open = () => {
-    if (/^https?:\/\//i.test(banner.linkUrl)) window.location.assign(banner.linkUrl);
-    else navigate(banner.linkUrl);
-  };
+  const open = () => openBanner(banner.linkUrl);
   const Frame = banner.linkUrl ? 'button' : 'div';
 
   return (

@@ -523,7 +523,8 @@ const AdminLayout = () => {
           </div>
         </header>
 
-        <main className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto min-w-0">
+        {/* On a phone the last button of a page must be able to scroll clear of the back/home buttons. */}
+        <main className="p-4 sm:p-6 lg:p-8 max-sm:pb-[max(16px,calc(64px-var(--safe-bottom)))] max-w-[1600px] mx-auto min-w-0">
           <Outlet />
         </main>
       </div>

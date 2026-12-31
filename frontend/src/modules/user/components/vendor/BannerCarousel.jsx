@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { groupRatio } from '../../../../shared/utils/bannerRatio';
 import PeekBannerCarousel from './landing/PeekBannerCarousel';
 import { tName } from '../../../../shared/utils/translateName';
+import useOpenBannerLink from '../../hooks/useOpenBannerLink';
 
 const FALLBACK_IMAGE = '/hero_banner.png';
 
@@ -17,7 +17,7 @@ const slideClasses = (idx, currentIndex, prevIndex, leftShift, rightShift) => {
 
 const BannerCarousel = ({ banners = [] }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState(-1);
   const [isHovered, setIsHovered] = useState(false);
@@ -89,7 +89,7 @@ const BannerCarousel = ({ banners = [] }) => {
         <PeekBannerCarousel
           banners={banners.map((b) => ({ ...b, imageUrl: b.imageUrl || b.image, linkUrl: b.linkUrl || b.link }))}
           accent="#3E5A44"
-          onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+          onOpen={openBanner}
         />
       </div>
     );

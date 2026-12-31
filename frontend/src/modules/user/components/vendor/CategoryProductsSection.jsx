@@ -38,6 +38,7 @@ import EarbudsDeal from '../../../../assets/products/product03.jpg';
 import JewelleryImg from '../../../../assets/products/product12.jpg';
 import ToysImg from '../../../../assets/products/product14.jpg';
 import { StickyTools, ChipRow, Chip } from '../common/SortFilterBar';
+import useOpenBannerLink from '../../hooks/useOpenBannerLink';
 
 // Category grid tile = the shared product card (same size/spacing as every other page).
 const ProductCard = React.memo(({ product, onProductClick, onAddToCart }) => (
@@ -100,7 +101,7 @@ const CategoryProductsSection = ({ selectedCategory, onResetToAll }) => {
   const allPaging = useRef({ catId: null, page: 1, hasMore: false, busy: false, gen: 0 });
   const subPaging = useRef({ catId: null, page: 1, hasMore: false, busy: false, gen: 0 });
   const navigate = useNavigate();
-  const openBannerLink = (link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); };
+  const openBannerLink = useOpenBannerLink();
 
   // Keep selectedSubcategory in sync when URL changes or category changes
   useEffect(() => {

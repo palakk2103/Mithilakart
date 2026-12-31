@@ -4,6 +4,7 @@ import PeekBannerCarousel from './PeekBannerCarousel';
 import useCategoryLanding from './useCategoryLanding';
 import { categorySectionPath } from '../../../utils/sectionLinks';
 import { getImageUrl, handleImageError } from '../../../../../shared/utils/imageUtils';
+import useOpenBannerLink from '../../../hooks/useOpenBannerLink';
 
 /**
  * Admin-configured landing blocks (banner slider + promo sections) for a main
@@ -13,6 +14,7 @@ import { getImageUrl, handleImageError } from '../../../../../shared/utils/image
  */
 const CategoryLandingBlocks = ({ categoryId, tab, part, renderProduct, onNavigate, accent = '#3E5A44' }) => {
   const landing = useCategoryLanding(categoryId, tab);
+  const openBanner = useOpenBannerLink();
   if (!landing || landing.enabled === false || !landing.blocks?.length) return null;
 
   const idx = landing.blocks.findIndex((b) => b.type === 'subcategories');
@@ -34,7 +36,7 @@ const CategoryLandingBlocks = ({ categoryId, tab, part, renderProduct, onNavigat
     <div className="space-y-5 mb-5" data-testid={`landing-blocks-${part}`}>
       {blocks.map((block) => {
         if (block.type === 'banner') {
-          return <PeekBannerCarousel key="banner" banners={block.banners} onOpen={go} accent={accent} />;
+          return <PeekBannerCarousel key="banner" banners={block.banners} onOpen={openBanner} accent={accent} />;
         }
         if (block.type !== 'section') return null;
         return (

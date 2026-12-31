@@ -31,6 +31,7 @@ import { ChipRow, Chip } from '../components/common/SortFilterBar';
 import SoldOutBadge from '../components/common/SoldOutBadge';
 import { isSoldOut } from '../utils/stock';
 import PageBanners from '../components/vendor/landing/PageBanners';
+import useOpenBannerLink from '../hooks/useOpenBannerLink';
 
 // Same "no image" tile the Categories screen uses, so both screens show identical icons.
 const FALLBACK_IMAGE = DEFAULT_PRODUCT_IMAGE;
@@ -153,6 +154,7 @@ const weightLabel = (w, t) => {
 const QuickShopSubcategory = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const location = useLocation();
   const theme = useTabTheme();
   const isMithilakFlow = theme.activeFlow === 'mithilak' || location.pathname.includes('/mithilak');
@@ -810,7 +812,7 @@ const QuickShopSubcategory = () => {
             className="mb-4"
             categoryId={bannerCategoryId}
             fallback={<PageBanners page="plp" className="mb-4" />}
-            onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+            onOpen={openBanner}
           />
           {!isMithilakFlow && <div className={`${promoBg} rounded-xl p-3 flex justify-between items-center mb-4 relative overflow-hidden`} data-testid="promo-label">
             <div className="z-10 flex flex-col">

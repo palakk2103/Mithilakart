@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { getTabTopBanners } from '../../../services/storefrontApi';
 import PeekBannerCarousel from './PeekBannerCarousel';
+import useOpenBannerLink from '../../../hooks/useOpenBannerLink';
 
 /**
  * Portrait (3:4) banner slider at the very top of the Quick Shop / Fresh & Groceries home - the same slider the
  * Mithilakart and Mithilak category pages use. Managed in Admin -> Banners (placement "Top banner"). No banners = nothing.
  */
 const TabTopBanners = ({ commerceFlow, accent = '#3E5A44' }) => {
-  const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const [state, setState] = useState({ flow: null, banners: [] });
 
   useEffect(() => {
@@ -28,7 +28,7 @@ const TabTopBanners = ({ commerceFlow, accent = '#3E5A44' }) => {
       <PeekBannerCarousel
         banners={banners}
         accent={accent}
-        onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+        onOpen={openBanner}
       />
     </div>
   );

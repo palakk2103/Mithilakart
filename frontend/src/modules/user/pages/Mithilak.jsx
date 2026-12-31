@@ -29,6 +29,7 @@ import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import ScrollRow from '../components/vendor/home/ScrollRow';
 import PeekBannerCarousel from '../components/vendor/landing/PeekBannerCarousel';
 import { useTranslation } from 'react-i18next';
+import useOpenBannerLink from '../hooks/useOpenBannerLink';
 
 const getDisplayName = (name) => {
   if (name === 'Mithila Festival & Cultural') return 'Festival & Cultural';
@@ -71,6 +72,7 @@ const MithilaBoughtCard = ({ deal, ...rest }) => <MithilaDealCard prod={deal} {.
 const Mithilak = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get('category');
   const [selectedCategory, setSelectedCategory] = useState(categoryParam || 'You Buy');
@@ -344,7 +346,7 @@ const Mithilak = () => {
                 <PeekBannerCarousel
                   banners={adminBanners}
                   accent="var(--ml-primary,#207C8A)"
-                  onOpen={(link) => { if (/^https?:\/\//i.test(link)) window.location.assign(link); else navigate(link); }}
+                  onOpen={openBanner}
                 />
               </div>
             ) : (

@@ -19,6 +19,7 @@ import PackagePromo from '../components/vendor/PackagePromo';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 import HeadingWithMedia from '../../../shared/components/HeadingWithMedia';
 import { categorySectionPath } from '../utils/sectionLinks';
+import useOpenBannerLink from '../hooks/useOpenBannerLink';
 
 const CategoryProductsSection = lazy(() => import('../components/vendor/CategoryProductsSection'));
 
@@ -125,6 +126,7 @@ const LandingSkeleton = () => (
 const CategoryLanding = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const openBanner = useOpenBannerLink();
   const location = useLocation();
   const { categoryId } = useParams();
   const isMithilakRoute = location.pathname.startsWith('/mithilak');
@@ -271,11 +273,7 @@ const CategoryLanding = () => {
     toastTimer.current = setTimeout(() => setToast(''), 2000);
   };
 
-  const go = (link) => {
-    if (!link) return;
-    if (/^https?:\/\//i.test(link)) window.location.assign(link);
-    else navigate(link);
-  };
+  const go = openBanner;
 
   const isChipActive = (chip) => {
     const target = resolveChipCategory(chip, categoryCards);
