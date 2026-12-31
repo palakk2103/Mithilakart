@@ -596,8 +596,8 @@ export const AlertsModal = ({
                   <button
                     type="button"
                     onClick={(e) => onToggleSubscribe(item, e.currentTarget)}
-                    disabled={sub && !isPrice}
-                    className={`px-3 h-9 rounded-lg text-[11.5px] font-bold ${sub ? (isPrice ? 'bg-slate-100 text-slate-700' : 'border bg-white cursor-default') : 'text-white'}`}
+                    aria-pressed={sub}
+                    className={`px-3 h-9 rounded-lg text-[11.5px] font-bold cursor-pointer ${sub ? (isPrice ? 'bg-slate-100 text-slate-700' : 'border bg-white') : 'text-white'}`}
                     style={!sub ? { background: accentHex } : isPrice ? undefined : { color: accentHex, borderColor: accentHex }}
                   >
                     {sub ? (isPrice ? 'Subscribed ✓' : stockText.alertOnText) : isPrice ? 'Notify Drop' : stockText.buttonText}

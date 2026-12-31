@@ -624,7 +624,7 @@ const AddProduct = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className={labelClass}>Stock *</label>
-                    <input type="number" {...register('stock', { required: 'Stock is required', min: 0 })} placeholder="0" className={inputClass} />
+                    <input type="number" {...register('stock', { min: 0 })} placeholder="0 = Sold Out" className={inputClass} />
                   </div>
                   <div>
                     <label className={labelClass}>Weight (kg)</label>

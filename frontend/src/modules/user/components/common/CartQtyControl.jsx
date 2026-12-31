@@ -12,7 +12,7 @@ import {
 } from '../../utils/cartUtils';
 import { useCartItemEntry } from '../../utils/cartSnapshotStore';
 import { isSoldOut } from '../../utils/stock';
-import { useStockAlertText } from '../../../../shared/config/publicConfig';
+import NotifyMeButton from './NotifyMeButton';
 
 const FLOW_TO_TAB = {
   mithilakart: 'mithilakart',
@@ -36,7 +36,6 @@ const CartQtyControl = ({
   commerceFlow = undefined,
 }) => {
   const { primaryHex, activeFlow } = useTabTheme();
-  const { soldOutText } = useStockAlertText();
   const { shopStatus } = usePublicConfig();
   const resolvedTab = product?.marketplaceTab || product?.product?.marketplaceTab || FLOW_TO_TAB[commerceFlow || product?.commerceFlow || activeFlow] || getMarketplaceTab();
   const closedStatus = shopStatus?.[resolvedTab];
@@ -63,15 +62,10 @@ const CartQtyControl = ({
     }
   }, [busy, item, qty, resolvedTab, isClosed, closedStatus]);
 
-  const soldOut = !qty && isSoldOut(product);
-  if (isClosed || disabled || soldOut) {
-    return (
-      <AddButton
-        disabled
-        label={isClosed ? 'Closed' : soldOut ? soldOutText : disabledLabel}
-        className={className}
-      />
-    );
+  // Asking to be told about stock is not an order, so it works when the shop is closed too.
+  if (!qty && isSoldOut(product)) return <NotifyMeButton product={product} className={className} />;
+  if (isClosed || disabled) {
+    return <AddButton disabled label={isClosed ? 'Closed' : disabledLabel} className={className} />;
   }
 
   if (!qty) {

@@ -11,6 +11,7 @@ import OfferBadge from './OfferBadge';
 import PriceTag from './PriceTag';
 import SoldOutBadge from './SoldOutBadge';
 import { isSoldOut } from '../../utils/stock';
+import NotifyMeButton from './NotifyMeButton';
 
 /**
  * THE product card. Home's "Today's Special Deals" card, extracted so every
@@ -263,8 +264,10 @@ const MithilaProductCard = React.memo(({
 
         {/* Add to cart */}
         <div className={`mt-2.5 flex items-center justify-center pt-1 ${frameUrl ? '' : `w-full border-t ${v.divider}`}`} style={frameUrl ? FRAME_ACTION_STYLE : undefined}>
-          {soldOut ? (
+          {soldOut && target.unavailable ? (
             <span className="block w-full text-center text-[12px] font-bold text-rose-600 bg-rose-50 rounded-lg h-8 leading-8">{soldOutText}</span>
+          ) : soldOut ? (
+            <NotifyMeButton product={target} />
           ) : action || (
             <CartQtyControl
               product={target}

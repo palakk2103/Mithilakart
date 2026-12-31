@@ -80,6 +80,9 @@ export const getStockRequests = () => customerApi.get('/users/me/stock-requests'
 export const addStockRequest = (productId) =>
   customerApi.post('/users/me/stock-requests', { productId });
 
+export const removeStockRequest = (productId) =>
+  customerApi.delete(`/users/me/stock-requests/${productId}`);
+
 
 export const markAllNotificationsRead = () => customerApi.patch('/notifications/read-all');
 

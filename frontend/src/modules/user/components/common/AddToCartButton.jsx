@@ -8,7 +8,7 @@ import { usePublicConfig } from '../../../../shared/config/publicConfig';
 import { addProductToCart, updateCartItemQuantity, removeCartItemById } from '../../utils/cartUtils';
 import { useCartItemEntry } from '../../utils/cartSnapshotStore';
 import { isSoldOut } from '../../utils/stock';
-import { useStockAlertText } from '../../../../shared/config/publicConfig';
+import NotifyMeButton from './NotifyMeButton';
 
 /**
  * Shared "ADD" button for product cards that only link to the product page.
@@ -73,7 +73,6 @@ const FLOW_TO_TAB = {
 const AddToCartButton = ({ product, variant = 'outline', className = '', commerceFlow, label, stepper = true }) => {
   const { t } = useTranslation();
   const { activeFlow, primaryBg, primaryText, primaryBorder, primaryHex } = useTabTheme();
-  const { soldOutText } = useStockAlertText();
   const { shopStatus } = usePublicConfig();
   const [busy, setBusy] = useState(false);
 
@@ -133,8 +132,9 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
     }
   }, [product, busy, isClosed, closedStatus, commerceFlow, t]);
 
-  const soldOut = !qty && isSoldOut(product);
-  const text = isClosed ? 'Closed' : soldOut ? soldOutText : (label || t('auto.add', { defaultValue: 'ADD' }));
+  // Sold out: the same "Notify Me" as on the product page, also while the shop is closed.
+  if (!qty && isSoldOut(product)) return <NotifyMeButton product={product} size={variant === 'outline' ? 'card' : variant} className={className} />;
+  const text = isClosed ? 'Closed' : (label || t('auto.add', { defaultValue: 'ADD' }));
 
   if (stepper && qty > 0 && !isClosed && variant !== 'icon') {
     return (
@@ -159,7 +159,7 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
       <button
         type="button"
         onClick={handleAdd}
-        disabled={busy || isClosed || soldOut}
+        disabled={busy || isClosed}
         aria-label={text}
         className={`w-7 h-7 rounded-full flex items-center justify-center text-white ${primaryBg} shadow-sm active:scale-90 transition-transform disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0 ${className}`}
       >
@@ -173,7 +173,7 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
       <button
         type="button"
         onClick={handleAdd}
-        disabled={busy || isClosed || soldOut}
+        disabled={busy || isClosed}
         className={`w-full py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wide text-white ${primaryBg} active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
       >
         {text}
@@ -181,7 +181,7 @@ const AddToCartButton = ({ product, variant = 'outline', className = '', commerc
     );
   }
 
-  return <AddButton onClick={handleAdd} disabled={isClosed || soldOut} loading={busy} label={isClosed ? 'Closed' : soldOut ? soldOutText : label} className={className} />;
+  return <AddButton onClick={handleAdd} disabled={isClosed} loading={busy} label={isClosed ? 'Closed' : label} className={className} />;
 };
 
 export default React.memo(AddToCartButton);

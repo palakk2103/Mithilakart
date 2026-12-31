@@ -9,6 +9,7 @@ import { isAuthenticated } from '../../../../shared/api/tokenStorage';
 import { handleImageError } from '../../../../shared/utils/imageUtils';
 import PageBanners from '../../components/vendor/landing/PageBanners';
 import { useStockAlertText } from '../../../../shared/config/publicConfig';
+import NotifyMeButton from '../../components/common/NotifyMeButton';
 
 /** Customer's previously purchased products (existing /users/me/you-buy/already-bought API). */
 const BuyAgain = () => {
@@ -72,14 +73,20 @@ const BuyAgain = () => {
                   <p className="mt-2 text-[12.5px] font-bold text-[#3F2A20] line-clamp-2">{it.variantName ? `${it.title} (${it.variantName})` : it.title}</p>
                   <p className="text-[13px] font-black text-[#3F2A20]">₹{it.price}</p>
                 </button>
-                <button
-                  type="button"
-                  disabled={!it.inStock}
-                  onClick={() => buyAgain(it)}
-                  className="mt-2 min-h-[40px] rounded-lg bg-[color:var(--mk-primary,#65B842)] text-white text-[12.5px] font-black disabled:opacity-50"
-                >
-                  {it.inStock ? t('common.buyAgain', { defaultValue: 'Buy Again' }) : soldOutText}
-                </button>
+                {it.inStock ? (
+                  <button
+                    type="button"
+                    onClick={() => buyAgain(it)}
+                    className="mt-2 min-h-[40px] rounded-lg bg-[color:var(--mk-primary,#65B842)] text-white text-[12.5px] font-black"
+                  >
+                    {t('common.buyAgain', { defaultValue: 'Buy Again' })}
+                  </button>
+                ) : (
+                  <>
+                    <span className="mt-2 text-[11px] font-black uppercase tracking-wider text-rose-600">{soldOutText}</span>
+                    <NotifyMeButton product={{ productId: it.productId }} size="page" className="mt-1 min-h-[40px] text-[12.5px]" />
+                  </>
+                )}
               </div>
             ))}
           </div>

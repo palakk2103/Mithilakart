@@ -1071,7 +1071,8 @@ const QuickShopSubcategory = () => {
                               <div className="mt-auto pt-1.5 flex flex-col items-end gap-1.5 border-t border-gray-50">
                                 <div className="w-full min-w-0"><PriceTag price={product.price} mrp={product.oldPrice} size="xs" plainClass="font-bold text-gray-950" /></div>
 
-                                <div className="w-[74px] md:w-[84px] flex-shrink-0">
+                                {/* "Notify Me" needs the card's whole width; it sits on its own row here. */}
+                                <div className={`flex-shrink-0 ${isSoldOut(product) ? 'w-full' : 'w-[74px] md:w-[84px]'}`}>
                                   <CartQtyControl
                                     product={{ ...product, productId: product.id, marketplaceTab }}
                                     disabled={isClosed}

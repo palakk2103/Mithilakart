@@ -143,7 +143,7 @@ const AddProduct = () => {
     const mrp = Number(form.mrp || form.price);
     if (!(price > 0)) return 'Enter a selling price';
     if (mrp < price) return 'MRP cannot be lower than the selling price';
-    if (form.stock === '' || Number(form.stock) < 0) return 'Enter the stock quantity';
+    if (Number(form.stock) < 0) return 'Stock cannot be negative';
     if (!images.length) return 'Add at least one product image';
     return null;
   };
@@ -361,8 +361,8 @@ const AddProduct = () => {
               <input id="ap-mrp" type="number" min="0" className={input} value={form.mrp} onChange={(e) => set({ mrp: e.target.value })} placeholder="Same as price" />
             </div>
             <div>
-              <label className={labelCls} htmlFor="ap-stock">Stock *</label>
-              <input id="ap-stock" type="number" min="0" className={input} value={form.stock} onChange={(e) => set({ stock: e.target.value })} />
+              <label className={labelCls} htmlFor="ap-stock">Stock</label>
+              <input id="ap-stock" type="number" min="0" placeholder="0 = Sold Out" className={input} value={form.stock} onChange={(e) => set({ stock: e.target.value })} />
             </div>
           </section>
 

@@ -1207,9 +1207,9 @@ const Cart = () => {
         onToggleSubscribe={async (item, button) => {
           const pid = String(item.productId || item.id);
           if (activeModal !== 'price_drop') {
+            setAlertSpot(null);
             try {
-              await stockRequests.request(pid);
-              setAlertSpot(popupSpot(button));
+              if (await stockRequests.toggle(pid)) setAlertSpot(popupSpot(button));
             } catch (err) {
               toast.error(err?.message || 'Could not save your request');
             }

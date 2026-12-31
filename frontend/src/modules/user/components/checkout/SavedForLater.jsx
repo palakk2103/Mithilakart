@@ -34,7 +34,8 @@ export const StockBadge = ({ item, big = false }) => {
 const SavedDetails = ({ item }) => (
   <div className="mt-1 flex flex-col items-start gap-1">
     <span data-testid="saved-qty" className="text-[10px] md:text-[11px] font-semibold text-slate-500">Qty: {item.quantity || 1}</span>
-    {stockOf(item).ok ? null : <StockBadge item={item} />}
+    {/* A sold-out card already says so on its picture. */}
+    {item.unavailable ? <StockBadge item={item} /> : null}
   </div>
 );
 
@@ -43,7 +44,8 @@ export const SavedCard = ({ item, onOpen, onMove, accentHex, className }) => {
   const blocked = item.unavailable || Number(item.stock) <= 0;
   return (
     <RailCard
-      item={{ ...item, stock: undefined }}
+      // Sold out: the card shows its badge and "Notify Me" in place of the move button.
+      item={{ ...item, stock: !item.unavailable && Number(item.stock) <= 0 ? 0 : undefined }}
       onOpen={onOpen}
       frameTab={item.marketplaceTab}
       detailExtra={<SavedDetails item={item} />}

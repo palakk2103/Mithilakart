@@ -5,6 +5,8 @@ const { MockEmailProvider } = require('../../core/providers/MockNotificationProv
 const { eventBus } = require('../../events/EventBus');
 const { logger } = require('../../utils/logger');
 
+const STOCK_PUSH_GAP_MS = 10 * 60 * 1000;
+
 class NotificationService extends BaseService {
   constructor({
     userNotificationRepository,
@@ -294,18 +296,32 @@ class NotificationService extends BaseService {
       type: 'inventory',
       metadata: { kind: 'stock_request', productId: String(productId) },
     });
-    await this._sendPushToPortal({
-      userId: sellerId,
-      portal: 'seller',
-      title: heading,
-      body: message,
-      data: { type: 'stock_request', productId: String(productId) },
-    });
+    // A customer can switch the alert off and on again; that must not buzz the seller's phone each time.
+    if (this._mayPushStockRequest(sellerId, productId)) {
+      await this._sendPushToPortal({
+        userId: sellerId,
+        portal: 'seller',
+        title: heading,
+        body: message,
+        data: { type: 'stock_request', productId: String(productId) },
+      });
+    }
     return { delivered: true };
+  }
+
+  /** At most one "customers are waiting" push per product every ten minutes. */
+  _mayPushStockRequest(sellerId, productId) {
+    const key = `${sellerId}:${productId}`;
+    const now = Date.now();
+    this.stockPushedAt = this.stockPushedAt || new Map();
+    if (now - (this.stockPushedAt.get(key) || 0) < STOCK_PUSH_GAP_MS) return false;
+    this.stockPushedAt.set(key, now);
+    return true;
   }
 
   /** Stock is back: the next sold-out spell starts a fresh seller notification. */
   async closeSellerStockRequest({ sellerId, productId }) {
+    this.stockPushedAt?.delete(`${sellerId}:${productId}`);
     const open = await this.sellerNotificationRepository?.findOne({
       sellerId,
       'metadata.kind': 'stock_request',
