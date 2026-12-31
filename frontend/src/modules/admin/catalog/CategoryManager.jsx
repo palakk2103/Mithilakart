@@ -1,6 +1,6 @@
 import SearchInput from '../../../shared/components/SearchInput';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { categoriesApi } from '../services/api';
 import { extractList, mapCategory } from '../utils/mappers';
 import Modal from '../components/ui/Modal';
@@ -54,7 +54,15 @@ const CategoryManager = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const [searchQuery, setSearchQuery] = useState(() => params.get('search') || '');
+  // A category picked in the top search bar while this page is already open.
+  const [seenVisit, setSeenVisit] = useState(location.key);
+  if (location.key !== seenVisit) {
+    setSeenVisit(location.key);
+    if (params.get('search') !== null) setSearchQuery(params.get('search'));
+  }
   const [tabFilter, setTabFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);

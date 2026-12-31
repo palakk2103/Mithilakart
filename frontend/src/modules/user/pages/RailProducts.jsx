@@ -122,7 +122,7 @@ const RailProductsPage = () => {
         ) : (
           <div className="flex flex-col items-center text-center py-20 text-slate-500">
             <PackageOpen size={44} />
-            <p className="mt-3 text-[15px] font-bold text-slate-700">Nothing here yet</p>
+            <p className="mt-3 text-[15px] font-bold text-slate-700">{data?.closedMessage || 'Nothing here yet'}</p>
           </div>
         ))}
       </main>

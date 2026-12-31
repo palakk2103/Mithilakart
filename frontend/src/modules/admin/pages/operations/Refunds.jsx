@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { exportVisibleTable } from '../../utils/exportTable';
 import { refundsApi } from '../../services/api';
 import { extractList, mapRefund } from '../../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../utils/listSearch';
 import { toast } from 'react-hot-toast';
 import { 
   RotateCcw, Search, Filter, MoreVertical, 
@@ -29,7 +30,7 @@ const Refunds = () => {
 
   const fetchRefunds = async () => {
     setFetchLoading(true);
-    const { data, error: apiError } = await refundsApi.getAll();
+    const { data, error: apiError } = await fetchAllPages(refundsApi.getAll);
     if (apiError) {
       setError(apiError);
       setRefundsList([]);
@@ -49,10 +50,7 @@ const Refunds = () => {
 
   const filteredRefunds = refundsList.filter(ref => {
     const matchesTab = activeTab === 'All' || ref.status === activeTab;
-    const matchesSearch = ref.id.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          ref.orderId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          ref.user.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTab && matchesSearch;
+    return matchesTab && matchesSearch(searchQuery, ref.id, ref.orderId, ref.user);
   });
 
   const totalPages = Math.ceil(filteredRefunds.length / itemsPerPage);

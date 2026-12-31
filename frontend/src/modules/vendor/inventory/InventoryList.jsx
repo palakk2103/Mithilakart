@@ -5,17 +5,20 @@ import {
   TrendingUp, Layers, AlertTriangle, X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import SearchInput from '../../../shared/components/SearchInput';
 import { productsApi, categoriesApi } from '../../admin/services/api';
 import { extractList, mapProduct } from '../../admin/utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../admin/utils/listSearch';
 import { getImageUrl, handleImageError } from '../../../shared/utils/imageUtils';
 import Pagination from '../../admin/components/ui/Pagination';
 
 const InventoryList = () => {
   const [myProducts, setMyProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const [searchQuery, setSearchQuery] = useState(() => params.get('search') || '');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('Default');
@@ -27,18 +30,32 @@ const InventoryList = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(15);
   const navigate = useNavigate();
+  // A product picked in the top search bar while this page is already open.
+  const [seenVisit, setSeenVisit] = useState(location.key);
+  if (location.key !== seenVisit) {
+    setSeenVisit(location.key);
+    if (params.get('search') !== null) {
+      setSearchQuery(params.get('search'));
+      setPage(1);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setLoading(true);
       const [prodRes, catRes] = await Promise.all([
-        productsApi.getAll({ limit: 100 }),
+        fetchAllPages(productsApi.getAll),
         categoriesApi.getAll().catch(() => ({ data: [], error: null }))
       ]);
       if (cancelled) return;
       if (!prodRes.error) {
-        setMyProducts(extractList(prodRes.data).map(mapProduct));
+        // The product list carries category ids; the screen shows and searches the names.
+        const names = new Map(extractList(catRes?.data).map((c) => [String(c._id || c.id), c.name || c.title]));
+        setMyProducts(extractList(prodRes.data).map((p) => {
+          const product = mapProduct(p);
+          return { ...product, category: names.get(String(p.categoryId)) || product.category };
+        }));
       } else {
         setMyProducts([]);
       }
@@ -52,17 +69,14 @@ const InventoryList = () => {
 
   const filteredProducts = useMemo(() => {
     let list = myProducts.filter(p => {
-      const pName = (p.name || '').toLowerCase();
-      const pCat = (p.category || '').toLowerCase();
-      const query = searchQuery.toLowerCase();
-      const matchesSearch = pName.includes(query) || pCat.includes(query);
+      const found = matchesSearch(searchQuery, p.name, p.category);
       const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
       const matchesStatus = statusFilter === 'All' || 
                            (statusFilter === 'Approved' && p.status === 'Approved') ||
                            (statusFilter === 'Low Stock' && p.stock < 10 && p.stock > 0) ||
                            (statusFilter === 'Out of Stock' && p.stock === 0) ||
                            (statusFilter === 'Pending' && p.status === 'Pending');
-      return matchesSearch && matchesCategory && matchesStatus;
+      return found && matchesCategory && matchesStatus;
     });
 
     if (sortBy === 'Price: Low to High') {
@@ -142,7 +156,7 @@ const InventoryList = () => {
               type="text" 
               placeholder="Search inventory by product or category..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             />
           </div>
           <div className="relative">

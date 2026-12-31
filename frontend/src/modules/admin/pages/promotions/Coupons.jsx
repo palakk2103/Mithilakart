@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { couponsApi } from '../../services/api';
 import { extractList, formatDate, titleCaseStatus } from '../../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../utils/listSearch';
 
 const mapAdminCoupon = (coupon = {}) => {
   const now = Date.now();
@@ -60,7 +61,7 @@ const Coupons = () => {
 
   const loadCoupons = async () => {
     setLoading(true);
-    const { data, error } = await couponsApi.getAll({ limit: 50 });
+    const { data, error } = await fetchAllPages(couponsApi.getAll);
     if (!error) {
       setCoupons(extractList(data).map(mapAdminCoupon));
     } else {
@@ -244,7 +245,7 @@ const Coupons = () => {
                     <p className="text-xs text-slate-400 mt-2">Create a coupon to start offering discounts.</p>
                   </td>
                 </tr>
-              ) : coupons.filter((coupon) => (!searchQuery || coupon.code.toLowerCase().includes(searchQuery.toLowerCase())) && (statusFilter === 'All' || coupon.status === statusFilter)).map((coupon) => (
+              ) : coupons.filter((coupon) => matchesSearch(searchQuery, coupon.code) && (statusFilter === 'All' || coupon.status === statusFilter)).map((coupon) => (
                 <tr key={coupon.id} className="group hover:bg-slate-50/50 transition-colors">
                   <td className="px-6 py-5">
                     <div className="flex items-center gap-3">

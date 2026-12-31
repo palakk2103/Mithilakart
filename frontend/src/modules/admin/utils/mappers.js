@@ -96,7 +96,7 @@ export const mapOrder = (o = {}, customer = {}) => ({
   id: o.orderNumber || o.id || o._id || '',
   // Database id: the order detail screen and its API take this, not the order number.
   mongoId: String(o._id || o.id || ''),
-  customer: customer.name || o.customerName || o.user?.name || o.userId?.name || o.shippingAddress?.name || 'Customer',
+  customer: customer.name || o.customerName || o.user?.name || o.userId?.name || o.shippingAddress?.name || o.address?.name || 'Customer',
   email: customer.email || o.customerEmail || o.user?.email || '—',
   total: o.total ?? 0,
   status: titleCaseStatus(o.status),

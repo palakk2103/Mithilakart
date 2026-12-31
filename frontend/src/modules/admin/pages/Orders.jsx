@@ -5,6 +5,7 @@ import { exportVisibleTable } from '../utils/exportTable';
 import Pagination from '../components/ui/Pagination';
 import { ordersApi } from '../services/api';
 import { extractList, mapOrder } from '../utils/mappers';
+import { matchesSearch } from '../utils/listSearch';
 import { 
   Search, Filter, ChevronRight, Eye, 
   Package, Truck, CheckCircle2, Clock, 
@@ -83,9 +84,7 @@ const Orders = () => {
       const sla = getDispatchSlaInfo(order);
       matchesTab = sla.isPending && (sla.dispatchState === 'delayed' || sla.dispatchState === 'escalated');
     }
-    const matchesSearch = String(order.id || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         String(order.customer || '').toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTab && matchesSearch;
+    return matchesTab && matchesSearch(searchQuery, order.id, order.customer);
   });
 
   return (
@@ -149,7 +148,7 @@ const Orders = () => {
               type="text" 
               placeholder="Search orders by order ID or customer name..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             />
           </div>
         </div>

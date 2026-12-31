@@ -28,7 +28,10 @@ const Check = ({ checked, onChange, children }) => (
   </label>
 );
 
-/** One rail row: on/off, title, order arrows, and (for manual / budget) its extra field. */
+// Rails that are time-bound unless the admin says otherwise (same default as the server).
+const DEFAULT_HOURS = { late_evening: { showFrom: '21:00', showTo: '04:00' } };
+
+/** One rail row: on/off, title, order arrows, show hours, and (for manual / budget) its extra field. */
 const RailRow = ({ rail, index, count, onChange, onMove, nested = false }) => (
   <div className={`bg-slate-50 border border-slate-100 rounded-xl px-3.5 py-3 space-y-2 ${nested ? 'ml-6' : ''}`}>
     <div className="flex flex-wrap items-center gap-3">
@@ -42,6 +45,24 @@ const RailRow = ({ rail, index, count, onChange, onMove, nested = false }) => (
         <button type="button" aria-label="Move down" disabled={index === count - 1} onClick={() => onMove(1)} className="p-2 rounded-lg bg-white border border-slate-200 disabled:opacity-30"><ArrowDown size={14} /></button>
       </div>
     </div>
+    {!nested && (
+      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+        <span>Show only from</span>
+        {['showFrom', 'showTo'].map((key, k) => (
+          <React.Fragment key={key}>
+            {k === 1 && <span>to</span>}
+            <input
+              type="time"
+              aria-label={`${rail.title} ${k ? 'show until' : 'show from'}`}
+              value={rail[key] ?? DEFAULT_HOURS[rail.key]?.[key] ?? ''}
+              onChange={(e) => onChange({ [key]: e.target.value })}
+              className="bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-sm font-bold"
+            />
+          </React.Fragment>
+        ))}
+        <span className="font-medium text-slate-400">India time — leave both empty for all day</span>
+      </div>
+    )}
     {rail.source === 'budget' && (
       <label className="flex items-center gap-2 text-xs font-bold text-slate-600">Show products up to ₹
         <input type="number" min="0" value={rail.maxPrice ?? 99} onChange={(e) => onChange({ maxPrice: Number(e.target.value) || 0 })} className="w-24 bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-sm font-bold" />

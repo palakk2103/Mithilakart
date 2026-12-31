@@ -5,6 +5,9 @@ const { parsePagination, buildPaginationMeta } = require('../../utils/pagination
 const { RETURN_STATUS } = require('../../constants/pricing');
 const { REFUND_METHOD, REFUND_STATUS } = require('../../constants/wallet');
 const { WALLET_TX_REFERENCE } = require('../../constants/wallet');
+const { withLookups } = require('../../utils/adminSearch');
+const Order = require('../../models/Order');
+const User = require('../../models/User');
 
 class RefundService extends BaseService {
   constructor({
@@ -119,7 +122,12 @@ class RefundService extends BaseService {
       this.refundRepository.count(filter),
     ]);
 
-    return { items, meta: buildPaginationMeta(pagination.page, pagination.limit, total) };
+    // The admin list shows, and is searched by, the order number and the customer's name.
+    const rows = await withLookups(items, [
+      { key: 'orderId', model: Order, field: 'orderNumber', as: 'orderNumber' },
+      { key: 'userId', model: User, field: 'name', as: 'userName' },
+    ]);
+    return { items: rows, meta: buildPaginationMeta(pagination.page, pagination.limit, total) };
   }
 
   async getById(id) {

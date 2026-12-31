@@ -476,9 +476,14 @@ const ProductDetail = () => {
     }
     try {
       await addProductToCart(product, quantity, theme.activeFlow);
-      setToastMessage(`Added ${quantity} item(s) to cart`);
-      setShowToast(true);
-      setTimeout(() => setShowToast(false), 2000);
+      // The floating View Cart bar is the confirmation. It counts only the current section's cart,
+      // so a product from another section still needs a message.
+      const barTab = isFreshGroceryFlow ? 'groceries_fresh' : isQuickShopFlow ? 'quick_shop' : isMithilakFlow ? 'mithilak' : 'mithilakart';
+      if (effTab !== barTab) {
+        setToastMessage(`Added ${quantity} item(s) to cart`);
+        setShowToast(true);
+        setTimeout(() => setShowToast(false), 2000);
+      }
     } catch (err) {
       if (err?.code === 'LOGIN_REQUIRED') return;
       setToastMessage(err?.message || t('auto.couldNotAddToCart'));
@@ -2064,16 +2069,10 @@ const ProductDetail = () => {
         </div>
       )}
 
-      {/* Toast Notification with View Cart Action */}
+      {/* Short messages (wishlist, share, errors). The floating bar is the only "View Cart". */}
       {showToast && (
-        <div className="fixed bottom-[calc(80px+var(--safe-bottom))] left-1/2 -translate-x-1/2 z-[2000] bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-full text-[13px] font-bold shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300 flex items-center gap-3 border border-white/10">
+        <div data-testid="pdp-toast" className="fixed bottom-[calc(80px+var(--safe-bottom))] left-1/2 -translate-x-1/2 z-[2000] bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-full text-[13px] font-bold shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300 flex items-center gap-3 border border-white/10">
           <span>{toastMessage}</span>
-          <button 
-            onClick={() => navigate('/cart')}
-            className="bg-[#E25822] text-white text-[11px] font-black px-3 py-1 rounded-full active:scale-95 transition-transform cursor-pointer shadow-xs hover:bg-[#d04a16]"
-          >
-            {t('auto.viewCart')}
-          </button>
         </div>
       )}
       </div>

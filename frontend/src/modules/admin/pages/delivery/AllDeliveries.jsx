@@ -3,6 +3,7 @@ import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect, useCallback } from 'react';
 import { deliveryApi } from '../../services/api';
 import { extractList, mapDeliveryPartner } from '../../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../utils/listSearch';
 import { 
   Truck, User, Star, MapPin, 
   Phone, Mail, CheckCircle2, XCircle,
@@ -50,7 +51,7 @@ const DeliveryPartners = () => {
 
   const fetchPartners = useCallback(async () => {
     setLoading(true);
-    const { data, error: apiError } = await deliveryApi.getAll();
+    const { data, error: apiError } = await fetchAllPages(deliveryApi.getAll);
     if (apiError) {
       setError(apiError);
       setPartners([]);
@@ -95,11 +96,8 @@ const DeliveryPartners = () => {
   };
 
   const statuses = ['All', ...new Set(partners.map((p) => p.status))];
-  const filteredPartners = partners.filter((partner) => (statusFilter === 'All' || partner.status === statusFilter) && (
-    partner.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    partner.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    partner.zone.toLowerCase().includes(searchQuery.toLowerCase())
-  ));
+  const filteredPartners = partners.filter((partner) => (statusFilter === 'All' || partner.status === statusFilter)
+    && matchesSearch(searchQuery, partner.name, partner.phone, partner.zone));
 
   const pagedPartners = filteredPartners.slice((page - 1) * pageSize, page * pageSize);
 

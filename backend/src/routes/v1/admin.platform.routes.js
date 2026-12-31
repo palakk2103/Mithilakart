@@ -68,6 +68,11 @@ function createAdminPlatformRoutes(services, middleware) {
   const authAdmin = middleware.authenticateAdmin();
   const h = createAdminHandlers(services);
 
+  // The search box at the top of every admin page; the service keeps to what the admin may see.
+  router.get('/search', authAdmin, asyncHandler(async (req, res) => (
+    ApiResponse.success(res, await services.search.search(req.query.q, req.user.permissions))
+  )));
+
   router.get('/dashboard/stats', authAdmin, requirePermission('dashboard.view'), h.dashboardStats);
   router.get('/dashboard/revenue', authAdmin, requirePermission('dashboard.view'), h.dashboardRevenue);
   router.get('/dashboard/recent-orders', authAdmin, requirePermission('dashboard.view'), h.dashboardRecentOrders);

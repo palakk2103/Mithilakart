@@ -3,6 +3,8 @@ const { AppError } = require('../../utils/AppError');
 const { parsePagination, buildPaginationMeta } = require('../../utils/pagination');
 const { ORDER_STATUS } = require('../../constants/commerce');
 const { MAX_REVIEWS_PER_DAY, REVIEW_STATUS } = require('../../constants/engagement');
+const { withLookups } = require('../../utils/adminSearch');
+const User = require('../../models/User');
 
 class ReviewService extends BaseService {
   constructor({
@@ -160,8 +162,9 @@ class ReviewService extends BaseService {
         productName: product?.title || product?.name || 'Product',
       };
     });
+    const named = await withLookups(enriched, [{ key: 'userId', model: User, field: 'name', as: 'userName' }]);
 
-    return { items: enriched, meta: buildPaginationMeta(pagination.page, pagination.limit, total) };
+    return { items: named, meta: buildPaginationMeta(pagination.page, pagination.limit, total) };
   }
 
   async moderateReview(reviewId, action, adminId, note = null) {

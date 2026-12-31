@@ -2,6 +2,8 @@ const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
 const { parsePagination, buildPaginationMeta } = require('../../utils/pagination');
 const { SUPPORT_TICKET_STATUS } = require('../../constants/admin');
+const { withLookups } = require('../../utils/adminSearch');
+const User = require('../../models/User');
 
 class AdminSupportService extends BaseService {
   constructor({ supportTicketRepository }) {
@@ -19,7 +21,8 @@ class AdminSupportService extends BaseService {
       this.supportTicketRepository.count(filter),
     ]);
 
-    return { items, meta: buildPaginationMeta(pagination.page, pagination.limit, total) };
+    const rows = await withLookups(items, [{ key: 'userId', model: User, field: 'name', as: 'userName' }]);
+    return { items: rows, meta: buildPaginationMeta(pagination.page, pagination.limit, total) };
   }
 
   async getById(id) {

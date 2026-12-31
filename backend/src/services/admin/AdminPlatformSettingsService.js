@@ -406,6 +406,7 @@ class AdminPlatformSettingsService extends BaseService {
   /** CART-1 rails: titles, order, on/off, sources and hand-picked products. */
   _validateCartRails(c) {
     const { CART_RAIL_SOURCES } = require('../../constants/checkoutContent');
+    const { railWindow, toMinutes } = require('../cart/railHours');
     const text = (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 60 && !/[<>]/.test(v);
     const rail = (r, where) => {
       if (!r || typeof r !== 'object') throw AppError.validation(`${where} must be an object`);
@@ -418,6 +419,9 @@ class AdminPlatformSettingsService extends BaseService {
         throw AppError.validation(`${where}.productIds must be up to 50 product ids`);
       }
       if (r.maxPrice !== undefined && (typeof r.maxPrice !== 'number' || r.maxPrice < 0 || r.maxPrice > 100000)) throw AppError.validation(`${where}.maxPrice must be a number`);
+      if ([r.showFrom, r.showTo].some((v) => v != null && v !== '' && toMinutes(v) == null)) throw AppError.validation(`${where}: show time must be HH:MM`);
+      const hours = railWindow(r);
+      if (Boolean(hours.from) !== Boolean(hours.to)) throw AppError.validation(`${r.title}: set both show times, or clear both to show all day`);
     };
     if (!c || typeof c !== 'object' || !Array.isArray(c.rails) || c.rails.length > 20) throw AppError.validation('cartRails.rails must be a list of at most 20 rails');
     if (c.itemsPerRail !== undefined && (!Number.isInteger(c.itemsPerRail) || c.itemsPerRail < 3 || c.itemsPerRail > 20)) throw AppError.validation('cartRails.itemsPerRail must be 3-20');

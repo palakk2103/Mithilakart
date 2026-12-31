@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sellersApi } from '../services/api';
 import { extractList, mapVendor } from '../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../utils/listSearch';
 import { 
   Filter, MoreVertical, ExternalLink, 
   UserCheck, UserX, Ban, MessageSquare, CheckCircle2,
@@ -33,7 +34,7 @@ const VendorList = () => {
 
   const fetchVendors = useCallback(async () => {
     setLoading(true);
-    const { data, error: apiError } = await sellersApi.getAll();
+    const { data, error: apiError } = await fetchAllPages(sellersApi.getAll);
     if (apiError) {
       setError(apiError);
       setAllVendors([]);
@@ -50,9 +51,7 @@ const VendorList = () => {
 
   const filteredVendors = allVendors.filter(v => 
     (filterStatus === 'All' || v.status === filterStatus) &&
-    (v.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-     v.owner.toLowerCase().includes(searchQuery.toLowerCase()) ||
-     v.email.toLowerCase().includes(searchQuery.toLowerCase()))
+    matchesSearch(searchQuery, v.name, v.owner, v.email)
   );
 
   const pagedVendors = filteredVendors.slice((page - 1) * pageSize, page * pageSize);

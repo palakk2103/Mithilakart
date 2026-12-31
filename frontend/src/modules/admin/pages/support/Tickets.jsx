@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { supportApi } from '../../services/api';
 import { extractList, mapTicket } from '../../utils/mappers';
+import { fetchAllPages } from '../../utils/listSearch';
 import { CheckCircle2, Clock, MessageSquare, Send, Inbox, Loader2, ArrowLeft } from 'lucide-react';
 
 const TABS = [
@@ -40,7 +41,7 @@ const Tickets = () => {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error: apiError } = await supportApi.getAll({ limit: 100 });
+    const { data, error: apiError } = await fetchAllPages(supportApi.getAll);
     if (apiError) { setError(apiError); setTickets([]); } else { setError(null); setTickets(extractList(data).map(mapTicket)); }
     setLoading(false);
   }, []);

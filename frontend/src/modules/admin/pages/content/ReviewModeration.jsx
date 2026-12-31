@@ -2,6 +2,7 @@ import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { contentApi } from '../../services/api';
 import { extractList, mapAdminReview } from '../../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../utils/listSearch';
 import { Star, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -22,7 +23,7 @@ const ReviewModeration = () => {
   const fetchReviews = useCallback(async () => {
     setLoading(true);
     const params = activeTab !== 'all' ? { status: activeTab } : {};
-    const { data, error } = await contentApi.getReviews(params);
+    const { data, error } = await fetchAllPages(contentApi.getReviews, params);
     if (error) {
       toast.error(error);
       setReviews([]);
@@ -37,11 +38,7 @@ const ReviewModeration = () => {
   }, [fetchReviews]);
 
   const filtered = useMemo(() => {
-    if (!searchQuery) return reviews;
-    const q = searchQuery.toLowerCase();
-    return reviews.filter(
-      (r) => r.product.toLowerCase().includes(q) || r.user.toLowerCase().includes(q) || r.comment.toLowerCase().includes(q)
-    );
+    return reviews.filter((r) => matchesSearch(searchQuery, r.product, r.user, r.comment));
   }, [reviews, searchQuery]);
 
   const handleModerate = async (id, action) => {

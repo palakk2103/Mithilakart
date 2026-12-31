@@ -10,6 +10,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { payoutsApi } from '../services/api';
 import { extractList, formatCurrency, titleCaseStatus } from '../utils/mappers';
+import { fetchAllPages } from '../utils/listSearch';
 
 const StatusBadge = ({ status }) => {
   const styles = {
@@ -38,7 +39,7 @@ const Payouts = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data, error } = await payoutsApi.getAll({ limit: 100 });
+      const { data, error } = await fetchAllPages(payoutsApi.getAll);
       if (cancelled) return;
       if (!error && data) {
         const rows = extractList(data).map((row, index) => ({

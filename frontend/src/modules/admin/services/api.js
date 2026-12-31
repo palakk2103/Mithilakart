@@ -52,6 +52,11 @@ export const dashboardApi = {
   getRecentActivities: () => asyncHandler(() => api.get('/dashboard/activities')),
 };
 
+// The search box at the top of every admin page.
+export const searchApi = {
+  global: (q) => asyncHandler(() => api.get('/search', { params: { q } })),
+};
+
 // Users
 export const usersApi = {
   getAll: (params) => asyncHandler(() => api.get('/users', { params })),

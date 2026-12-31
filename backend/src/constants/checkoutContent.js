@@ -39,7 +39,8 @@ const DEFAULT_CART_RAILS = {
       ],
     },
     { key: 'highly_ordered', title: 'Highly Ordered Products', enabled: true, source: 'highly_ordered' },
-    { key: 'late_evening', title: 'Late Evening Products', enabled: true, source: 'manual', productIds: [], fallbackSource: 'new_arrivals' },
+    // showFrom/showTo: the rail appears only between these India times (9 PM to 4 AM).
+    { key: 'late_evening', title: 'Late Evening Products', enabled: true, source: 'manual', productIds: [], fallbackSource: 'new_arrivals', showFrom: '21:00', showTo: '04:00' },
     { key: 'wishlist', title: 'My Wishlist', enabled: true, source: 'wishlist' },
     { key: 'quick_grabs', title: 'Quick Grabs', enabled: true, source: 'budget', maxPrice: 99 },
     { key: 'missed', title: 'You Might Have Missed', enabled: true, source: 'missed' },

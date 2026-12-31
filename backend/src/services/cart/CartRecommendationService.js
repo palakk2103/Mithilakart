@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { BaseService } = require('../../core/BaseService');
 const { AppError } = require('../../utils/AppError');
 const { DEFAULT_CART_RAILS } = require('../../constants/checkoutContent');
+const { railWindow, isRailShowing, clockLabel } = require('./railHours');
 
 const DAY = 24 * 60 * 60 * 1000;
 const isId = (v) => mongoose.Types.ObjectId.isValid(String(v || ''));
@@ -52,8 +53,9 @@ class CartRecommendationService extends BaseService {
    * @param {string} p.marketplaceTab
    * @param {string[]} p.cartProductIds  products already in the cart (excluded)
    * @param {string[]} p.recentProductIds  products the customer opened, newest first
+   * @param {Date} [p.now]  for rails that show only in certain hours
    */
-  async getRails({ userId, marketplaceTab, cartProductIds = [], recentProductIds = [] }) {
+  async getRails({ userId, marketplaceTab, cartProductIds = [], recentProductIds = [], now = new Date() }) {
     const { itemsPerRail, rails } = await this._config();
     const ctx = {
       userId,
@@ -67,7 +69,7 @@ class CartRecommendationService extends BaseService {
 
     const out = [];
     for (const rail of rails) {
-      if (!rail || rail.enabled === false) continue;
+      if (!rail || rail.enabled === false || !isRailShowing(rail, now)) continue;
       if (Array.isArray(rail.subTabs) && rail.subTabs.length) {
         const tabs = [];
         for (const sub of rail.subTabs) {
@@ -90,10 +92,23 @@ class CartRecommendationService extends BaseService {
   }
 
   /** "View All" page of one rail (or one of its sub-tabs): the same source, a longer list. */
-  async getRail({ userId, marketplaceTab, railKey, subKey = null, cartProductIds = [], recentProductIds = [], limit = 60 }) {
+  async getRail({ userId, marketplaceTab, railKey, subKey = null, cartProductIds = [], recentProductIds = [], limit = 60, now = new Date() }) {
     const { rails } = await this._config();
     const rail = rails.find((r) => r && r.key === railKey && r.enabled !== false);
     if (!rail) throw AppError.notFound('This section is not available');
+    // Opened from an old link or left open: outside its hours the page says when to come back.
+    if (!isRailShowing(rail, now)) {
+      const { from, to } = railWindow(rail);
+      return {
+        key: rail.key,
+        title: rail.title,
+        subKey: null,
+        tabs: [],
+        marketplaceTab,
+        items: [],
+        closedMessage: `Available from ${clockLabel(from)} to ${clockLabel(to)}`,
+      };
+    }
     const tabs = Array.isArray(rail.subTabs) ? rail.subTabs.filter((s) => s && s.enabled !== false) : [];
     const source = tabs.length ? (tabs.find((s) => s.key === subKey) || tabs[0]) : rail;
     const ctx = {

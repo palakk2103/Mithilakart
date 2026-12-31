@@ -8,6 +8,7 @@ const { buildSearchQuery } = require('../../utils/search');
 const { buildSortQuery } = require('../../utils/sort');
 const { eventBus } = require('../../events/EventBus');
 const { findRankedMatches } = require('../../utils/searchMatch');
+const { textSearchFilter } = require('../../utils/adminSearch');
 const { withCategoryMatch, normalizeAdditionalCategoryIds } = require('../../utils/productCategories');
 
 class ProductService extends BaseService {
@@ -176,6 +177,9 @@ class ProductService extends BaseService {
       }),
       query
     );
+    // The search box of the admin product pickers.
+    const text = textSearchFilter(query.search || query.q, ['title', 'brand', 'sku', 'tags']);
+    if (text) filters.$and = [...(filters.$and || []), ...text.$and];
 
     const sort = buildSortQuery(query, {
       allowedFields: ['createdAt', 'price', 'title', 'status'],

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, LogOut,
@@ -9,14 +9,12 @@ import {
   Banknote, Percent, AlertCircle, CheckCircle2, Lock, SlidersHorizontal, Upload, Flower2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import SearchInput from '../../../shared/components/SearchInput';
+import GlobalSearch from '../components/GlobalSearch';
 
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [openMenus, setOpenMenus] = useState({});
-  const [searchQuery, setSearchQuery] = useState('');
-  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
-  const globalSearchRef = useRef(null);
+  const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
@@ -63,20 +61,6 @@ const AdminLayout = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
-
-  const quickLinks = [
-    { name: 'Header Tabs Manager', path: '/admin/storefront/tabs' },
-    { name: 'Banner Manager', path: '/admin/storefront/banners' },
-    { name: 'Flash Screens', path: '/admin/storefront/flash-screens' },
-    { name: 'Policies & Information', path: '/admin/content/legal' },
-    { name: 'Customer Database', path: '/admin/users' },
-    { name: 'Inventory Stock', path: '/admin/inventory/all' },
-    { name: 'System Settings', path: '/admin/settings' },
-  ];
-
-  const filteredLinks = quickLinks.filter(link => 
-    link.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   const toggleSubMenu = (name) => {
     setOpenMenus(prev => ({
@@ -256,6 +240,15 @@ const AdminLayout = () => {
     }
   ];
 
+  // Every page of the menu, once each, for the search box.
+  const searchPages = [...new Map(menuGroups
+    .flatMap((group) => group.items.flatMap((item) => (item.subItems
+      ? item.subItems.map((sub) => ({ ...sub, section: item.name }))
+      : [{ name: item.name, path: item.path, section: group.title }])))
+    .filter((page) => page.name !== 'Logout')
+    .reverse()
+    .map((page) => [page.path, page])).values()].reverse();
+
   const getPageTitle = () => {
     const currentPath = location.pathname;
     for (const group of menuGroups) {
@@ -415,51 +408,18 @@ const AdminLayout = () => {
           </div>
 
           <div className="flex items-center gap-3 sm:gap-6 flex-shrink-0">
-            <div className="hidden md:block w-full max-w-[180px] sm:max-w-[260px] md:max-w-[320px] lg:w-96">
-              <SearchInput
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setShowSearchDropdown(e.target.value.length > 0);
-                }}
-                onFocus={() => searchQuery.length > 0 && setShowSearchDropdown(true)}
-                onBlur={() => setTimeout(() => setShowSearchDropdown(false), 200)}
-                ref={globalSearchRef}
-                onVoice={(text) => { globalSearchRef.current?.focus(); setSearchQuery(text); setShowSearchDropdown(true); }}
-                placeholder="Search global records..."
-              />
-
-              {/* Search Dropdown */}
-              <AnimatePresence>
-                {showSearchDropdown && (
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}
-                    className="absolute top-full left-0 right-0 mt-3 bg-white border border-slate-100 rounded-[24px] shadow-2xl overflow-hidden z-50 p-2"
-                  >
-                    <p className="px-4 py-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">Quick Navigation</p>
-                    {filteredLinks.length > 0 ? filteredLinks.map(link => (
-                      <button
-                        key={link.path}
-                        onClick={() => {
-                          navigate(link.path);
-                          setSearchQuery('');
-                          setShowSearchDropdown(false);
-                        }}
-                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 rounded-xl text-sm font-bold text-slate-700 transition-all text-left"
-                      >
-                        <div className="w-8 h-8 bg-slate-100 text-slate-600 rounded-lg flex items-center justify-center">
-                          <Layers size={14} />
-                        </div>
-                        {link.name}
-                      </button>
-                    )) : (
-                      <p className="px-4 py-6 text-sm text-slate-400 font-medium text-center">No matching records found.</p>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <div className="hidden md:block w-[320px] lg:w-96">
+              <GlobalSearch pages={searchPages} />
             </div>
+            <button
+              type="button"
+              aria-label="Search"
+              aria-expanded={showMobileSearch}
+              onClick={() => setShowMobileSearch((v) => !v)}
+              className="md:hidden w-12 h-12 border border-slate-100 rounded-2xl flex items-center justify-center text-slate-500 shadow-sm"
+            >
+              <Search size={20} />
+            </button>
 
             <div className="flex items-center gap-3">
                <div className="relative">
@@ -521,6 +481,12 @@ const AdminLayout = () => {
                </div>
             </div>
           </div>
+          {/* Phones: the search box opens under the bar. */}
+          {showMobileSearch && (
+            <div className="md:hidden absolute top-full inset-x-0 bg-white border-b border-slate-100 shadow-lg p-3">
+              <GlobalSearch pages={searchPages} autoFocus onDone={() => setShowMobileSearch(false)} />
+            </div>
+          )}
         </header>
 
         {/* On a phone the last button of a page must be able to scroll clear of the back/home buttons. */}

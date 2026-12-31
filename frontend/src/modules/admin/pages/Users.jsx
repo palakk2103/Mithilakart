@@ -5,6 +5,7 @@ import { usersApi, notificationsApi } from '../services/api';
 import toast from 'react-hot-toast';
 import Pagination from '../components/ui/Pagination';
 import { extractList, mapUser } from '../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../utils/listSearch';
 import { 
   Users as UsersIcon, Search, Filter, Mail, 
   Phone, MapPin, Calendar, MoreVertical,
@@ -23,7 +24,7 @@ const Users = () => {
 
   const fetchUsers = async () => {
     setLoading(true);
-    const { data, error: apiError } = await usersApi.getAll();
+    const { data, error: apiError } = await fetchAllPages(usersApi.getAll);
     if (apiError) {
       setError(apiError);
       setUsersList([]);
@@ -54,14 +55,11 @@ const Users = () => {
   });
 
   const filteredUsers = usersList.filter(user => {
-    const matchesSearch = (user.customerId || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          user.phone.toLowerCase().includes(searchQuery.toLowerCase());
+    const found = matchesSearch(searchQuery, user.customerId, user.name, user.email, user.phone);
     
     const matchesStatus = filterStatus === 'All' || user.status === filterStatus;
     
-    return matchesSearch && matchesStatus;
+    return found && matchesStatus;
   });
 
   const handleInputChange = (e) => {
@@ -218,7 +216,7 @@ const Users = () => {
               type="text" 
               placeholder="Search customers by name, email or phone..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
             />
             <div className="relative w-full sm:w-auto">
               <button 

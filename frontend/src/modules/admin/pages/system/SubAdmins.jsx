@@ -10,6 +10,7 @@ import { toast } from 'react-hot-toast';
 import SearchInput from '../../../../shared/components/SearchInput';
 import { rolesApi, subAdminsApi } from '../../services/api';
 import { extractList, formatDate, titleCaseStatus } from '../../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../utils/listSearch';
 
 const mapSubAdmin = (admin = {}) => ({
   id: admin.id || admin._id,
@@ -38,7 +39,7 @@ const SubAdmins = () => {
 
   const fetchAdmins = async () => {
     setLoading(true);
-    const { data, error } = await subAdminsApi.getAll();
+    const { data, error } = await fetchAllPages(subAdminsApi.getAll);
     if (!error) {
       setAdmins(extractList(data).map(mapSubAdmin));
     } else {
@@ -56,12 +57,7 @@ const SubAdmins = () => {
     });
   }, []);
 
-  const filteredAdmins = searchQuery.trim()
-    ? admins.filter((a) => {
-        const q = searchQuery.trim().toLowerCase();
-        return a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q) || a.role.toLowerCase().includes(q);
-      })
-    : admins;
+  const filteredAdmins = admins.filter((a) => matchesSearch(searchQuery, a.name, a.email, a.role));
 
   const openCreateDrawer = () => {
     setEditingAdmin(null);

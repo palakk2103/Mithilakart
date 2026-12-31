@@ -3,6 +3,7 @@ import SearchInput from '../../../../shared/components/SearchInput';
 import React, { useState, useEffect } from 'react';
 import { auditApi } from '../../services/api';
 import { extractList, mapAuditLog, mapLoginHistory } from '../../utils/mappers';
+import { fetchAllPages, matchesSearch } from '../../utils/listSearch';
 import { 
   Terminal, Search, Filter, Calendar, 
   Download, Clock, Shield, Key, 
@@ -26,8 +27,8 @@ const AuditLogs = () => {
     (async () => {
       setLoading(true);
       const [logsRes, loginRes] = await Promise.all([
-        auditApi.getLogs(),
-        auditApi.getLoginHistory(),
+        fetchAllPages(auditApi.getLogs, {}, 10),
+        fetchAllPages(auditApi.getLoginHistory, {}, 10),
       ]);
       if (cancelled) return;
       if (logsRes.error && loginRes.error) setError(logsRes.error);
@@ -42,18 +43,9 @@ const AuditLogs = () => {
   const logs = activeTab === 'Activity' ? activityLogs : loginLogs;
 
   const filteredLogs = logs.filter(log => {
-    const q = searchQuery.toLowerCase();
-    if (activeTab === 'Activity') {
-      return log.admin.toLowerCase().includes(q) || 
-             log.action.toLowerCase().includes(q) || 
-             log.target.toLowerCase().includes(q) ||
-             log.ip.includes(q);
-    } else {
-      return log.admin.toLowerCase().includes(q) || 
-             log.ip.includes(q) || 
-             log.device.toLowerCase().includes(q) || 
-             log.location.toLowerCase().includes(q);
-    }
+    return activeTab === 'Activity'
+      ? matchesSearch(searchQuery, log.admin, log.action, log.target, log.ip)
+      : matchesSearch(searchQuery, log.admin, log.ip, log.device, log.location);
   });
 
   const totalPages = Math.ceil(filteredLogs.length / itemsPerPage);

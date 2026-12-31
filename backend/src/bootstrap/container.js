@@ -120,6 +120,7 @@ const { PromotionService } = require('../services/engagement/PromotionService');
 const { AuditService } = require('../services/admin/AuditService');
 const { AdminDashboardService } = require('../services/admin/AdminDashboardService');
 const { AdminUserService } = require('../services/admin/AdminUserService');
+const { AdminSearchService } = require('../services/admin/AdminSearchService');
 const { AdminVendorService } = require('../services/admin/AdminVendorService');
 const { AdminProductCreateService } = require('../services/admin/AdminProductCreateService');
 const { CartRecommendationService } = require('../services/cart/CartRecommendationService');
@@ -802,6 +803,7 @@ function buildContainer() {
   queueManager.markConnected();
 
   const adminServices = {
+    search: new AdminSearchService(),
     giftCards: orderCreditsService,
     dashboard: adminDashboardService,
     users: adminUserService,
