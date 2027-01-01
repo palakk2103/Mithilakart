@@ -3,6 +3,7 @@ import { mapCartItem } from './mappers';
 import useVendorStore from '../../../store/useVendorStore';
 import { isAuthenticated } from '../../../shared/api/tokenStorage';
 import { requestLogin } from '../../../shared/utils/loginRequired';
+import usePujaBookingStore from '../../../features/purohit/usePujaBookingStore';
 
 export const dispatchCartUpdated = () => {
   window.dispatchEvent(new Event('cartUpdated'));
@@ -24,7 +25,9 @@ export const fetchCartItems = async (tab = getMarketplaceTab(), couponCode, tip)
 
 export const fetchCartCount = async (tab) => {
   const { items } = await fetchCartItems(tab);
-  return items.reduce((acc, item) => acc + (item.qty || 1), 0);
+  // Puja bookings waiting in the Mithilak cart are part of its count.
+  const puja = tab === 'mithilak' ? usePujaBookingStore.getState().cart.length : 0;
+  return items.reduce((acc, item) => acc + (item.qty || 1), 0) + puja;
 };
 
 const normalizeCommerceFlow = (flow) => {

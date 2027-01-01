@@ -54,7 +54,6 @@ const PurohitBook = () => {
   const listing = useLiveListing(serviceId);
   const cart = usePujaBookingStore((st) => st.cart);
   const busy = usePujaBookingStore((st) => st.busy);
-  const holds = usePujaBookingStore((st) => st.holds);
   const addToCart = usePujaBookingStore((st) => st.addToCart);
   const updateCartItem = usePujaBookingStore((st) => st.updateCartItem);
 
@@ -115,10 +114,9 @@ const PurohitBook = () => {
   const totals = priceBreakdown(service, form);
 
   // A slot is unavailable when booked/held by someone else, or already in this customer's cart (other item).
-  const ownHold = editing ? holds.find((h) => h.cartId === editing.id) : null;
   const slotTaken = (slot) => {
     if (!form.date) return false;
-    if (isSlotTaken({ bookings: busy, holds }, { panditId: pandit.id, date: form.date, slot, ignoreHoldId: ownHold?.id })) return true;
+    if (isSlotTaken({ bookings: busy }, { panditId: pandit.id, date: form.date, slot })) return true;
     return cart.some((c) => c.id !== editing?.id && c.panditId === pandit.id && c.form.date === form.date && c.form.slot === slot);
   };
   const dateOk = form.date && !errors.date;
@@ -155,7 +153,7 @@ const PurohitBook = () => {
       totals: priceBreakdown(service, cleaned),
     };
     saveCustomer({ name: cleaned.name, phone: cleaned.phone, address: cleaned.address, pincode: cleaned.pincode });
-    if (editing) { updateCartItem(editing.id, item); toast.success('Booking updated'); } else { addToCart(item); toast.success(`${ritual.name} added to your Puja Cart`); }
+    if (editing) { updateCartItem(editing.id, item); toast.success('Booking updated'); } else { addToCart(item); toast.success(`${ritual.name} added to your cart`); }
     navigate(goCheckout ? PUJA_CHECKOUT_PATH : PUJA_CART_PATH);
   };
 
@@ -325,7 +323,7 @@ const PurohitBook = () => {
                 <Zap size={15} /> Book now
               </button>
               <button type="button" onClick={() => submit(false)} disabled={!available} data-testid="booking-add-to-cart" className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-[color:var(--ml-primary,#207C8A)] text-[color:var(--ml-primary,#207C8A)] text-[13.5px] font-black disabled:opacity-50 cursor-pointer active:scale-[0.98] transition-transform">
-                <ShoppingBag size={15} /> {editing ? 'Save changes' : 'Add to Puja Cart'}
+                <ShoppingBag size={15} /> {editing ? 'Save changes' : 'Add to Cart'}
               </button>
             </div>
           </aside>

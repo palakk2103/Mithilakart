@@ -105,6 +105,7 @@ const createBookingSchema = Joi.object({
   customer: Joi.object({ name: text(120), phone: text(20) }).optional(),
   items: Joi.array().items(Joi.object({ serviceId: objectIdSchema.required(), form: bookingForm.required() })).min(1).max(20).required(),
 });
+const releaseSchema = Joi.object({ orderId: Joi.string().trim().pattern(/^order_[a-z0-9]+$/i).max(64).required() });
 const bookingCode = validateParams(Joi.object({ code: Joi.string().trim().pattern(/^[A-Za-z0-9-]{6,40}$/).required() }));
 const tokenField = Joi.string().trim().max(64).allow('', null);
 const mineSchema = Joi.object({ refs: Joi.array().items(Joi.object({ id: Joi.string().trim().max(40).required(), token: Joi.string().trim().max(64).required() })).max(200).default([]) });
@@ -131,7 +132,10 @@ function createPurohitRoutes(controller, middleware) {
   const optionalAuth = middleware.authenticateCustomer({ optional: true });
   router.get('/purohit/availability', controller.availability);
   router.get('/purohit/reviews', controller.reviews);
-  router.post('/purohit/bookings', optionalAuth, validateBody(createBookingSchema), controller.createBooking);
+  // Booking needs a login, like every other checkout (the same checkout places both).
+  const customerAuth = middleware.authenticateCustomer();
+  router.post('/purohit/bookings', customerAuth, validateBody(createBookingSchema), controller.createBooking);
+  router.post('/purohit/bookings/release', customerAuth, validateBody(releaseSchema), controller.releaseBooking);
   router.post('/purohit/bookings/mine', optionalAuth, validateBody(mineSchema), controller.myBookings);
   router.post('/purohit/bookings/:code/cancel', optionalAuth, bookingCode, validateBody(cancelSchema), controller.cancelBooking);
   router.post('/purohit/bookings/:code/reschedule', optionalAuth, bookingCode, validateBody(rescheduleSchema), controller.rescheduleBooking);

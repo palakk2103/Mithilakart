@@ -36,6 +36,7 @@ import { parsePrice, formatPrice } from '../../../shared/utils/priceFormatter';
 import { useLocation as useLiveLocation } from '../../../shared/context/LocationContext';
 import { useHydrateAddresses, getDisplayAddress, findSelectedAddress } from '../../../shared/hooks/useDeliverToAddress';
 import { isPurohitPagePath } from '../../../features/purohit/navigation';
+import usePujaBookingStore from '../../../features/purohit/usePujaBookingStore';
 
 const getMithilakartHeaderBg = (category) => {
   switch (category) {
@@ -225,6 +226,9 @@ const VendorLayout = () => {
     };
   }, [cartTab, customerLoggedIn]);
   const cartItems = (customerLoggedIn && cartByTab[cartTab]) || [];
+  // Puja bookings waiting in the Mithilak cart count with its products on the icon and "View Cart" bar.
+  const pujaCart = usePujaBookingStore((st) => st.cart);
+  const pujaInCart = cartTab === 'mithilak' ? pujaCart : [];
 
   useEffect(() => {
     fetchStandardNav();
@@ -303,7 +307,7 @@ const VendorLayout = () => {
   const hideHeader = !closedTab && (isImmersivePage || isPurohitPagePath(location.pathname));
   const hideFooter = !closedTab && isImmersivePage && !location.pathname.includes('all-offers') && !location.pathname.includes('/section/') && !isProfileMainPage;
 
-  const isCartOrCheckoutPage = 
+  const isCartOrCheckoutPage = location.pathname.includes('/mithilak/puja-book/') || 
     location.pathname.includes('/cart') || 
     location.pathname.includes('/checkout') || 
     location.pathname.includes('/order-summary') || 
@@ -316,7 +320,7 @@ const VendorLayout = () => {
 
   // `cartItems` is already this tab's cart (the server returns one tab's cart per request).
   const currentTabCartItems = cartItems;
-  const cartTotalItems = currentTabCartItems.reduce((acc, item) => acc + (item.qty || 1), 0);
+  const cartTotalItems = currentTabCartItems.reduce((acc, item) => acc + (item.qty || 1), 0) + pujaInCart.length;
   
   // Reset dismissed state when total items in the cart change
   useEffect(() => {
@@ -325,7 +329,7 @@ const VendorLayout = () => {
 
   const cartTotalPrice = currentTabCartItems.reduce((acc, item) => {
     return acc + parsePrice(item.price) * parsePrice(item.qty || 1);
-  }, 0);
+  }, 0) + pujaInCart.reduce((acc, item) => acc + (Number(item.totals?.total) || 0), 0);
   const isDarkHeader = (
     effectiveFlow === 'mithilak' || 
     effectiveFlow === 'quickshop' || 

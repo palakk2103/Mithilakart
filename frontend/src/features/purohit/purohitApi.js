@@ -25,6 +25,7 @@ export const purohitApi = {
   availability: () => customerApi.get('/purohit/availability'),
   reviews: () => customerApi.get('/purohit/reviews'),
   createBooking: (body) => customerApi.post('/purohit/bookings', body),
+  releaseBooking: (orderId) => customerApi.post('/purohit/bookings/release', { orderId }),
   myBookings: (refs) => customerApi.post('/purohit/bookings/mine', { refs }),
   cancelBooking: (code, body) => customerApi.post(`/purohit/bookings/${code}/cancel`, body),
   rescheduleBooking: (code, body) => customerApi.post(`/purohit/bookings/${code}/reschedule`, body),

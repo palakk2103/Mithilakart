@@ -24,6 +24,8 @@ export const openRazorpayCheckout = async ({
   description = 'Order payment',
   prefill = {},
   preferredMethod = null,
+  // One try only: used when something else is cancelled as soon as the payment fails.
+  singleAttempt = false,
 }) => {
   if (!keyId) {
     throw new Error('Razorpay is not configured. Missing key ID.');
@@ -44,6 +46,7 @@ export const openRazorpayCheckout = async ({
       description,
       order_id: providerOrderId,
       prefill,
+      ...(singleAttempt ? { retry: { enabled: false } } : {}),
       theme: { color: resolvedTabColours('mithilakart').dark },
       ...(isTestKey
         ? {

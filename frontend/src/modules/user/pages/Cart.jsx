@@ -42,6 +42,11 @@ import {
 } from '../components/checkout/CartOptionsModals';
 import PriceTag from '../components/common/PriceTag';
 import OfferBadge from '../components/common/OfferBadge';
+import PujaCartSection, { PujaTotals } from '../components/purohit/PujaCartSection';
+import PageBanners from '../components/vendor/landing/PageBanners';
+import usePujaCart from '../../../features/purohit/usePujaCart';
+import usePujaBookingStore from '../../../features/purohit/usePujaBookingStore';
+import { formatINR } from '../../../features/purohit/selectors';
 
 // Each shopping tab keeps its own cart; the switcher below lets the shopper reach the others.
 const CART_TABS = [
@@ -133,6 +138,9 @@ const Cart = () => {
   const [tabCounts, setTabCounts] = useState({});
   const [showBill, setShowBill] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Puja bookings belong to the Mithilak cart: listed with its products and checked out together.
+  const puja = usePujaCart(activeCartTab === 'mithilak' && isAuthenticated);
+  const pujaStored = usePujaBookingStore((st) => st.cart.length);
   const { shopStatus, shoppingListPdf } = usePublicConfig();
   const closedStatus = shopStatus?.[activeCartTab];
   const isShopClosed = closedStatus?.open === false;
@@ -690,7 +698,19 @@ const Cart = () => {
     ? `Minimum order value is ${formatPrice(bill.minOrderAmount)}. Add ${formatPrice(bill.minOrderAmount - bill.subtotal)} more to check out.`
     : '';
 
+  const hasPuja = puja.count > 0;
+  const hasProducts = cartItems.length > 0;
+  const pujaOnly = hasPuja && !hasProducts;
+  // Shop hours, minimum order and delivery address are rules for products; puja alone is not held by them.
+  const closedForCheckout = isShopClosed && !pujaOnly;
+  const countInCart = (tab) => (tabCounts[tab] || 0) + (tab === 'mithilak' ? pujaStored : 0);
+
   const proceed = () => {
+    if (hasPuja && puja.blocked) {
+      toast.error(puja.ready ? 'Fix the highlighted puja booking first' : 'Checking puja availability — please try again in a moment');
+      return;
+    }
+    if (pujaOnly) { navigate('/vendor/checkout'); return; }
     // Late-night closed tab: block proceeding to checkout & payment.
     if (isShopClosed) {
       toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.');
@@ -702,7 +722,7 @@ const Cart = () => {
     navigate('/vendor/checkout');
   };
 
-  const tabSwitcher = isAuthenticated && loaded && CART_TABS.some(({ tab, flow }) => flow !== theme.activeFlow && tabCounts[tab] > 0) ? (
+  const tabSwitcher = isAuthenticated && loaded && CART_TABS.some(({ tab, flow }) => flow !== theme.activeFlow && countInCart(tab) > 0) ? (
     <nav aria-label="Your carts" className="cd-card !py-3 !px-3.5 flex flex-col gap-2.5 border border-slate-200/80 shadow-xs">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -710,7 +730,7 @@ const Cart = () => {
             <ShoppingCart size={12} />
           </span>
           <p className="text-[13px] font-extrabold tracking-tight cd-heading">
-            {effectiveItems.length === 0 ? 'You have items in other carts' : 'Your other carts'}
+            {effectiveItems.length === 0 && !hasPuja ? 'You have items in other carts' : 'Your other carts'}
           </p>
         </div>
         {mergedTabs.length > 0 && (
@@ -724,7 +744,7 @@ const Cart = () => {
         )}
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-        {CART_TABS.filter(({ tab, flow }) => flow !== theme.activeFlow && tabCounts[tab] > 0).map(({ tab, flow, label }) => {
+        {CART_TABS.filter(({ tab, flow }) => flow !== theme.activeFlow && countInCart(tab) > 0).map(({ tab, flow, label }) => {
           const isMerged = mergedTabs.includes(tab);
           return (
             <button
@@ -736,7 +756,7 @@ const Cart = () => {
               }`}
             >
               <span>{label}</span>
-              <span className="min-w-[20px] h-[20px] px-1 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center" style={{ background: accentHex }}>{tabCounts[tab]}</span>
+              <span className="min-w-[20px] h-[20px] px-1 rounded-full text-white text-[11px] font-extrabold flex items-center justify-center" style={{ background: accentHex }}>{countInCart(tab)}</span>
             </button>
           );
         })}
@@ -750,7 +770,7 @@ const Cart = () => {
 
     banner: <DesignSection id="banner" plain><CartBannerCarousel flow={theme.activeFlow} /></DesignSection>,
 
-    address: (
+    address: pujaOnly ? null : (
       <DesignSection id="address">
         <section className="cd-card flex items-start gap-2">
           <MapPin size={20} className="flex-shrink-0 mt-0.5" style={{ color: accentHex }} fill="currentColor" />
@@ -782,6 +802,8 @@ const Cart = () => {
     ),
 
     items: (
+      <>
+      {!pujaOnly && (
       <DesignSection id="items">
         <section className="cd-card">
           <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -823,12 +845,22 @@ const Cart = () => {
           </div>
         </section>
       </DesignSection>
+      )}
+      {hasPuja && (
+        <DesignSection id="items">
+          <PageBanners page="puja_cart" flow="mithilak" className="mb-2" />
+          <PujaCartSection puja={puja} accentHex={accentHex} />
+        </DesignSection>
+      )}
+      </>
     ),
 
-    freeDelivery: <DesignSection id="freeDelivery" plain><FreeDeliveryBar bill={bill} /></DesignSection>,
+    freeDelivery: pujaOnly ? null : <DesignSection id="freeDelivery" plain><FreeDeliveryBar bill={bill} /></DesignSection>,
 
     // One tappable row on phones; the full bill sits in the right column on desktop.
-    priceDetails: (
+    priceDetails: pujaOnly ? (
+      <DesignSection id="priceDetails" className="md:hidden"><PujaTotals puja={puja} /></DesignSection>
+    ) : (
       <DesignSection id="priceDetails" className="md:hidden">
         <div className="cd-card">
           <button
@@ -845,6 +877,7 @@ const Cart = () => {
           </button>
           {showBill && <div className="mt-2"><BillSummary bill={bill} bare title={design.title('priceDetails', 'Price Details')} /></div>}
         </div>
+        {hasPuja && <div className="mt-2"><PujaTotals puja={puja} bill={bill} /></div>}
       </DesignSection>
     ),
 
@@ -971,7 +1004,9 @@ const Cart = () => {
           </div>
         )}
 
-        {!isAuthenticated ? (
+        {!isAuthenticated && activeCartTab === 'mithilak' && pujaStored > 0 ? (
+          <LoginRequiredCard message="Please login to book your puja" title="Login to book your puja" subtitle="Your puja selection is saved on this phone. Log in to check out." icon={ShoppingCart} />
+        ) : !isAuthenticated ? (
           <LoginRequiredCard message="Please login to continue checkout" title="Login to see your cart" subtitle="Your cart is empty until you log in. Log in to add items and check out." icon={ShoppingCart} />
         ) : loadFailed && !cartItems.length ? (
           <div className="flex flex-col items-center text-center px-6 py-16" role="alert" data-testid="cart-load-failed">
@@ -985,7 +1020,7 @@ const Cart = () => {
             <div className="h-36 rounded-xl bg-white" />
             <div className="h-40 rounded-xl bg-white" />
           </div>
-        ) : cartItems.length === 0 ? (
+        ) : cartItems.length === 0 && !hasPuja ? (
           <>
             {tabSwitcher && <div style={{ padding: '8px var(--cd-px) 0' }}>{tabSwitcher}</div>}
             <div className="flex-1 flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -1006,50 +1041,52 @@ const Cart = () => {
             </div>
 
             <div className="hidden md:block md:col-span-1 space-y-3 md:sticky md:top-20">
-              {isShopClosed && (
+              {closedForCheckout && (
                 <div className="rounded-xl bg-[#151833] text-white p-3.5 text-center border border-amber-400/30 shadow-sm">
                   <p className="text-[13px] font-extrabold text-amber-300">Closed for the day!</p>
                   <p className="text-[11.5px] text-slate-200 mt-0.5">{closedStatus?.message || 'Orders open again at 6:00 AM.'}</p>
                   {closedStatus?.opensAt && <div className="mt-2 flex justify-center"><OpensInTimer opensAt={closedStatus.opensAt} /></div>}
                 </div>
               )}
-              <BillSummary bill={bill} title={design.title('priceDetails', 'Price Details')} />
-              {belowMinimum && <p className="text-[12.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{minimumHint}</p>}
+              {!pujaOnly && <BillSummary bill={bill} title={design.title('priceDetails', 'Price Details')} />}
+              {hasPuja && <PujaTotals puja={puja} bill={pujaOnly ? null : bill} />}
+              {belowMinimum && !pujaOnly && <p className="text-[12.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{minimumHint}</p>}
               <button
                 type="button"
                 onClick={proceed}
-                disabled={isShopClosed}
+                disabled={closedForCheckout}
                 className="flex w-full h-12 cd-btn text-white font-bold text-[15px] items-center justify-center active:scale-[0.98] transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ background: accentHex }}
               >
-                {isShopClosed ? (closedStatus?.opensAt ? `Closed · Opens at ${closedStatus.opensAt}` : 'Closed right now') : (hasAddress ? t('cart.checkout') : t('cart.addAddress'))}
+                {closedForCheckout ? (closedStatus?.opensAt ? `Closed · Opens at ${closedStatus.opensAt}` : 'Closed right now') : (hasAddress || pujaOnly ? t('cart.checkout') : t('cart.addAddress'))}
               </button>
             </div>
           </div>
         )}
 
         {/* Sticky checkout bar (mobile) */}
-        {isAuthenticated && cartItems.length > 0 && (
+        {isAuthenticated && (hasProducts || hasPuja) && (
           <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,var(--safe-bottom))] flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 md:hidden shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
-            {isShopClosed && (
+            {closedForCheckout && (
               <p data-testid="cart-closed-hint" className="w-full text-[12px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 leading-snug">
                 {closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'}
               </p>
             )}
-            {!isShopClosed && belowMinimum && <p data-testid="min-order-hint" className="w-full text-[12px] font-semibold text-amber-800 leading-snug">{minimumHint}</p>}
+            {!isShopClosed && belowMinimum && !pujaOnly && <p data-testid="min-order-hint" className="w-full text-[12px] font-semibold text-amber-800 leading-snug">{minimumHint}</p>}
             <div>
-              <p className="text-[11px] font-semibold text-slate-500 leading-none">Total Amount</p>
-              <p className="text-[20px] font-extrabold text-slate-900 leading-none mt-1">{bill ? formatPrice(bill.total, bill.total % 1 !== 0) : '—'}</p>
+              <p className="text-[11px] font-semibold text-slate-500 leading-none">{pujaOnly ? 'Pay on puja day' : 'Total Amount'}</p>
+              <p className="text-[20px] font-extrabold text-slate-900 leading-none mt-1">{pujaOnly ? formatINR(puja.total) : (bill ? formatPrice(bill.total, bill.total % 1 !== 0) : '—')}</p>
+              {hasPuja && !pujaOnly && <p className="text-[10.5px] font-bold text-slate-500 leading-none mt-1">+ {formatINR(puja.total)} on puja day</p>}
             </div>
             <button
               type="button"
               onClick={proceed}
-              disabled={isShopClosed}
+              disabled={closedForCheckout}
               data-testid="proceed-checkout"
               className="flex-1 max-w-[240px] h-12 cd-btn text-white font-bold text-[15px] active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ background: accentHex }}
             >
-              {isShopClosed ? 'Closed Right Now' : (hasAddress ? `${t('cart.checkout')} →` : t('cart.addAddress'))}
+              {closedForCheckout ? 'Closed Right Now' : (hasAddress || pujaOnly ? `${t('cart.checkout')} →` : t('cart.addAddress'))}
             </button>
           </div>
         )}

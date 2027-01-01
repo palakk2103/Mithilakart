@@ -77,7 +77,6 @@ const PurohitBookingDetail = () => {
   const bookings = usePujaBookingStore((st) => st.bookings);
   const loadedAt = usePujaBookingStore((st) => st.bookingsLoadedAt);
   const busy = usePujaBookingStore((st) => st.busy);
-  const holds = usePujaBookingStore((st) => st.holds);
   const cancelBooking = usePujaBookingStore((st) => st.cancelBooking);
   const requestReschedule = usePujaBookingStore((st) => st.requestReschedule);
   const confirmCompletion = usePujaBookingStore((st) => st.confirmCompletion);
@@ -126,7 +125,7 @@ const PurohitBookingDetail = () => {
   const currentIdx = BOOKING_LIFECYCLE.indexOf(b.status);
   const slots = (settings.timeSlots || []).filter(Boolean);
   const reschedDateErr = resched?.date && (resched.date < range.min || resched.date > range.max ? 'Choose a date within the bookable range' : pandit && !worksOn(pandit, resched.date) ? `${b.panditName} is not available on this day` : '');
-  const slotTaken = (slot) => !resched?.date || isSlotTaken({ bookings: busy, holds }, { panditId: b.panditId, date: resched.date, slot, ignoreBookingId: b.id });
+  const slotTaken = (slot) => !resched?.date || isSlotTaken({ bookings: busy }, { panditId: b.panditId, date: resched.date, slot, ignoreBookingId: b.id });
 
   const doCancel = async () => {
     if (!window.confirm('Cancel this booking?')) return;

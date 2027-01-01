@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isAuthenticated } from '../api/tokenStorage';
 import { fetchCartItems } from '../../modules/user/utils/cartUtils';
 import useTabTheme from './useTabTheme';
+import usePujaBookingStore from '../../features/purohit/usePujaBookingStore';
 
 // Store flow -> the cart (marketplace tab) that section owns.
 const FLOW_TO_CART_TAB = {
@@ -16,13 +17,16 @@ const FLOW_TO_CART_TAB = {
  * Fresh & Groceries each have their own cart), for any header cart icon.
  * Pass `tab` to pin a specific cart instead of following the active section.
  * Stays in sync with add/remove (`cartUpdated`), coming back to the tab and a section switch.
- * Returns 0 when logged out (there is no guest cart).
+ * Returns 0 when logged out (there is no guest cart), except for puja bookings waiting in the
+ * Mithilak cart, which are kept on this device.
  */
 const useCartCount = (tab) => {
   const { activeFlow } = useTabTheme();
   const cartTab = tab || FLOW_TO_CART_TAB[activeFlow] || 'mithilakart';
   const [loggedIn, setLoggedIn] = useState(() => isAuthenticated('customer'));
   const [state, setState] = useState({ tab: cartTab, count: 0 });
+  const pujaCount = usePujaBookingStore((st) => st.cart.length);
+  const puja = cartTab === 'mithilak' ? pujaCount : 0;
 
   useEffect(() => {
     const sync = () => setLoggedIn(isAuthenticated('customer'));
@@ -64,8 +68,8 @@ const useCartCount = (tab) => {
   }, [cartTab, loggedIn]);
 
   // A count from another section's cart must never show while this one loads.
-  if (!loggedIn) return 0;
-  return state.tab === cartTab ? state.count : 0;
+  if (!loggedIn) return puja;
+  return (state.tab === cartTab ? state.count : 0) + puja;
 };
 
 export default useCartCount;

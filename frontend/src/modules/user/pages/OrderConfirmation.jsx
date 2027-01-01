@@ -8,6 +8,8 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
 import OrderGame from '../components/common/OrderGame';
 import PageBanners from '../components/vendor/landing/PageBanners';
+import { formatDate } from '../../../features/purohit/booking';
+import { PUJA_BOOKINGS_PATH } from '../../../features/purohit/navigation';
 const dateLocale = () => ((i18n.language || 'en').split('-')[0] === 'en' ? 'en-GB' : 'hi-IN');
 
 const OrderConfirmation = () => {
@@ -43,7 +45,7 @@ const OrderConfirmation = () => {
         ? '/quick-shop' 
         : '/home';
 
-  const { placedOrder, checkoutItems } = location.state || {};
+  const { placedOrder, checkoutItems, pujaBookings } = location.state || {};
 
   const defaultProduct = {
     name: 'EVOFOX Blaze Wired Ambidextrous Gaming Mouse',
@@ -126,6 +128,23 @@ const OrderConfirmation = () => {
             </p>
           </div>
         </div>
+
+        {/* Puja booked in the same checkout */}
+        {pujaBookings?.length > 0 && (
+          <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-100 text-left" data-testid="confirmation-puja">
+            <h3 className="text-[13.5px] font-black text-slate-800">Puja booked ({pujaBookings.length})</h3>
+            <ul className="mt-2 space-y-2">
+              {pujaBookings.map((b) => (
+                <li key={b.id} className="text-[12.5px] text-slate-600">
+                  <p className="font-black text-slate-800">{b.ritualName} · {b.panditName}</p>
+                  <p className="font-semibold">{formatDate(b.date)} · {b.slot} · {b.id}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11.5px] font-semibold text-slate-500">Waiting for the purohit to approve. Pay on the puja day.</p>
+            <button type="button" onClick={() => navigate(PUJA_BOOKINGS_PATH)} className={`mt-2 text-[12.5px] font-black underline ${primaryText}`}>View My Bookings</button>
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="space-y-3 pt-2">

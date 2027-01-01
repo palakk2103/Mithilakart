@@ -37,6 +37,11 @@ import {
   Sheet, TipSheet, ActionCards, CouponOffers, AppliedStrip, PolicyBox, TrustBlock, CashbackBanner, BestOffer,
 } from '../components/checkout/CheckoutExtras';
 import PageBanners from '../components/vendor/landing/PageBanners';
+import PujaCartSection, { PujaTotals } from '../components/purohit/PujaCartSection';
+import usePujaCart from '../../../features/purohit/usePujaCart';
+import usePujaBookingStore from '../../../features/purohit/usePujaBookingStore';
+import { formatINR } from '../../../features/purohit/selectors';
+import { PUJA_BOOKINGS_PATH, bookingPath } from '../../../features/purohit/navigation';
 
 // Items from these tabs ship by courier whatever tab the page is themed for.
 const TAB_TO_COMMERCE_FLOW = {
@@ -134,6 +139,16 @@ const Checkout = () => {
   const [defaultAddress, setDefaultAddress] = useState(null);
   const [courierServiceable, setCourierServiceable] = useState(null);
   const [checkingServiceability, setCheckingServiceability] = useState(false);
+  const [cartFailed, setCartFailed] = useState(false);
+
+  // Puja bookings in the Mithilak cart are checked out with its products (never with "Buy Now").
+  const puja = usePujaCart(!buyNowItem && loggedIn && (cartTab || getMarketplaceTab()) === 'mithilak');
+  const hasPuja = puja.count > 0;
+  const hasProducts = checkoutItems.length > 0;
+  const pujaOnly = !loading && hasPuja && !hasProducts;
+  const bookCart = usePujaBookingStore((st) => st.bookCart);
+  const keepBookings = usePujaBookingStore((st) => st.keepBookings);
+  const releaseBookings = usePujaBookingStore((st) => st.releaseBookings);
 
   // Server-priced bill for a cart; estimated with the same admin rules for Buy Now.
   const bill = useMemo(() => {
@@ -147,7 +162,8 @@ const Checkout = () => {
   }, [quote, buyNowItem, checkoutItems, config, cart, tip, isQuickShopFlow, isFreshGroceryFlow]);
 
   const loadCart = useCallback(async (coupon, tipAmount = tip) => {
-    const { items, cart: fetched } = await fetchCartItems(undefined, coupon || undefined, tipAmount);
+    const { items, cart: fetched, failed } = await fetchCartItems(undefined, coupon || undefined, tipAmount);
+    setCartFailed(Boolean(failed));
     setCheckoutItems(items);
     setCart(fetched);
     setCartTab(fetched?.marketplaceTab || null);
@@ -297,7 +313,7 @@ const Checkout = () => {
     try {
       await removeCartItemById(item.cartId || item.itemKey || item.productId);
       const fetched = await loadCart(appliedCoupon);
-      if (!fetched?.items?.length) navigate(shopNowLink.replace(/^\/$/, '/vendor/home'));
+      if (!fetched?.items?.length && !hasPuja) navigate(shopNowLink.replace(/^\/$/, '/vendor/home'));
     } catch (e) {
       toast.error(e?.message || 'Could not remove item');
     }
@@ -350,7 +366,10 @@ const Checkout = () => {
   // still honour the checks "Proceed to Payment" makes: shop open and the minimum order value.
   // (The server enforces both again when the order is placed.)
   useEffect(() => {
-    if (currentStep !== 3 || loading || !bill) return;
+    if (currentStep !== 3 || loading) return;
+    // Puja alone has nothing to pay now, so it has no Payment step.
+    if (pujaOnly) { setStepInUrl(2, true); return; }
+    if (!bill) return;
     if (isShopClosed) {
       toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.');
       setStepInUrl(2, true);
@@ -359,9 +378,16 @@ const Checkout = () => {
       setStepInUrl(2, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStep, loading, bill, belowMinimum, isShopClosed]);
+  }, [currentStep, loading, bill, belowMinimum, isShopClosed, pujaOnly]);
+
+  const pujaStops = () => {
+    if (!hasPuja || !puja.blocked) return false;
+    toast.error(puja.ready ? 'Fix the highlighted puja booking first' : 'Checking puja availability — please try again in a moment');
+    return true;
+  };
 
   const goToPayment = () => {
+    if (pujaStops()) return;
     if (isShopClosed) { toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'); return; }
     if (!defaultAddress) { toast.error('Add a delivery address to continue'); return; }
     if (belowMinimum) { toast.error(`Minimum order value is ${formatPrice(bill.minOrderAmount)}`); return; }
@@ -375,12 +401,30 @@ const Checkout = () => {
     else setStepInUrl(2, true);
   };
 
+  /** Puja alone: nothing is paid now, so this books and shows the booking. */
+  const placePujaOnly = async () => {
+    if (processing) return;
+    if (!isAuthenticated('customer')) { requestLogin('Please login to book your puja'); return; }
+    if (pujaStops()) return;
+    setProcessing(true);
+    const booked = await bookCart();
+    if (!booked.ok) { setProcessing(false); toast.error(booked.message); return; }
+    keepBookings(booked);
+    const ids = booked.bookings.map((b) => b.id);
+    toast.success(ids.length > 1 ? `${ids.length} bookings placed` : 'Booking placed');
+    navigate(ids.length > 1 ? `${PUJA_BOOKINGS_PATH}?placed=${ids.length}` : `${bookingPath(ids[0])}?new=1`, { replace: true });
+  };
+
   const placeOrder = async () => {
     if (processing || quoting) return;
+    if (pujaStops()) return;
     if (isShopClosed) { toast.error(closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'); return; }
     if (!isAuthenticated('customer')) { requestLogin('Please login to continue checkout'); return; }
     if (isEcommerceFlow && courierServiceable === false) { toast.error(t('checkout.courierUnavailable')); return; }
     setProcessing(true);
+    // Both or nothing: the puja slots are taken first, and given back if the product order does not go through.
+    let booked = null;
+    let committed = false; // the order is placed (COD) or money has moved: the bookings must then stay
     try {
       const addressId = defaultAddress?.id || defaultAddress?._id;
       if (!addressId) throw new Error(t('checkout.addAddressFirst'));
@@ -399,6 +443,12 @@ const Checkout = () => {
         quantity: Number(buyNowItem.quantity || buyNowItem.qty) || 1,
       }] : null;
 
+      if (hasPuja) {
+        const res = await bookCart();
+        if (!res.ok) throw new Error(res.message);
+        booked = res;
+      }
+
       const result = await createOrder({
         addressId,
         paymentMethod,
@@ -412,6 +462,7 @@ const Checkout = () => {
       });
 
       let paymentStatus = result.paymentStatus || result.payment?.paymentStatus;
+      if (paymentMethod === 'cod' || paymentStatus === 'paid') committed = true;
 
       if (paymentMethod !== 'cod' && paymentStatus !== 'paid') {
         const paymentInit = result.payment?.keyId || result.payment?.mockPayment
@@ -430,7 +481,9 @@ const Checkout = () => {
             orderId: result.orderId,
             prefill: { name: address?.name, contact: address?.phone },
             preferredMethod: paymentMethod,
+            singleAttempt: Boolean(booked),
           });
+          committed = true;
           const verified = await verifyPayment({
             orderId: result.orderId,
             providerPaymentId: razorpayResult.providerPaymentId,
@@ -444,6 +497,8 @@ const Checkout = () => {
       }
 
       if (paymentMethod !== 'cod' && paymentStatus !== 'paid') throw new Error(t('checkout.paymentNotCompleted'));
+      committed = true;
+      if (booked) keepBookings(booked);
 
       const newOrder = {
         id: result.orderNumber || result.orderId,
@@ -455,14 +510,27 @@ const Checkout = () => {
       // Buy Now bypasses the cart, so the cart's other items must survive it.
       if (!buyNowItems) { await clearCart(resolvedTab); writeCoupon(resolvedTab, ''); }
       dispatchCartUpdated();
-      navigate('/order-confirmation', { state: { placedOrder: newOrder, checkoutItems } });
+      const pujaBookings = booked?.bookings.map((b) => ({ id: b.id, ritualName: b.ritualName, panditName: b.panditName, date: b.date, slot: b.slot }));
+      navigate('/order-confirmation', { state: { placedOrder: newOrder, checkoutItems, pujaBookings } });
     } catch (err) {
       console.error('Order failed', err);
+      let pujaNote = '';
+      if (booked) {
+        if (committed) {
+          keepBookings(booked);
+          pujaNote = ' Your puja is booked — see My Bookings.';
+        } else if (await releaseBookings(booked)) {
+          pujaNote = ' Your puja was not booked either.';
+        } else {
+          keepBookings(booked);
+          pujaNote = ' Your puja is booked — you can cancel it from My Bookings.';
+        }
+      }
       if (err?.status === 401) { requestLogin('Please login to continue checkout'); return; }
       const message = err?.message || t('checkout.couldNotPlace');
-      toast.error(message.includes('Insufficient stock')
+      toast.error((message.includes('Insufficient stock')
         ? t('checkout.itemsOutOfStock')
-        : /payment|razorpay|another method/i.test(message) ? t('checkout.onlinePaymentFailed') : message);
+        : /payment|razorpay|another method/i.test(message) ? t('checkout.onlinePaymentFailed') : message) + pujaNote);
     } finally {
       setProcessing(false);
     }
@@ -546,7 +614,20 @@ const Checkout = () => {
     );
   }
 
-  if (!loading && checkoutItems.length === 0) {
+  if (!loading && cartFailed && hasPuja && !hasProducts) {
+    // Booking only the puja while the products could not be read would split the checkout.
+    return (
+      <div className={`min-h-screen ${pageBg}`} style={design.rootStyle}>
+        {renderHeader("Checkout", () => navigate(-1))}
+        <div className="flex flex-col items-center text-center px-6 py-20" role="alert">
+          <p className="text-[16px] font-bold text-slate-900">We could not load your cart</p>
+          <button type="button" onClick={() => window.location.reload()} className="mt-5 h-12 px-8 rounded-full text-white font-bold text-[14px]" style={{ background: accentHex }}>Try again</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!loading && !hasProducts && !hasPuja) {
     return (
       <div className={`min-h-screen ${pageBg}`} style={design.rootStyle}>
         {renderHeader("Checkout", () => navigate(-1))}
@@ -634,6 +715,7 @@ const Checkout = () => {
     freeDelivery: <DesignSection id="freeDelivery" plain><FreeDeliveryBar bill={bill} /></DesignSection>,
 
     items: (
+      <>
       <DesignSection id="items">
         <section className="cd-card">
           <h2 className="flex items-center gap-2 text-[16px] font-bold cd-heading mb-2.5"><ShoppingCart size={19} /> {sd.title('items', 'Your Cart Items')} ({checkoutItems.length})</h2>
@@ -654,6 +736,8 @@ const Checkout = () => {
           </div>
         </section>
       </DesignSection>
+      {hasPuja && <DesignSection id="items"><PujaCartSection puja={puja} accentHex={accentHex} /></DesignSection>}
+      </>
     ),
 
     // Coupon: ticket tile, title, input and APPLY on one compact row
@@ -696,7 +780,12 @@ const Checkout = () => {
       </DesignSection>
     ),
 
-    bill: <DesignSection id="bill"><BillSummary bill={bill} title={sd.title('bill', 'Order Details')} /></DesignSection>,
+    bill: (
+      <DesignSection id="bill">
+        <BillSummary bill={bill} title={sd.title('bill', 'Order Details')} />
+        {hasPuja && <div className="mt-2"><PujaTotals puja={puja} bill={bill} /></div>}
+      </DesignSection>
+    ),
 
     policy: <DesignSection id="policy"><PolicyBox content={checkoutContent} to="/cancellation-returns" /></DesignSection>,
 
@@ -713,9 +802,18 @@ const Checkout = () => {
     ),
   };
 
+  // With puja alone there is no delivery, coupon or payment to show.
   const SummaryStep = (
     <div className="flex flex-col pb-24" style={{ gap: 'var(--cd-gap)', padding: '0 var(--cd-px) 96px' }}>
-      <OrderedSections design={designSummary} elements={summaryEls} />
+      {pujaOnly ? (
+        <>
+          <PujaCartSection puja={puja} accentHex={accentHex} />
+          <PujaTotals puja={puja} />
+          {summaryEls.terms}
+        </>
+      ) : (
+        <OrderedSections design={designSummary} elements={summaryEls} />
+      )}
     </div>
   );
 
@@ -868,6 +966,12 @@ const Checkout = () => {
             <BillSummary bill={bill} bare title="Order Details" />
           </div>
         </section>
+        {hasPuja && (
+          <div className="mt-2 space-y-2">
+            <PujaCartSection puja={puja} editable={false} accentHex={accentHex} />
+            <PujaTotals puja={puja} bill={bill} />
+          </div>
+        )}
       </DesignSection>
     ),
 
@@ -901,9 +1005,10 @@ const Checkout = () => {
     <div className={`min-h-screen font-sans text-slate-800 relative ${pageBg}`} style={design.rootStyle}>
       {currentStep === 3
         ? renderHeader('Payment', backFromPayment, { showHome: false })
-        : renderHeader('Order Summary', () => navigate(-1))}
-      <CheckoutStepper current={currentStep} accentHex={accentHex} />
+        : renderHeader(pujaOnly ? 'Booking Summary' : loading && hasPuja ? 'Checkout' : 'Order Summary', () => navigate(-1))}
+      {!pujaOnly && !(loading && hasPuja) && <CheckoutStepper current={currentStep} accentHex={accentHex} />}
       <PageBanners page={currentStep === 3 ? 'payment' : 'checkout'} className="max-w-xl mx-auto px-3 pt-2" />
+      {hasPuja && currentStep === 2 && <PageBanners page="puja_checkout" flow="mithilak" className="max-w-xl mx-auto px-3 pt-2" />}
 
       <main className="max-w-xl mx-auto pt-1">
         {loading ? (
@@ -978,13 +1083,30 @@ const Checkout = () => {
       {/* Sticky action bar */}
       {!loading && (
         <div className="fixed bottom-0 inset-x-0 z-50 bg-white rounded-t-2xl border-t border-slate-200 px-3 pt-2 pb-[max(8px,var(--safe-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.07)]">
-          {isShopClosed && (
+          {isShopClosed && !pujaOnly && (
             <p data-testid="checkout-closed-hint" className="max-w-xl mx-auto mb-2 text-[12px] font-bold text-red-600 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 text-center">
               {closedStatus?.message || 'We are closed right now. Orders open again at 6:00 AM.'}
             </p>
           )}
           <div className="max-w-xl mx-auto flex items-center justify-between gap-2.5">
-            {currentStep === 2 ? (
+            {pujaOnly ? (
+              <>
+                <div className="flex-shrink-0">
+                  <p className="text-[11px] font-semibold text-slate-500 leading-none">Pay on puja day</p>
+                  <p className="text-[19px] font-extrabold text-slate-900 leading-none mt-1">{formatINR(puja.total)}{puja.travelPending ? '+' : ''}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={placePujaOnly}
+                  disabled={processing || puja.blocked}
+                  data-testid="place-booking"
+                  className="ml-auto h-12 px-6 cd-btn text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-1.5 active:scale-95 transition-transform whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  style={{ background: accentHex }}
+                >
+                  Place Booking <ArrowRight size={16} />
+                </button>
+              </>
+            ) : currentStep === 2 ? (
               <>
                 <Link to={`/categories?flow=${theme.activeFlow}`} data-testid="checkout-continue-shopping" className="flex-1 h-12 px-2 cd-btn border-2 text-[13.5px] font-bold flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap bg-white" style={{ borderColor: accentHex, color: accentHex }}>
                   <ArrowLeft size={16} /> Continue Shopping
@@ -1004,6 +1126,7 @@ const Checkout = () => {
                 <div className="flex-shrink-0">
                   <p className="text-[11px] font-semibold text-slate-500 leading-none">Total Amount</p>
                   <p className="text-[19px] font-extrabold text-slate-900 leading-none mt-1">{payLabel}</p>
+                  {hasPuja && <p className="text-[10.5px] font-bold text-slate-500 leading-none mt-1">+ {formatINR(puja.total)} on puja day</p>}
                 </div>
                 <button
                   type="button"

@@ -35,10 +35,10 @@ export const ServiceAddControl = ({ listing, disabled = false }) => {
       type="button"
       onClick={(e) => { e.stopPropagation(); e.preventDefault(); navigate(PUJA_CART_PATH); }}
       data-testid={`puja-added-${service.id}`}
-      aria-label={`${ritual.name} with ${pandit.name} is in your Puja Cart`}
+      aria-label={`${ritual.name} with ${pandit.name} is in your cart`}
       className="w-full h-8 flex items-center justify-center gap-1 rounded-lg bg-[color:var(--ml-primary,#207C8A)] text-white text-[12px] md:text-[13px] font-bold cursor-pointer active:scale-[0.97] transition-transform"
     >
-      <Check size={13} strokeWidth={3} /> In Puja Cart
+      <Check size={13} strokeWidth={3} /> In Cart
     </button>
   );
 };

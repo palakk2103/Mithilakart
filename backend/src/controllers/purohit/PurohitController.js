@@ -50,6 +50,8 @@ class PurohitController extends BaseController {
 
   createBooking = asyncHandler(async (req, res) => ApiResponse.created(res, await this.bookings.createOrder(req.body, { userId: req.user?.id || req.user?._id || null })));
 
+  releaseBooking = asyncHandler(async (req, res) => ApiResponse.success(res, await this.bookings.release(req.body.orderId, req.user?.id || req.user?._id)));
+
   myBookings = asyncHandler(async (req, res) => ApiResponse.success(res, await this.bookings.mine({ refs: req.body.refs || [], userId: req.user?.id || req.user?._id || null })));
 
   cancelBooking = asyncHandler(async (req, res) => ApiResponse.success(res, await this.bookings.cancel(req.params.code, this._auth(req), req.body.reason)));

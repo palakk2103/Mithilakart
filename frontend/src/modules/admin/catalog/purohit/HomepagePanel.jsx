@@ -31,7 +31,6 @@ const SettingsForm = () => {
       timeSlots: slots,
       minLeadDays: lead,
       maxAdvanceDays: advance,
-      slotHoldMinutes: Math.min(60, Math.max(1, Number(form.slotHoldMinutes) || 10)),
       heading: form.heading.trim(),
       headingMedia: sanitizeHeadingMedia(form.headingMedia),
       subheadingMedia: sanitizeHeadingMedia(form.subheadingMedia),
@@ -120,9 +119,6 @@ const SettingsForm = () => {
           </Field>
           <Field label="Latest booking (days from today)">
             <input type="number" min="1" className={inputCls} value={form.maxAdvanceDays ?? 90} onChange={(e) => set({ maxAdvanceDays: e.target.value })} aria-label="Latest booking days" />
-          </Field>
-          <Field label="Slot hold at checkout (minutes)">
-            <input type="number" min="1" max="60" className={inputCls} value={form.slotHoldMinutes ?? 10} onChange={(e) => set({ slotHoldMinutes: e.target.value })} aria-label="Slot hold minutes" data-testid="settings-hold" />
           </Field>
         </div>
         <Field label="Max rituals on homepage">

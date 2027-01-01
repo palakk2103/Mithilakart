@@ -10,6 +10,8 @@ const {
   BOOKING_STATUSES, PAYMENT_STATUSES, CANCELLABLE, RESCHEDULABLE, SLOT_BLOCKING, CONTACT_ALLOWED,
 } = require('../../constants/purohitBooking');
 
+/** How long after booking a failed checkout may still take it back. */
+const RELEASE_WINDOW_MS = 30 * 60 * 1000;
 const pad = (n) => String(n).padStart(2, '0');
 const isoDate = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 /** Today's date in India (the service day is an Indian calendar date). */
@@ -182,6 +184,18 @@ class PurohitBookingService extends BaseService {
     const order = new Map(created.map((c, i) => [String(c._id), i]));
     fresh.sort((a, b) => order.get(String(a._id)) - order.get(String(b._id)));
     return { orderId, bookings: await this._forCustomer(fresh) };
+  }
+
+  /**
+   * Takes back the bookings just made by one checkout whose product payment did not go through, so the
+   * slot is free again and nothing is left behind. Only the customer's own, unapproved, minutes-old ones.
+   */
+  async release(orderId, userId) {
+    if (!userId) throw AppError.notFound('Booking not found');
+    const r = await PurohitBooking.deleteMany({
+      orderId, userId, status: 'pending_approval', createdAt: { $gte: new Date(Date.now() - RELEASE_WINDOW_MS) },
+    });
+    return { released: r.deletedCount || 0 };
   }
 
   /** The customer's bookings: the ones they hold a token for on this device, plus those of their account. */

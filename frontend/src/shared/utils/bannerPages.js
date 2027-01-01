@@ -52,7 +52,7 @@ export const BANNER_PAGES = [
   { key: 'puja_services', label: 'Puja services pages', flows: PUJA },
   { key: 'pandits', label: 'Purohit (pandit) pages', flows: PUJA },
   { key: 'puja_book', label: 'Puja booking form page', flows: PUJA },
-  { key: 'puja_cart', label: 'Puja cart page', flows: PUJA },
-  { key: 'puja_checkout', label: 'Puja checkout page', flows: PUJA },
+  { key: 'puja_cart', label: 'Cart: Puja Bookings section', flows: PUJA },
+  { key: 'puja_checkout', label: 'Checkout: when puja is booked', flows: PUJA },
   { key: 'puja_bookings', label: 'My puja bookings pages', flows: PUJA },
 ];

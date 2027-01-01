@@ -47,8 +47,7 @@ const PurohitRitual = lazyWithRetry(() => import('../pages/PurohitRitual'));
 const PurohitPandits = lazyWithRetry(() => import('../pages/PurohitPandits'));
 const PurohitPanditDetail = lazyWithRetry(() => import('../pages/PurohitPanditDetail'));
 const PurohitBook = lazyWithRetry(() => import('../pages/PurohitBook'));
-const PurohitCart = lazyWithRetry(() => import('../pages/PurohitCart'));
-const PurohitCheckout = lazyWithRetry(() => import('../pages/PurohitCheckout'));
+const PujaRedirect = lazyWithRetry(() => import('../pages/PujaRedirect'));
 const PurohitBookings = lazyWithRetry(() => import('../pages/PurohitBookings'));
 const PurohitBookingDetail = lazyWithRetry(() => import('../pages/PurohitBookingDetail'));
 
@@ -171,8 +170,8 @@ const MarketRoutes = () => {
         <Route path="/mithilak/pandits" element={<PurohitPandits />} />
         <Route path="/mithilak/pandit/:serviceId" element={<PurohitPanditDetail />} />
         <Route path="/mithilak/puja-book/:serviceId" element={<PurohitBook />} />
-        <Route path="/mithilak/puja-cart" element={<PurohitCart />} />
-        <Route path="/mithilak/puja-checkout" element={<PurohitCheckout />} />
+        <Route path="/mithilak/puja-cart" element={<PujaRedirect to="/cart" />} />
+        <Route path="/mithilak/puja-checkout" element={<PujaRedirect to="/vendor/checkout" />} />
         <Route path="/mithilak/puja-bookings" element={<PurohitBookings />} />
         <Route path="/mithilak/puja-booking/:bookingId" element={<PurohitBookingDetail />} />
         <Route path="/fresh-grocery" element={<QuickShop />} />

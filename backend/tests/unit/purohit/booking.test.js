@@ -84,4 +84,17 @@ d('PurohitBookingService', () => {
     const rv = await svc.reviews();
     expect(rv[0]).toMatchObject({ panditId, rating: 5, name: 'Test' });
   });
+
+  it('a failed checkout gives its slot back, only to its own customer and only before approval', async () => {
+    const userId = String(new mongoose.Types.ObjectId());
+    const items = [{ serviceId, form: form({ slot: '08:00 – 10:00 AM', date: nextWeekday(4) }) }];
+    const first = await svc.createOrder({ paymentMethod: 'pay_on_service', items }, { userId });
+    await expect(svc.release(first.orderId, String(new mongoose.Types.ObjectId()))).resolves.toEqual({ released: 0 });
+    await expect(svc.release(first.orderId, null)).rejects.toThrow(/not found/i);
+    await expect(svc.release(first.orderId, userId)).resolves.toEqual({ released: 1 });
+
+    const again = await svc.createOrder({ paymentMethod: 'pay_on_service', items }, { userId }); // slot is free
+    await svc.setStatus(again.bookings[0].id, 'confirmed');
+    await expect(svc.release(again.orderId, userId)).resolves.toEqual({ released: 0 });
+  });
 });
