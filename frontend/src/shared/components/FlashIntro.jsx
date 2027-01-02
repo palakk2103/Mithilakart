@@ -3,7 +3,8 @@
  * seconds, then the promo video, which can be closed only after the admin's seconds. The banner then moves into
  * its place under the header (the element marked data-flash-image="mithilakart").
  *
- * Plays when the app is opened on its home page. `?intro=preview` plays it again for the admin.
+ * Plays once, when the app is opened on its home, login or signup page (the Android app opens on login). A
+ * refresh or a later visit to home does not play it. `?intro=preview` plays it again for the admin.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,9 @@ import { getImageUrl } from '../utils/imageUtils';
 import { flashRatio } from '../utils/flashShape';
 
 const SEEN_KEY = 'mk_flash_intro_seen';
+const OPENED_KEY = 'mk_app_opened'; // kept for the app session, so a refresh is not taken for a new opening
+const HOME_PATH = /^\/(vendor\/?)?(home\/?)?$/;
+const AUTH_PATH = /^\/(vendor\/)?(login|signup)\/?$/;
 const CONFIG_WAIT_MS = 2500;
 const IMAGE_WAIT_MS = 1500;
 const DOCK_MS = 800;
@@ -34,6 +38,20 @@ function rememberShown() {
     sessionStorage.setItem(SEEN_KEY, '1');
     localStorage.setItem(SEEN_KEY, today());
   } catch { /* storage blocked: it may show again */ }
+}
+
+function openedBefore() {
+  try {
+    return sessionStorage.getItem(OPENED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberOpened() {
+  try {
+    sessionStorage.setItem(OPENED_KEY, '1');
+  } catch { /* storage blocked: a refresh may play it again */ }
 }
 
 /** What there is to play, or null. */
@@ -57,12 +75,14 @@ function centredBox(ratio) {
 
 const FlashIntro = ({ holding = false }) => {
   const { t } = useTranslation();
-  const [launch] = useState(() => ({
-    preview: new URLSearchParams(window.location.search).get('intro') === 'preview',
-    home: /^\/(vendor\/?)?(home\/?)?$/.test(window.location.pathname),
-  }));
+  const [launch] = useState(() => {
+    const path = window.location.pathname;
+    const preview = new URLSearchParams(window.location.search).get('intro') === 'preview';
+    const home = HOME_PATH.test(path);
+    return { preview, home, plays: preview || (!openedBefore() && (home || AUTH_PATH.test(path))) };
+  });
   const screens = useFlashScreens();
-  const [phase, setPhase] = useState(launch.home || launch.preview ? 'waiting' : 'done');
+  const [phase, setPhase] = useState(launch.plays ? 'waiting' : 'done');
   const [plan, setPlan] = useState(null);
   const [fresh, setFresh] = useState(false);
 
@@ -84,7 +104,7 @@ const FlashIntro = ({ holding = false }) => {
 
   // Play what the admin has saved now, not what this phone remembered; give up waiting after a moment.
   useEffect(() => {
-    if (!launch.home && !launch.preview) return undefined;
+    if (!launch.plays) { rememberOpened(); return undefined; } // e.g. opened from a product link
     let live = true;
     const done = () => { if (live) setFresh(true); };
     const timer = setTimeout(done, CONFIG_WAIT_MS);
@@ -95,6 +115,7 @@ const FlashIntro = ({ holding = false }) => {
   useEffect(() => {
     if (phase !== 'waiting' || !fresh || holding) return undefined;
     const timer = setTimeout(() => {
+      rememberOpened();
       const next = planIntro(screens);
       if (!next || (!launch.preview && alreadyShown(next.repeat))) { setPhase('done'); return; }
       rememberShown();
@@ -175,8 +196,9 @@ const FlashIntro = ({ holding = false }) => {
     let tries = 0;
     let timer = null;
     window.scrollTo(0, 0);
+    const hasPlace = launch.home || launch.preview; // login / signup have no banner to move into
     const go = () => {
-      const slot = document.querySelector('[data-flash-image="mithilakart"]')?.getBoundingClientRect();
+      const slot = hasPlace ? document.querySelector('[data-flash-image="mithilakart"]')?.getBoundingClientRect() : null;
       if (slot && slot.width > 0) {
         setTarget({ left: slot.left, top: slot.top, width: slot.width, height: slot.height });
         setLeaving(true);
@@ -184,14 +206,14 @@ const FlashIntro = ({ holding = false }) => {
         return;
       }
       tries += 1;
-      if (tries < 15) { timer = setTimeout(go, 150); return; }
-      // No place to go to (e.g. another page was opened): just fade away.
+      if (hasPlace && tries < 15) { timer = setTimeout(go, 150); return; }
+      // No place to go to (login / signup, or another page was opened): just fade away.
       setLeaving(true);
       timer = setTimeout(() => setPhase('done'), DOCK_MS + 60);
     };
     timer = setTimeout(go, 250);
     return () => clearTimeout(timer);
-  }, [phase]);
+  }, [phase, launch]);
 
   if (phase === 'done' || (phase === 'waiting' && !coverWhileWaiting)) return null;
 
